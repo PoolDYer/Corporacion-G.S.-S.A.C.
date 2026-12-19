@@ -8,7 +8,8 @@ Bienvenido a la documentación oficial de ingeniería de la **Plataforma Multi-S
 flowchart LR
     F1["Fase 1: Análisis de Requisitos\n(Qué construimos y bajo qué reglas)"] --> F2["Fase 2: Diseño del Sistema\n(Cómo se estructura, protege y despliega)"]
     F2 --> DIAG["Diagramas Archify\n(Vistas interactivas HTML y SVG)"]
-    F2 --> SDD["Fase 3: Implementación SDD\n(GitHub Spec Kit: Specs 000–008)"]
+    F2 --> F3["Fase 3: Desarrollo Completo\n(SCRUM + SDD por Sprints)"]
+    F3 --> F4["Fase 4: Pruebas Completas\n(Unit, RLS, Concurrencia, E2E, Carga)"]
 ```
 
 ## Estructura de carpetas
@@ -41,6 +42,12 @@ docs/
     ├── 06-diseno-marca-blanca-y-dominios.md
     ├── 07-arquitectura-despliegue-vps-y-operaciones.md
     └── 08-metodologia-sdd-spec-kit-y-adrs.md
+├── fase-3-desarrollo/                         # Desarrollo SCRUM + SDD dividido por Sprints
+│   ├── README.md
+│   └── sprint-1.md ... sprint-7.md
+└── fase-4-pruebas/                            # Pruebas completas (todo tipo) divididas por Sprints
+    ├── README.md
+    └── sprint-1.md ... sprint-7.md
 ```
 
 ## Estado actual por fase
@@ -49,4 +56,5 @@ docs/
 |---|---|---|
 | **Fase 1 — Análisis de Requisitos** | ✅ Completada | 9 documentos + índice: visión, actores, 67 RF (con PWA), 29 RNF, 36 HU, 10 CU, 30 RN con fórmulas exactas, matriz de trazabilidad y criterios de calidad (ISO 25010, Quality Gates, DoR/DoD). |
 | **Fase 2 — Diseño del Sistema** | ✅ Completada | 8 documentos + índice + 3 diagramas Archify (HTML + SVG): Monolito Modular, Clean Architecture, SOLID, 10 patrones, RLS, ERD, Marca Blanca/Caddy, VPS y SDD/ADRs. |
-| **Fase 3 — Implementación SDD (Spec Kit)** | 🔜 Siguiente | Inicialización de Spec Kit (`000-bootstrap-constitution`) y desarrollo iterativo por especificaciones (`001` a `008`). |
+| **Fase 3 — Desarrollo Completo (SCRUM + SDD)** | 🔄 En progreso | 7 Sprints trazados a Specs `000`–`008` en [`docs/fase-3-desarrollo/`](./fase-3-desarrollo/README.md). |
+| **Fase 4 — Pruebas Completas (SCRUM + SDD)** | 🔄 En progreso | Estrategia integral (Unit, Arquitectura, RLS, Concurrencia, OWASP, PWA/WCAG, E2E, Carga, DR) por Sprints en [`docs/fase-4-pruebas/`](./fase-4-pruebas/README.md). |
