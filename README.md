@@ -35,6 +35,7 @@ La documentación completa se encuentra organizada por fases en [`docs/README.md
 - [06 — Casos de Uso Críticos (`CU-01` a `CU-10`)](./docs/fase-1-analisis-requisitos/06-casos-de-uso.md)
 - [07 — Reglas de Negocio y Fórmulas Financieras (`RN-001` a `RN-030`)](./docs/fase-1-analisis-requisitos/07-reglas-de-negocio-y-formulas.md)
 - [08 — Glosario Ubicuo y Matriz de Trazabilidad](./docs/fase-1-analisis-requisitos/08-glosario-y-matriz-trazabilidad.md)
+- [09 — Criterios de Calidad, Quality Gates, DoR y DoD](./docs/fase-1-analisis-requisitos/09-criterios-de-calidad.md)
 
 ### [Fase 2 — Diseño del Sistema y Arquitectura](./docs/fase-2-diseno-sistema/README.md)
 - [01 — Estilo Arquitectónico: Monolito Modular](./docs/fase-2-diseno-sistema/01-estilo-arquitectonico-monolito-modular.md)
