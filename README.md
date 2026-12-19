@@ -48,10 +48,10 @@ La documentación completa se encuentra organizada por fases en [`docs/README.md
 - [08 — Metodología SDD con Spec Kit y ADRs](./docs/fase-2-diseno-sistema/08-metodologia-sdd-spec-kit-y-adrs.md)
 
 ### [Fase 3 — Desarrollo Completo (SCRUM + SDD por Sprints)](./docs/fase-3-desarrollo/README.md)
-- Planificación por Sprints (`Sprint 1` a `Sprint 7`) trazada a GitHub Spec Kit (`specs/000` a `specs/008`).
+- ✅ 7 / 7 Sprints completados (`sprint-1.md` a `sprint-7.md`) trazados a GitHub Spec Kit (`specs/000` a `specs/008`), 8 módulos Clean Architecture y empaquetado Docker + Caddy para VPS.
 
 ### [Fase 4 — Pruebas Completas (SCRUM + SDD por Sprints)](./docs/fase-4-pruebas/README.md)
-- Evidencia de pruebas unitarias, arquitectura, aislamiento RLS, concurrencia, seguridad OWASP, PWA/WCAG, E2E, carga y recuperación ante desastres por Sprint.
+- ✅ 46 / 46 pruebas aprobadas (91.41 % cobertura, 0 violaciones arquitectónicas, 0 vulnerabilidades): unitarias, `FORCE RLS` global (29 tablas), concurrencia, OWASP, PWA/WCAG, E2E + Backup/Restore y benchmark de 21 usuarios (`sprint-1.md` a `sprint-7.md`).
 
 ### Diagramas Interactivos y SVG (`docs/diagramas/`)
 - **Arquitectura del Sistema:** [SVG](./docs/diagramas/arquitectura-sistema.svg) · [Interactivo HTML](./docs/diagramas/arquitectura-sistema.html)
