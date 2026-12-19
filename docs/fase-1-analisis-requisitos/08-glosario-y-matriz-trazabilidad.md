@@ -21,6 +21,8 @@ Este vocabulario estandariza los términos usados tanto en las conversaciones de
 | **Entrega al Dueño (`Cash Handoff`)** | Registro auditado de traspaso de efectivo físico y/o saldo Yape acumulado al socio dueño. |
 | **Cuenta Corriente** | Libro de control bancario manual con consolidación semanal y saldo acumulado histórico. |
 | **Kárdex** | Historial cronológico de entradas, salidas y ajustes de inventario con valoración por costo promedio ponderado. |
+| **PWA (Progressive Web App)** | Aplicación web instalable en Android, iOS y escritorio mediante `manifest.webmanifest` dinámico y Service Worker, con experiencia `standalone` y la marca propia de cada socio. |
+| **Service Worker** | Script ejecutado por el navegador por origen (dominio del socio) que gestiona el caché del *App Shell*, la pantalla sin conexión y la política `Network-Only` para APIs financieras. |
 | **RLS (Row Level Security)** | Mecanismo nativo de PostgreSQL que filtra automáticamente las filas por `socio_id` a nivel de motor de base de datos. |
 | **SDD (Spec-Driven Development)** | Metodología donde toda implementación nace de especificaciones revisadas (`.specify/` y `specs/`) usando GitHub Spec Kit. |
 
@@ -34,7 +36,7 @@ Vincula cada grupo de requisitos con sus historias de usuario, casos de uso, reg
 |---|---|---|---|---|---|
 | `RF-001` a `RF-009` | `HU-001` a `HU-005` | `CU-01`, `CU-02` | `RN-004`, `RNF-001`, `RNF-002`, `RNF-018` | `platform-admin` | `001-platform-socios-rls` |
 | `RF-010` a `RF-016` | `HU-006` a `HU-008` | `CU-02` | `RNF-003`, `RNF-004`, `RNF-005` | `identity-access` | `002-identity-access` |
-| `RF-017` a `RF-025` | `HU-009` a `HU-012` | `CU-03`, `CU-04` | `RNF-006`, `RNF-007`, `RNF-009`, `RNF-013`, `RNF-020`, `RNF-021` | `branding-domains` | `003-branding-domains-pwa` |
+| `RF-017` a `RF-025`, `RF-065` a `RF-067` | `HU-009` a `HU-012` | `CU-03`, `CU-04` | `RNF-006`, `RNF-007`, `RNF-009`, `RNF-013`, `RNF-020`, `RNF-021`, `RNF-029` | `branding-domains` | `003-branding-domains-pwa` |
 | `RF-026` a `RF-033` | `HU-013` a `HU-017` | `CU-09` | `RN-005` a `RN-013`, `RNF-011` | `areas-catalog` | `004-areas-catalog-currency` |
 | `RF-034` a `RF-037` | `HU-018` a `HU-020` | `CU-08` | `RN-001`, `RN-007`, `RN-030`, `RNF-019`, `RNF-028` | `currency` | `004-areas-catalog-currency` |
 | `RF-038` a `RF-050` | `HU-021` a `HU-028`, `HU-036` | `CU-05`, `CU-06`, `CU-07` | `RN-001` a `RN-003`, `RN-008` a `RN-028`, `RNF-010`, `RNF-011`, `RNF-018` | `commerce-common` | `005-commerce-common` |
@@ -48,8 +50,8 @@ Vincula cada grupo de requisitos con sus historias de usuario, casos de uso, reg
 
 - [x] Visión, objetivos medibles, alcance In-Scope y Out-of-Scope documentados.
 - [x] Separación estricta de actores (`PLATFORM_ADMIN`, `SOCIO_OWNER`, `SOCIO_COLLABORATOR`) y ciclo de suspensión/reactivación definido.
-- [x] 64 Requisitos Funcionales priorizados con MoSCoW.
-- [x] 28 Requisitos No Funcionales cuantitativos y verificables.
+- [x] 67 Requisitos Funcionales priorizados con MoSCoW (incluyendo especificación completa de PWA multi-socio).
+- [x] 29 Requisitos No Funcionales cuantitativos y verificables.
 - [x] 9 Épicas y 36 Historias de Usuario con criterios *Given / When / Then*.
 - [x] 10 Casos de Uso críticos con flujos, excepciones y diagramas de secuencia.
 - [x] 30 Reglas de Negocio y formulación matemática exacta en céntimos enteros.
