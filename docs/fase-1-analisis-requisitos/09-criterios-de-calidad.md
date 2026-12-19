@@ -28,7 +28,7 @@ Antes de aprobar una especificación (`spec.md`) o pasar a diseño/código, cada
 | **Seguridad y Privacidad** | Aislamiento multi-tenant absoluto entre socios y frente al `PLATFORM_ADMIN`. | **0 filas filtradas** entre socios; **0 tablas financieras legibles** por `platform_admin_db`; **0 CVE críticos/altos** en dependencias. | Pruebas RLS contra PostgreSQL 17 real en CI + `npm audit --omit=dev`. |
 | **Confiabilidad** | Operaciones atómicas, sin ventas duplicadas ni sobregiros de caja/stock por concurrencia; recuperación garantizada. | **0 stock negativo** y **0 sobregiros** bajo 10+ solicitudes simultáneas; Uptime ≥ **99.5 %**; **RPO ≤ 24 h**; **RTO ≤ 60 min**. | Pruebas de concurrencia transaccional + simulación de `pg_restore` + Uptime Kuma. |
 | **Eficiencia de Desempeño** | Respuesta ágil para ~21 usuarios iniciales con holgura hasta 50+ socios en el mismo VPS. | **P95 ≤ 350 ms** (lectura/dashboards), **P95 ≤ 500 ms** (escritura), **0 bloqueos** de caja entre socios distintos. | Script de prueba de carga (`load-test`) contra despliegue real. |
-| **Usabilidad y Accesibilidad** | Panel comprensible en español (Perú), legible en móvil/PC y personalizable sin romper legibilidad. | Contraste **WCAG AA ≥ 4.5:1** (texto) y **≥ 3.0:1** (botones); operable desde **360 px**; controles táctiles **≥ 44 px**; **0 flash** de marca ajena. | `WcagContrastPolicy` automatizada + pruebas E2E Playwright móvil/desktop. |
+| **Usabilidad, Accesibilidad y PWA** | Panel comprensible en español (Perú), instalable como **PWA por socio** (Android, iOS, escritorio) y personalizable sin romper legibilidad. | Contraste **WCAG AA ≥ 4.5:1** (texto) y **≥ 3.0:1** (botones); operable desde **360 px**; controles táctiles **≥ 44 px**; manifest dinámico + Service Worker válidos; **`Network-Only`** en APIs financieras; **0 flash** de marca ajena. | `WcagContrastPolicy` automatizada + validación PWA + pruebas E2E Playwright móvil/desktop. |
 | **Mantenibilidad** | Código modular, desacoplado y preparado para crecer sin archivos monolíticos. | **0 violaciones** en `dependency-cruiser` (Monolito Modular + Clean Architecture); **0 errores** TypeScript estricto; cobertura dominio ≥ **90 %**. | `npm run arch:check`, `npm run typecheck`, reporte de cobertura en CI. |
 | **Portabilidad** | Independencia de proveedores SaaS y migración sencilla entre VPS. | **100 %** desplegable con `docker compose up` en Linux estándar; **0** servicios pagos obligatorios aparte del VPS y dominio. | Prueba de levantamiento limpio en entorno Docker virgen. |
 
@@ -54,7 +54,7 @@ flowchart LR
 | **Gate 1 — Especificación** | `spec.md`, `plan.md`, `tasks.md` completos, sin ambigüedades pendientes y 100 % conformes a `.specify/memory/constitution.md`. | Se bloquea `/speckit.implement` hasta resolver en `/speckit.clarify`. |
 | **Gate 2 — Estático y Fronteras** | `tsc --noEmit` = 0 errores; `dependency-cruiser` = 0 violaciones; `npm audit --omit=dev` = 0 críticas/altas. | CI rechaza el PR/merge automáticamente. |
 | **Gate 3 — Lógica y Aislamiento** | 100 % de tests de dominio y 100 % de tests de aislamiento RLS (Socio A vs B, `platform_admin_db`, suspensión inmediata) en verde. | Bloqueo absoluto de despliegue; considerado defecto **Severidad Crítica (P0)**. |
-| **Gate 4 — E2E y Marca** | Flujos críticos en Playwright pasan en desktop y móvil; contraste WCAG AA validado; `/api/caddy/ask` rechaza dominios no verificados. | No se promueve la imagen Docker a producción. |
+| **Gate 4 — E2E, Marca y PWA** | Flujos críticos en Playwright pasan en desktop y móvil; contraste WCAG AA validado; **PWA instalable** (manifest dinámico por socio, íconos 180/192/512, Service Worker sin cachear `/api/*`, pantalla sin conexión); `/api/caddy/ask` rechaza dominios no verificados. | No se promueve la imagen Docker a producción. |
 | **Gate 5 — Operación VPS** | Prueba de carga dentro de SLA (`P95 ≤ 500 ms`, 0 errores 5xx) y restauración verificada de backup en contenedor limpio. | No se autoriza el alta de los 7 socios en producción. |
 
 ---
@@ -73,7 +73,7 @@ Una historia o Spec está **terminada** únicamente cuando:
 - [ ] El código respeta las 4 capas de Clean Architecture y pasa `npm run arch:check` con 0 violaciones.
 - [ ] Toda nueva tabla de negocio incluye `socio_id NOT NULL`, `FORCE ROW LEVEL SECURITY` y políticas para `app_user` (y cero `GRANT` para `platform_admin_db`).
 - [ ] Existen pruebas unitarias de dominio y pruebas de integración/RLS en PostgreSQL real, todas en verde.
-- [ ] La interfaz funciona en español, respeta variables CSS de marca blanca, cumple WCAG AA y es responsiva desde 360 px.
+- [ ] La interfaz funciona en español, respeta variables CSS de marca blanca, cumple WCAG AA, es responsiva desde 360 px y mantiene la funcionalidad **PWA** (`standalone`, Service Worker seguro sin cachear datos financieros).
 - [ ] Los commits son atómicos y claros, la documentación/Spec afectada está actualizada y el CI en GitHub está en verde.
 
 ---
