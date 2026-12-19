@@ -98,13 +98,15 @@ Las historias de usuario se agrupan en **9 Épicas (`EP-01` a `EP-09`)**, redact
 - **Criterios de aceptación:**
   - **Dado** que renombro mis áreas en configuración, **cuando** navego por el menú, dashboard o exporto un PDF, **entonces** aparecen mis nombres personalizados en lugar de las etiquetas genéricas.
 
-### HU-011 — Instalar mi panel como app (PWA) con mi propia marca
+### HU-011 — Instalar y usar mi panel como PWA en celular y escritorio con mi marca
 **Como** Socio o Colaborador  
-**Quiero** instalar mi panel en el teléfono celular con mi nombre comercial y mi ícono  
-**Para** registrar ventas y gastos rápidamente como una aplicación móvil.
+**Quiero** instalar mi panel como Aplicación Web Progresiva (PWA) en Android, iOS o PC con mi propio nombre comercial, colores e ícono  
+**Para** operar ventas, inventario y gastos con experiencia de app nativa sin pagar tiendas móviles ni perder seguridad.
 
 - **Criterios de aceptación:**
-  - **Dado** que accedo a mi subdominio o dominio propio, **cuando** el navegador solicita `/manifest.webmanifest`, **entonces** recibe un manifiesto dinámico con mi nombre de panel, color primario e ícono PWA.
+  - **Dado** que accedo a mi subdominio o dominio propio sobre HTTPS, **cuando** el navegador solicita `/manifest.webmanifest` y las metaetiquetas de iOS, **entonces** recibe mi nombre de panel, `display: "standalone"`, color primario e íconos generados (`180×180`, `192×192`, `512×512` y `maskable-512`), permitiendo instalar la app en pantalla de inicio.
+  - **Dado** que pierdo conexión a Internet mientras uso la PWA, **cuando** intento navegar o registrar una operación, **entonces** veo una pantalla clara de "Sin conexión" sin permitir registros parciales ni mostrar datos cacheados de otro usuario.
+  - **Dado** que cierro sesión o mi socio es suspendido, **cuando** se ejecuta el cierre, **entonces** el Service Worker limpia los cachés de sesión y la app instalada exige nueva autenticación (o muestra servicio suspendido).
 
 ### HU-012 — Conectar un dominio propio con certificado HTTPS automático
 **Como** Socio  
