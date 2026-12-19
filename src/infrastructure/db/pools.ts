@@ -1,5 +1,6 @@
 import { Pool } from "pg";
 import type { ITransactionContext, QueryResultRow } from "../../shared-kernel";
+import { closeLocalPglite, createLocalPglitePool } from "./pglite-dev-pool";
 import type { SqlConnectionPool } from "./types";
 
 class PgPoolAdapter implements SqlConnectionPool {
@@ -46,6 +47,10 @@ const globalPools = globalThis as unknown as {
 export function getAppDbPool(): SqlConnectionPool {
   const url = process.env.DATABASE_APP_URL;
   if (!url) {
+    const localDir = process.env.LOCAL_PGLITE_DIR;
+    if (localDir) {
+      return createLocalPglitePool(localDir, "app_user");
+    }
     throw new Error("Falta configurar DATABASE_APP_URL (rol app_user sin BYPASSRLS).");
   }
   globalPools.gsAppPool ??= new Pool({ connectionString: url, max: 10 });
@@ -55,6 +60,10 @@ export function getAppDbPool(): SqlConnectionPool {
 export function getPlatformAdminDbPool(): SqlConnectionPool {
   const url = process.env.DATABASE_PLATFORM_ADMIN_URL;
   if (!url) {
+    const localDir = process.env.LOCAL_PGLITE_DIR;
+    if (localDir) {
+      return createLocalPglitePool(localDir, "platform_admin_db");
+    }
     throw new Error("Falta configurar DATABASE_PLATFORM_ADMIN_URL (rol platform_admin_db).");
   }
   globalPools.gsPlatformAdminPool ??= new Pool({ connectionString: url, max: 5 });
@@ -65,6 +74,7 @@ export async function closeAllDbPools(): Promise<void> {
   await Promise.all([
     globalPools.gsAppPool?.end(),
     globalPools.gsPlatformAdminPool?.end(),
+    closeLocalPglite(),
   ]);
   globalPools.gsAppPool = undefined;
   globalPools.gsPlatformAdminPool = undefined;
