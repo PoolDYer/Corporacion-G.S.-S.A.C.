@@ -1,25 +1,739 @@
+/* ==========================================================================
+   Corporación G.S. S.A.C. — Sistema de Diseño Ejecutivo Multi-Marca (WCAG AA)
+   Todos los colores, brillos, anillos y superficies derivan de tokens dinámicos
+   para responder en tiempo real a la marca blanca de cada socio (claro/oscuro).
+   ========================================================================== */
+
 :root {
+  /* Tokens dinámicos sobrescritos por buildBrandCssVariables() */
   --brand-primary: #1d4ed8;
   --brand-primary-hover: #1e40af;
   --brand-on-primary: #ffffff;
   --brand-secondary: #0f172a;
   --brand-accent: #0ea5e9;
-  --surface-bg: #f8fafc;
+  --surface-bg: #f4f6fb;
   --surface-card: #ffffff;
   --text-ink: #0f172a;
   --text-muted: #475569;
   --border-line: #e2e8f0;
-  --radius-md: 12px;
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  /* Tokens derivados automáticos (reaccionan al color del socio) */
+  --brand-soft: color-mix(in srgb, var(--brand-primary) 11%, transparent);
+  --brand-soft-strong: color-mix(in srgb, var(--brand-primary) 18%, transparent);
+  --brand-ring: color-mix(in srgb, var(--brand-primary) 28%, transparent);
+  --accent-soft: color-mix(in srgb, var(--brand-accent) 13%, transparent);
+  --surface-elevated: color-mix(in srgb, var(--surface-card) 92%, var(--surface-bg));
+  --surface-glass: color-mix(in srgb, var(--surface-card) 82%, transparent);
+  --border-strong: color-mix(in srgb, var(--text-ink) 16%, transparent);
+
+  /* Estados semánticos con contraste WCAG AA */
+  --status-success-bg: #ecfdf5;
+  --status-success-border: #a7f3d0;
+  --status-success-ink: #065f46;
+  --status-warning-bg: #fffbeb;
+  --status-warning-border: #fde68a;
+  --status-warning-ink: #92400e;
+  --status-danger-bg: #fef2f2;
+  --status-danger-border: #fecaca;
+  --status-danger-ink: #991b1b;
+
+  /* Tipografía */
+  --font-display: var(--font-jakarta), "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-sans: var(--font-inter), "Inter", system-ui, -apple-system, sans-serif;
+  --font-code: var(--font-mono), "JetBrains Mono", ui-monospace, monospace;
+
+  /* Geometría, sombras y movimiento */
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-xl: 26px;
+  --radius-pill: 9999px;
+
+  --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.05);
+  --shadow-sm: 0 2px 8px -2px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.04);
+  --shadow-md: 0 12px 28px -8px rgba(15, 23, 42, 0.1), 0 4px 10px -4px rgba(15, 23, 42, 0.05);
+  --shadow-lg: 0 24px 48px -12px rgba(15, 23, 42, 0.16), 0 8px 18px -6px rgba(15, 23, 42, 0.06);
+  --shadow-brand: 0 12px 26px -6px color-mix(in srgb, var(--brand-primary) 42%, transparent);
+
+  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-snappy: cubic-bezier(0.4, 0, 0.2, 1);
+  --dur-fast: 150ms;
+  --dur-med: 260ms;
+  --dur-slow: 420ms;
+
+  font-family: var(--font-sans);
   color: var(--text-ink);
   background: var(--surface-bg);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
-* {
+[data-theme="dark"] {
+  --surface-bg: #070c18;
+  --surface-card: #0f172a;
+  --text-ink: #f8fafc;
+  --text-muted: #94a3b8;
+  --border-line: #1e293b;
+  --status-success-bg: rgba(16, 185, 129, 0.14);
+  --status-success-border: rgba(52, 211, 153, 0.3);
+  --status-success-ink: #6ee7b7;
+  --status-warning-bg: rgba(245, 158, 11, 0.14);
+  --status-warning-border: rgba(251, 191, 36, 0.32);
+  --status-warning-ink: #fcd34d;
+  --status-danger-bg: rgba(239, 68, 68, 0.15);
+  --status-danger-border: rgba(248, 113, 113, 0.32);
+  --status-danger-ink: #fca5a5;
+  --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 14px 32px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 24px 54px rgba(0, 0, 0, 0.6);
+}
+
+*,
+*::before,
+*::after {
   box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 body {
   margin: 0;
-  min-height: 100vh;
+  min-height: 100dvh;
+  background-color: var(--surface-bg);
+  background-image:
+    radial-gradient(900px 460px at 8% -8%, color-mix(in srgb, var(--brand-primary) 11%, transparent), transparent 65%),
+    radial-gradient(760px 420px at 94% 4%, color-mix(in srgb, var(--brand-accent) 10%, transparent), transparent 62%);
+  background-attachment: fixed;
+  color: var(--text-ink);
+  line-height: 1.55;
+  font-size: 15px;
+  overflow-x: hidden;
+}
+
+h1, h2, h3, h4 {
+  font-family: var(--font-display);
+  letter-spacing: -0.022em;
+  line-height: 1.2;
+}
+
+code, pre, .gs-mono {
+  font-family: var(--font-code);
+}
+
+.gs-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Accesibilidad: skip link y focus ring visible WCAG AA */
+.gs-skip-link {
+  position: fixed;
+  top: -100px;
+  left: 16px;
+  z-index: 1200;
+  padding: 10px 16px;
+  border-radius: var(--radius-sm);
+  background: var(--brand-primary);
+  color: var(--brand-on-primary);
+  font-weight: 600;
+  text-decoration: none;
+  transition: top var(--dur-fast) var(--ease-snappy);
+}
+
+.gs-skip-link:focus {
+  top: 14px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--brand-primary);
+  outline-offset: 2px;
+}
+
+/* ==========================================================================
+   Animaciones GPU-friendly (transform + opacity únicamente)
+   ========================================================================== */
+@keyframes gs-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes gs-scale-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes gs-slide-in-right {
+  from {
+    opacity: 0;
+    transform: translateX(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes gs-shimmer {
+  0% {
+    background-position: -400px 0;
+  }
+  100% {
+    background-position: 400px 0;
+  }
+}
+
+@keyframes gs-pulse-dot {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.45);
+    opacity: 0.45;
+  }
+}
+
+@keyframes gs-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes gs-bar-grow {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.gs-animate-in {
+  animation: gs-fade-up var(--dur-slow) var(--ease-spring) both;
+}
+
+.gs-stagger-1 { animation-delay: 40ms; }
+.gs-stagger-2 { animation-delay: 85ms; }
+.gs-stagger-3 { animation-delay: 130ms; }
+.gs-stagger-4 { animation-delay: 175ms; }
+.gs-stagger-5 { animation-delay: 220ms; }
+
+.gs-spin {
+  animation: gs-spin 0.8s linear infinite;
+}
+
+.gs-pulse-dot {
+  position: relative;
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #10b981;
+}
+
+.gs-pulse-dot::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  background: rgba(16, 185, 129, 0.38);
+  animation: gs-pulse-dot 2s ease-in-out infinite;
+}
+
+.gs-skeleton {
+  border-radius: var(--radius-sm);
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--text-ink) 6%, transparent) 25%,
+    color-mix(in srgb, var(--text-ink) 12%, transparent) 50%,
+    color-mix(in srgb, var(--text-ink) 6%, transparent) 75%
+  );
+  background-size: 800px 100%;
+  animation: gs-shimmer 1.4s ease-in-out infinite;
+}
+
+/* ==========================================================================
+   Componentes Reutilizables de Nivel Producto
+   ========================================================================== */
+.gs-card {
+  background: var(--surface-card);
+  border: 1px solid var(--border-line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  transition:
+    transform var(--dur-med) var(--ease-spring),
+    box-shadow var(--dur-med) var(--ease-spring),
+    border-color var(--dur-fast) var(--ease-snappy);
+}
+
+.gs-card-hover:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-md);
+  border-color: color-mix(in srgb, var(--brand-primary) 34%, var(--border-line));
+}
+
+.gs-glass {
+  background: var(--surface-glass);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--border-line);
+}
+
+/* Botones con target táctil mínimo 44px y micro-interacción spring */
+.gs-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: var(--radius-md);
+  border: 1px solid transparent;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1;
+  text-decoration: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  white-space: nowrap;
+  transition:
+    transform var(--dur-fast) var(--ease-spring),
+    background-color var(--dur-fast) var(--ease-snappy),
+    border-color var(--dur-fast) var(--ease-snappy),
+    box-shadow var(--dur-med) var(--ease-spring),
+    opacity var(--dur-fast) ease;
+}
+
+.gs-btn:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.gs-btn:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+.gs-btn-sm {
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 10px;
+  font-size: 13px;
+}
+
+.gs-btn-primary {
+  background: linear-gradient(135deg, var(--brand-primary), color-mix(in srgb, var(--brand-primary) 82%, var(--brand-accent)));
+  color: var(--brand-on-primary);
+  box-shadow: var(--shadow-brand);
+}
+
+.gs-btn-primary:hover:not(:disabled) {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+  box-shadow: 0 16px 32px -8px color-mix(in srgb, var(--brand-primary) 52%, transparent);
+}
+
+.gs-btn-secondary {
+  background: var(--surface-card);
+  color: var(--text-ink);
+  border-color: var(--border-line);
+  box-shadow: var(--shadow-xs);
+}
+
+.gs-btn-secondary:hover:not(:disabled) {
+  background: var(--surface-elevated);
+  border-color: var(--border-strong);
+}
+
+.gs-btn-ghost {
+  background: transparent;
+  color: var(--text-muted);
+}
+
+.gs-btn-ghost:hover:not(:disabled) {
+  background: var(--brand-soft);
+  color: var(--text-ink);
+}
+
+.gs-btn-danger {
+  background: var(--status-danger-bg);
+  color: var(--status-danger-ink);
+  border-color: var(--status-danger-border);
+}
+
+.gs-btn-danger:hover:not(:disabled) {
+  filter: brightness(0.96);
+}
+
+.gs-btn-success {
+  background: var(--status-success-bg);
+  color: var(--status-success-ink);
+  border-color: var(--status-success-border);
+}
+
+.gs-btn-success:hover:not(:disabled) {
+  filter: brightness(0.96);
+}
+
+/* Inputs accesibles (≥ 44px altura, 16px texto en móvil para evitar zoom iOS) */
+.gs-field {
+  display: grid;
+  gap: 6px;
+}
+
+.gs-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-ink);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.gs-helper {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.gs-input,
+.gs-select {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 14px;
+  border-radius: 11px;
+  border: 1px solid var(--border-line);
+  background: var(--surface-card);
+  color: var(--text-ink);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  transition:
+    border-color var(--dur-fast) var(--ease-snappy),
+    box-shadow var(--dur-fast) var(--ease-snappy),
+    background-color var(--dur-fast) ease;
+}
+
+.gs-input::placeholder {
+  color: color-mix(in srgb, var(--text-muted) 68%, transparent);
+}
+
+.gs-input:hover:not(:disabled),
+.gs-select:hover:not(:disabled) {
+  border-color: var(--border-strong);
+}
+
+.gs-input:focus,
+.gs-select:focus {
+  outline: none;
+  border-color: var(--brand-primary);
+  box-shadow: 0 0 0 4px var(--brand-ring);
+}
+
+/* Badges semánticos */
+.gs-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: var(--radius-pill);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  border: 1px solid transparent;
+}
+
+.gs-badge-brand {
+  background: var(--brand-soft);
+  color: var(--brand-primary);
+  border-color: color-mix(in srgb, var(--brand-primary) 22%, transparent);
+}
+
+.gs-badge-success {
+  background: var(--status-success-bg);
+  color: var(--status-success-ink);
+  border-color: var(--status-success-border);
+}
+
+.gs-badge-warning {
+  background: var(--status-warning-bg);
+  color: var(--status-warning-ink);
+  border-color: var(--status-warning-border);
+}
+
+.gs-badge-danger {
+  background: var(--status-danger-bg);
+  color: var(--status-danger-ink);
+  border-color: var(--status-danger-border);
+}
+
+.gs-badge-neutral {
+  background: color-mix(in srgb, var(--text-ink) 6%, transparent);
+  color: var(--text-muted);
+  border-color: var(--border-line);
+}
+
+/* Alertas y Toasts */
+.gs-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  border: 1px solid transparent;
+  font-size: 14px;
+  animation: gs-scale-in var(--dur-med) var(--ease-spring) both;
+}
+
+.gs-alert-danger {
+  background: var(--status-danger-bg);
+  border-color: var(--status-danger-border);
+  color: var(--status-danger-ink);
+}
+
+.gs-alert-success {
+  background: var(--status-success-bg);
+  border-color: var(--status-success-border);
+  color: var(--status-success-ink);
+}
+
+.gs-alert-warning {
+  background: var(--status-warning-bg);
+  border-color: var(--status-warning-border);
+  color: var(--status-warning-ink);
+}
+
+.gs-toast-stack {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 1100;
+  display: grid;
+  gap: 10px;
+  max-width: min(390px, calc(100vw - 32px));
+}
+
+.gs-toast {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 16px;
+  border-radius: var(--radius-md);
+  background: var(--surface-card);
+  border: 1px solid var(--border-line);
+  box-shadow: var(--shadow-lg);
+  color: var(--text-ink);
+  font-size: 14px;
+  font-weight: 500;
+  animation: gs-slide-in-right var(--dur-med) var(--ease-spring) both;
+}
+
+/* Modales accesibles con scrim y animación */
+.gs-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(2, 6, 23, 0.56);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  animation: gs-fade-up 180ms ease-out both;
+}
+
+.gs-modal {
+  width: 100%;
+  max-width: 540px;
+  max-height: min(88dvh, 760px);
+  overflow-y: auto;
+  background: var(--surface-card);
+  border: 1px solid var(--border-line);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-lg);
+  padding: 26px;
+  animation: gs-scale-in var(--dur-med) var(--ease-spring) both;
+}
+
+/* Tablas ejecutivas limpias */
+.gs-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-line);
+  background: var(--surface-card);
+}
+
+.gs-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.gs-table th {
+  text-align: left;
+  padding: 13px 16px;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+  background: color-mix(in srgb, var(--surface-bg) 75%, var(--surface-card));
+  border-bottom: 1px solid var(--border-line);
+  white-space: nowrap;
+}
+
+.gs-table td {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border-line);
+  vertical-align: middle;
+}
+
+.gs-table tbody tr {
+  transition: background-color var(--dur-fast) ease;
+}
+
+.gs-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.gs-table tbody tr:hover {
+  background: color-mix(in srgb, var(--brand-primary) 4%, transparent);
+}
+
+/* Layout Dashboard Multi-Área (Sidebar Desktop + Bottom/Top Mobile) */
+.gs-app-shell {
+  display: grid;
+  grid-template-columns: 272px minmax(0, 1fr);
+  min-height: 100dvh;
+}
+
+.gs-sidebar {
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  padding: 20px 16px;
+  background: var(--surface-card);
+  border-right: 1px solid var(--border-line);
+  overflow-y: auto;
+  z-index: 40;
+}
+
+.gs-nav-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) var(--ease-snappy),
+    color var(--dur-fast) var(--ease-snappy),
+    transform var(--dur-fast) var(--ease-spring),
+    border-color var(--dur-fast) ease;
+}
+
+.gs-nav-item:hover {
+  background: var(--brand-soft);
+  color: var(--text-ink);
+}
+
+.gs-nav-item[data-active="true"] {
+  background: linear-gradient(135deg, var(--brand-primary), color-mix(in srgb, var(--brand-primary) 84%, var(--brand-accent)));
+  color: var(--brand-on-primary);
+  box-shadow: var(--shadow-brand);
+}
+
+/* Split Auth Layout */
+.gs-auth-split {
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+}
+
+.gs-auth-hero {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 48px;
+  background:
+    radial-gradient(620px 420px at 15% 15%, color-mix(in srgb, var(--brand-accent) 34%, transparent), transparent 65%),
+    linear-gradient(145deg, var(--brand-secondary), color-mix(in srgb, var(--brand-primary) 72%, #020617));
+  color: #f8fafc;
+  overflow: hidden;
+}
+
+.gs-auth-panel {
+  display: grid;
+  place-items: center;
+  padding: 36px 24px;
+}
+
+/* Responsive Breakpoints */
+.gs-mobile-only {
+  display: none;
+}
+
+@media (max-width: 1024px) {
+  .gs-app-shell {
+    grid-template-columns: 1fr;
+  }
+
+  .gs-sidebar {
+    display: none;
+  }
+
+  .gs-mobile-only {
+    display: flex;
+  }
+
+  .gs-auth-split {
+    grid-template-columns: 1fr;
+  }
+
+  .gs-auth-hero {
+    display: none;
+  }
+}
+
+/* Barras de gráficos animadas */
+.gs-chart-bar {
+  transform-origin: left center;
+  animation: gs-bar-grow 650ms var(--ease-spring) both;
+}
+
+/* Respeto estricto a prefers-reduced-motion (WCAG / Apple HIG) */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
