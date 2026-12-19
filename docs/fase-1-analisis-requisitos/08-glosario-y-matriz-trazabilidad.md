@@ -54,3 +54,4 @@ Vincula cada grupo de requisitos con sus historias de usuario, casos de uso, reg
 - [x] 10 Casos de Uso críticos con flujos, excepciones y diagramas de secuencia.
 - [x] 30 Reglas de Negocio y formulación matemática exacta en céntimos enteros.
 - [x] Glosario ubicuo y matriz de trazabilidad al 100 % hacia módulos y Specs SDD.
+- [x] Criterios de calidad (ISO 25010 / IEEE 29148), Quality Gates, DoR y DoD definidos en [09-criterios-de-calidad.md](./09-criterios-de-calidad.md).
