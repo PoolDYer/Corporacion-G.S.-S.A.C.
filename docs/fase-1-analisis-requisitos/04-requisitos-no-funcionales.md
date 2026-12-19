@@ -49,7 +49,7 @@ Todos los requisitos no funcionales (`RNF-XXX`) se definen con criterios cuantit
 | ID | Atributo | Requisito verificable |
 |---|---|---|
 | **RNF-020** | Contraste WCAG AA | El editor de marca debe garantizar una relación de contraste ≥ 4.5:1 para texto normal y ≥ 3:1 para elementos grandes/botones, evitando paneles ilegibles. |
-| **RNF-021** | Diseño responsivo y PWA | Todas las pantallas operativas (ventas, gastos, caja, inventario, dashboard) deben ser 100 % utilizables en pantallas móviles (≥ 360 px) y escritorio (≥ 1280 px), con soporte de instalación PWA por socio. |
+| **RNF-021** | Diseño responsivo y PWA | Todas las pantallas operativas (ventas, gastos, caja, inventario, dashboard) deben ser 100 % utilizables en pantallas móviles (≥ 360 px) y escritorio (≥ 1280 px), cumpliendo criterios de **instalabilidad PWA** en Android, iOS y escritorio en modo `standalone` con la marca de cada socio. |
 | **RNF-022** | Legibilidad y ergonomía | Tipografía clara y legible (tamaño base ≥ 16 px en cuerpo y controles táctiles ≥ 44 px), idioma **español (Perú)** en toda la interfaz, formato monetario `S/ #,##0.00` y `US$ #,##0.00`. |
 
 ---
@@ -64,3 +64,4 @@ Todos los requisitos no funcionales (`RNF-XXX`) se definen con criterios cuantit
 | **RNF-026** | Portabilidad total | Cero acoplamiento a servicios propietarios de nube (sin Vercel-only, sin Supabase Auth). Todo el sistema debe ejecutarse mediante `docker compose up` en cualquier VPS Linux estándar. |
 | **RNF-027** | Modelo de costo cero en software | 100 % de las dependencias y herramientas de producción y CI deben ser de licencia libre/open source o nivel gratuito sin restricción comercial. |
 | **RNF-028** | Precisión temporal y aritmética | Toda lógica de fechas debe utilizar explícitamente la zona horaria `America/Lima`; ningún cálculo monetario puede usar números de punto flotante (`float`/`double`) en almacenamiento ni agregación. |
+| **RNF-029** | Seguridad de caché PWA | El Service Worker debe aplicar política **`Network-Only`** (sin caché en disco) sobre todos los endpoints `/api/*`, respuestas autenticadas y reportes financieros, evitando mostrar saldos obsoletos o filtrar información en dispositivos compartidos; al cerrar sesión o suspenderse el socio, se limpian los cachés locales. |
