@@ -1,0 +1,33 @@
+# Fase 4 — Pruebas Completas y Aseguramiento de Calidad (SCRUM + SDD)
+
+Esta fase agrupa la **estrategia integral de pruebas de todo tipo** y el registro verificable por Sprint (`sprint-1.md` a `sprint-7.md`), trazado directamente a los [Criterios de Calidad y Métricas (`MQ-01` a `MQ-18`)](../fase-1-analisis-requisitos/09-criterios-de-calidad.md).
+
+## Pirámide y tipos de pruebas obligatorias
+
+```mermaid
+flowchart TB
+    L5["7. Operación y DR: Carga 21+ usuarios + Simulacro pg_restore + Uptime Kuma"]
+    L4["6. E2E y Experiencia: Playwright Desktop/Móvil + Lighthouse PWA + axe-core WCAG AA"]
+    L3["5. Seguridad OWASP y TLS: CSRF Origin, XSS, Upload sharp, Formula Injection, Caddy ask fail-closed"]
+    L2["4. Concurrencia y Transacciones: Ventas paralelas FOR UPDATE + Entregas advisory lock por área"]
+    L1B["3. Integración y Aislamiento RLS: PostgreSQL 17 real (Socio A vs B, platform_admin_db, suspensión)"]
+    L1A["2. Arquitectura Estática: dependency-cruiser (0 violaciones) + TypeScript strict + npm audit"]
+    L0["1. Unitarias de Dominio: MoneyCents, fórmulas exactas, Value Objects, Policies (≥ 90 % cobertura)"]
+
+    L0 --> L1A --> L1B --> L2 --> L3 --> L4 --> L5
+```
+
+## Registro de pruebas por Sprint
+
+| Sprint | Tipos de prueba ejecutados | Métricas verificadas | Estado | Evidencia |
+|---|---|---|---|---|
+| **Sprint 1** | Estáticas (`arch:check`, `typecheck`, `build`), Unitarias `shared-kernel` (Value Objects, `MoneyCents`, WCAG, `Result`, `EventBus`) | `MQ-04`, `MQ-06`, `MQ-08`, `MQ-13`, `MQ-15`, `MQ-18` | 🔄 En progreso | [sprint-1.md](./sprint-1.md) |
+| **Sprint 2** | Integración PostgreSQL 17 real, Aislamiento RLS (`app_user` vs `platform_admin_db`), Suspensión/Reactivación atómica | `MQ-01`, `MQ-02`, `MQ-03`, `MQ-15` | ⏳ Pendiente | `sprint-2.md` |
+| **Sprint 3** | Seguridad Auth/CSRF/RateLimit, Contraste WCAG AA, Validación `sharp`, PWA (`manifest`, `sw.js`, `Network-Only`), Caddy `/api/caddy/ask` *fail-closed* | `MQ-05`, `MQ-13`, `MQ-14` | ⏳ Pendiente | `sprint-3.md` |
+| **Sprint 4** | Unitarias e Integración de catálogo vacío, parámetros independientes entre socios, ajuste optimista de stock, BCRP + PEN/USD congelado | `MQ-01`, `MQ-06`, `MQ-08` | ⏳ Pendiente | `sprint-4.md` |
+| **Sprint 5** | Regresión de fórmulas comerciales, Concurrencia masiva (10+ ventas/entregas simultáneas), Idempotencia, Aislamiento de locks entre socios | `MQ-06`, `MQ-07`, `MQ-08` | ⏳ Pendiente | `sprint-5.md` |
+| **Sprint 6** | Unitarias Kárdex costo promedio, Alertas presupuesto 80/100 %, Consolidado individual (sin fugas), Formula Injection en Excel/PDF/Sheets | `MQ-01`, `MQ-06`, `MQ-08` | ⏳ Pendiente | `sprint-6.md` |
+| **Sprint 7** | **Suite Completa Final:** E2E Playwright (desktop + móvil), Lighthouse PWA, `axe-core` WCAG, OWASP, Carga 21+ usuarios (`load-test.mjs`), Simulacro `pg_restore` (RPO/RTO) | `MQ-01` a `MQ-18` (100 %) | ⏳ Pendiente | `sprint-7.md` |
+
+## Política de evidencia
+Cada archivo `sprint-N.md` de esta carpeta registra exclusivamente **resultados reales ejecutados** (comandos corridos, conteo de pruebas pasadas/fallidas, cobertura real, defectos encontrados y su resolución). Nunca se reportan pruebas como aprobadas sin haberlas ejecutado.
