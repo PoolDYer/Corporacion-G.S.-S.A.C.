@@ -56,5 +56,5 @@ docs/
 |---|---|---|
 | **Fase 1 — Análisis de Requisitos** | ✅ Completada | 9 documentos + índice: visión, actores, 67 RF (con PWA), 29 RNF, 36 HU, 10 CU, 30 RN con fórmulas exactas, matriz de trazabilidad y criterios de calidad (ISO 25010, Quality Gates, DoR/DoD). |
 | **Fase 2 — Diseño del Sistema** | ✅ Completada | 8 documentos + índice + 3 diagramas Archify (HTML + SVG): Monolito Modular, Clean Architecture, SOLID, 10 patrones, RLS, ERD, Marca Blanca/Caddy, VPS y SDD/ADRs. |
-| **Fase 3 — Desarrollo Completo (SCRUM + SDD)** | 🔄 En progreso | 7 Sprints trazados a Specs `000`–`008` en [`docs/fase-3-desarrollo/`](./fase-3-desarrollo/README.md). |
-| **Fase 4 — Pruebas Completas (SCRUM + SDD)** | 🔄 En progreso | Estrategia integral (Unit, Arquitectura, RLS, Concurrencia, OWASP, PWA/WCAG, E2E, Carga, DR) por Sprints en [`docs/fase-4-pruebas/`](./fase-4-pruebas/README.md). |
+| **Fase 3 — Desarrollo Completo (SCRUM + SDD)** | ✅ Completada | 7 / 7 Sprints entregados (`Specs 000`–`008`), 8 módulos Clean Architecture (119 módulos, 0 violaciones), 4 migraciones SQL, 29 rutas Next.js y stack Docker/Caddy VPS en [`docs/fase-3-desarrollo/`](./fase-3-desarrollo/README.md). |
+| **Fase 4 — Pruebas Completas (SCRUM + SDD)** | ✅ Completada | 46 / 46 pruebas aprobadas (16 suites, 91.41 % cobertura): Unit, Arquitectura, `FORCE RLS` (29/29), Concurrencia, OWASP, PWA/WCAG, E2E + Backup/Restore y Benchmark 21 usuarios en [`docs/fase-4-pruebas/`](./fase-4-pruebas/README.md). |
