@@ -25,7 +25,7 @@ flowchart TB
 | **Sprint 2** | Integración PostgreSQL real, Aislamiento RLS (`app_user` vs `platform_admin_db`), Suspensión/Reactivación atómica, Unitarias `platform-admin` | `MQ-01`, `MQ-02`, `MQ-03`, `MQ-08`, `MQ-15` | ✅ Aprobado | [sprint-2.md](./sprint-2.md) |
 | **Sprint 3** | Seguridad Auth/CSRF/RateLimit, Contraste WCAG AA, Magic Bytes, PWA (`manifest`, `sw.js`, `Network-Only`), Caddy `/api/caddy/ask` *fail-closed* | `MQ-05`, `MQ-13`, `MQ-14`, `MQ-15` | ✅ Aprobado | [sprint-3.md](./sprint-3.md) |
 | **Sprint 4** | Unitarias e Integración de catálogo vacío, parámetros independientes entre socios, ajuste optimista de stock, BCRP + PEN/USD congelado | `MQ-01`, `MQ-02`, `MQ-06`, `MQ-08`, `MQ-15` | ✅ Aprobado | [sprint-4.md](./sprint-4.md) |
-| **Sprint 5** | Regresión de fórmulas comerciales, Concurrencia masiva (10+ ventas/entregas simultáneas), Idempotencia, Aislamiento de locks entre socios | `MQ-06`, `MQ-07`, `MQ-08` | ⏳ Pendiente | `sprint-5.md` |
+| **Sprint 5** | Regresión de fórmulas comerciales, Concurrencia masiva (10 ventas simultáneas), Idempotencia, Advisory Lock de entregas, RLS | `MQ-01`, `MQ-02`, `MQ-06`, `MQ-07`, `MQ-15` | ✅ Aprobado | [sprint-5.md](./sprint-5.md) |
 | **Sprint 6** | Unitarias Kárdex costo promedio, Alertas presupuesto 80/100 %, Consolidado individual (sin fugas), Formula Injection en Excel/PDF/Sheets | `MQ-01`, `MQ-06`, `MQ-08` | ⏳ Pendiente | `sprint-6.md` |
 | **Sprint 7** | **Suite Completa Final:** E2E Playwright (desktop + móvil), Lighthouse PWA, `axe-core` WCAG, OWASP, Carga 21+ usuarios (`load-test.mjs`), Simulacro `pg_restore` (RPO/RTO) | `MQ-01` a `MQ-18` (100 %) | ⏳ Pendiente | `sprint-7.md` |
 
