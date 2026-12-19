@@ -1,5 +1,6 @@
 "use client";
 
+import { AnimatePresence, motion } from "framer-motion";
 import {
   AlertCircle,
   ArrowRight,
@@ -13,9 +14,11 @@ import {
   Mail,
   Palette,
   ShieldCheck,
+  Sparkles,
 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
+import { SPRING_SNAPPY, SPRING_SMOOTH } from "../components/MotionPrimitives";
 
 export default function SocioLoginPage() {
   const [hostLabel, setHostLabel] = useState("espacio-privado");
@@ -64,7 +67,7 @@ export default function SocioLoginPage() {
           window.location.href = "/suspendido";
           return;
         }
-        setError(data.error ?? "Credenciales inválidas o espacio no reconocido.");
+        setError(data.error ?? "Credenciales inválidas o subdominio no registrado.");
         return;
       }
 
@@ -113,25 +116,48 @@ export default function SocioLoginPage() {
 
   return (
     <div className="gs-auth-split">
-      {/* Left Brand Showcase */}
-      <aside className="gs-auth-hero">
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+      {/* Left Cinematic Atmospheric Stage */}
+      <aside className="gs-auth-hero gs-dark-stage" style={{ borderRadius: 0, border: "none" }}>
+        <div
+          className="gs-aurora-orb"
+          style={{
+            width: 380,
+            height: 380,
+            top: -100,
+            right: -80,
+            background: "color-mix(in srgb, var(--brand-primary) 42%, transparent)",
+          }}
+        />
+        <div
+          className="gs-aurora-orb"
+          style={{
+            width: 300,
+            height: 300,
+            bottom: -100,
+            left: -40,
+            background: "color-mix(in srgb, var(--brand-accent) 34%, transparent)",
+            animationDelay: "-6s",
+          }}
+        />
+
+        <div style={{ position: "relative", zIndex: 2, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
             <div
               style={{
                 width: 42,
                 height: 42,
                 borderRadius: 12,
-                background: "rgba(255,255,255,0.16)",
-                border: "1px solid rgba(255,255,255,0.22)",
+                background: "linear-gradient(135deg, var(--brand-primary), var(--brand-accent))",
+                color: "#ffffff",
                 display: "grid",
                 placeItems: "center",
+                boxShadow: "var(--shadow-brand)",
               }}
             >
-              <Building2 size={21} strokeWidth={1.8} />
+              <Building2 size={21} strokeWidth={1.85} />
             </div>
             <div>
-              <strong style={{ display: "block", fontSize: 16 }}>Espacio Privado de Socio</strong>
+              <strong style={{ display: "block", fontSize: 15 }}>Espacio Privado del Socio</strong>
               <span style={{ fontSize: 12, opacity: 0.78 }} className="gs-mono">
                 {hostLabel}
               </span>
@@ -141,316 +167,359 @@ export default function SocioLoginPage() {
             href="/"
             style={{
               fontSize: 13,
-              color: "rgba(255,255,255,0.85)",
+              color: "#e2e8f0",
               textDecoration: "none",
-              padding: "6px 12px",
-              borderRadius: 8,
-              border: "1px solid rgba(255,255,255,0.2)",
+              padding: "7px 14px",
+              borderRadius: 10,
+              background: "rgba(255,255,255,0.08)",
+              border: "1px solid rgba(255,255,255,0.16)",
             }}
           >
-            Inicio
+            ← Inicio
           </Link>
         </div>
 
-        <div style={{ display: "grid", gap: 20, maxWidth: 460 }}>
-          <h1 style={{ margin: 0, fontSize: 36, fontWeight: 800, color: "#ffffff" }}>
-            Tus dos negocios, bajo tu propia marca y con privacidad total.
+        <motion.div
+          initial={{ opacity: 0, y: 18 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={SPRING_SMOOTH}
+          style={{ position: "relative", zIndex: 2, display: "grid", gap: 22, maxWidth: 480 }}
+        >
+          <span
+            className="gs-badge"
+            style={{
+              width: "fit-content",
+              background: "rgba(255,255,255,0.1)",
+              borderColor: "rgba(255,255,255,0.18)",
+              color: "#e2e8f0",
+            }}
+          >
+            <Sparkles size={13} style={{ color: "var(--brand-accent)" }} />
+            Identidad propia · Aislamiento PostgreSQL FORCE RLS
+          </span>
+
+          <h1 className="gs-gradient-text" style={{ margin: 0, fontSize: 38, fontWeight: 800 }}>
+            Control total de tus dos negocios en una sola suite.
           </h1>
-          <p style={{ margin: 0, fontSize: 15, color: "rgba(241,245,249,0.84)" }}>
-            Gestiona tu inventario, ventas, caja, presupuestos y ganancia consolidada individual en
-            un entorno cifrado y aislado por PostgreSQL Row Level Security.
+
+          <p style={{ margin: 0, fontSize: 15, color: "rgba(226,232,240,0.82)" }}>
+            Opera tu inventario, ventas mixtas, caja, presupuestos y consolidado individual con tu
+            propia paleta WCAG AA y total privacidad frente a otros socios.
           </p>
 
-          <div style={{ display: "grid", gap: 12, marginTop: 6 }}>
+          <div style={{ display: "grid", gap: 12 }}>
             {[
-              { icon: ShieldCheck, text: "Aislamiento RLS estricto: ningún otro socio ve tus datos." },
-              { icon: Palette, text: "Personaliza colores WCAG AA, modo oscuro y dominio propio." },
-              { icon: Lock, text: "Sesiones seguras HttpOnly + rotación obligatoria en primer ingreso." },
+              { icon: ShieldCheck, text: "0 fugas garantizadas por PostgreSQL FORCE RLS." },
+              { icon: Palette, text: "Estudio de Marca Blanca en vivo + Modo Claro/Oscuro." },
+              { icon: Lock, text: "Sesiones HttpOnly con revocación instantánea." },
             ].map((item) => {
               const Icon = item.icon;
               return (
-                <div key={item.text} style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                  <div
-                    style={{
-                      width: 34,
-                      height: 34,
-                      borderRadius: 10,
-                      background: "rgba(255,255,255,0.12)",
-                      display: "grid",
-                      placeItems: "center",
-                      flexShrink: 0,
-                    }}
-                  >
-                    <Icon size={17} strokeWidth={1.8} />
-                  </div>
-                  <span style={{ fontSize: 14, color: "rgba(248,250,252,0.92)" }}>{item.text}</span>
+                <div
+                  key={item.text}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 12,
+                    padding: "11px 14px",
+                    borderRadius: 14,
+                    background: "rgba(255,255,255,0.06)",
+                    border: "1px solid rgba(255,255,255,0.1)",
+                  }}
+                >
+                  <Icon size={18} style={{ color: "var(--brand-accent)", flexShrink: 0 }} />
+                  <span style={{ fontSize: 13.5, color: "#f1f5f9" }}>{item.text}</span>
                 </div>
               );
             })}
           </div>
-        </div>
+        </motion.div>
 
-        <p style={{ margin: 0, fontSize: 12, opacity: 0.7 }}>
-          Corporación G.S. S.A.C. · Plataforma Multi-Tenant White-Label
+        <p style={{ position: "relative", zIndex: 2, margin: 0, fontSize: 12, opacity: 0.65 }}>
+          Corporación G.S. S.A.C. · Arquitectura Multi-Tenant White-Label
         </p>
       </aside>
 
-      {/* Right Interactive Auth Panel */}
+      {/* Right Interactive Auth Card */}
       <main id="main-content" className="gs-auth-panel">
-        <div
-          className="gs-card gs-animate-in"
-          style={{ width: "100%", maxWidth: 440, padding: "clamp(24px, 4vw, 36px)", display: "grid", gap: 22 }}
+        <motion.div
+          initial={{ opacity: 0, y: 18, scale: 0.98 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={SPRING_SMOOTH}
+          className="gs-card"
+          style={{
+            width: "100%",
+            maxWidth: 448,
+            padding: "clamp(26px, 4vw, 38px)",
+            overflow: "hidden",
+          }}
         >
-          {step === "LOGIN" ? (
-            <>
-              <div style={{ display: "grid", gap: 8 }}>
-                <span className="gs-badge gs-badge-brand" style={{ width: "fit-content" }}>
-                  <Lock size={13} /> Acceso verificado · <span className="gs-mono">{hostLabel}</span>
-                </span>
-                <h2 style={{ margin: 0, fontSize: 26 }}>Iniciar sesión</h2>
-                <p style={{ margin: 0, fontSize: 14, color: "var(--text-muted)" }}>
-                  Ingresa con el correo interno y contraseña de tu espacio de socio.
-                </p>
-              </div>
-
-              {error && (
-                <div role="alert" className="gs-alert gs-alert-danger">
-                  <AlertCircle size={18} style={{ flexShrink: 0, marginTop: 1 }} />
-                  <div>
-                    <strong>No pudimos validar tu acceso</strong>
-                    <div style={{ fontSize: 13, marginTop: 2 }}>{error}</div>
-                  </div>
-                </div>
-              )}
-
-              <form onSubmit={handleLogin} style={{ display: "grid", gap: 16 }}>
-                <div className="gs-field">
-                  <label htmlFor="socio-email" className="gs-label">
-                    <span>Correo interno *</span>
-                  </label>
-                  <div style={{ position: "relative" }}>
-                    <Mail
-                      size={17}
-                      style={{
-                        position: "absolute",
-                        left: 13,
-                        top: "50%",
-                        transform: "translateY(-50%)",
-                        color: "var(--text-muted)",
-                        pointerEvents: "none",
-                      }}
-                    />
-                    <input
-                      id="socio-email"
-                      type="email"
-                      required
-                      autoComplete="username"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      placeholder="dueno@tu-slug.localhost"
-                      className="gs-input"
-                      style={{ paddingLeft: 40 }}
-                    />
-                  </div>
-                </div>
-
-                <div className="gs-field">
-                  <label htmlFor="socio-password" className="gs-label">
-                    <span>Contraseña *</span>
-                  </label>
-                  <div style={{ position: "relative" }}>
-                    <KeyRound
-                      size={17}
-                      style={{
-                        position: "absolute",
-                        left: 13,
-                        top: "50%",
-                        transform: "translateY(-50%)",
-                        color: "var(--text-muted)",
-                        pointerEvents: "none",
-                      }}
-                    />
-                    <input
-                      id="socio-password"
-                      type={showPassword ? "text" : "password"}
-                      required
-                      autoComplete="current-password"
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      placeholder="••••••••••••"
-                      className="gs-input"
-                      style={{ paddingLeft: 40, paddingRight: 44 }}
-                    />
-                    <button
-                      type="button"
-                      aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
-                      onClick={() => setShowPassword((v) => !v)}
-                      style={{
-                        position: "absolute",
-                        right: 6,
-                        top: "50%",
-                        transform: "translateY(-50%)",
-                        width: 34,
-                        height: 34,
-                        borderRadius: 8,
-                        border: "none",
-                        background: "transparent",
-                        color: "var(--text-muted)",
-                        display: "grid",
-                        placeItems: "center",
-                        cursor: "pointer",
-                      }}
-                    >
-                      {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
-                    </button>
-                  </div>
-                </div>
-
-                <button type="submit" disabled={loading} className="gs-btn gs-btn-primary" style={{ width: "100%", marginTop: 4 }}>
-                  {loading ? (
-                    <>
-                      <Loader2 size={17} className="gs-spin" /> Validando credenciales...
-                    </>
-                  ) : (
-                    <>
-                      Ingresar a mi panel <ArrowRight size={16} />
-                    </>
-                  )}
-                </button>
-              </form>
-
-              <div
-                style={{
-                  paddingTop: 14,
-                  borderTop: "1px solid var(--border-line)",
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                  flexWrap: "wrap",
-                  gap: 8,
-                  fontSize: 13,
-                  color: "var(--text-muted)",
-                }}
+          <AnimatePresence mode="wait">
+            {step === "LOGIN" ? (
+              <motion.div
+                key="step-login"
+                initial={{ opacity: 0, x: -16 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -20 }}
+                transition={SPRING_SNAPPY}
+                style={{ display: "grid", gap: 22 }}
               >
-                <span>¿Eres administrador de plataforma?</span>
-                <Link href="/admin" style={{ color: "var(--brand-primary)", fontWeight: 600, textDecoration: "none" }}>
-                  Ir a /admin →
-                </Link>
-              </div>
-            </>
-          ) : (
-            <>
-              <div style={{ display: "grid", gap: 8 }}>
-                <span className="gs-badge gs-badge-warning" style={{ width: "fit-content" }}>
-                  <KeyRound size={13} /> Primer ingreso seguro
-                </span>
-                <h2 style={{ margin: 0, fontSize: 24 }}>Define tu contraseña definitiva</h2>
-                <p style={{ margin: 0, fontSize: 14, color: "var(--text-muted)" }}>
-                  Por seguridad, debes reemplazar la contraseña temporal antes de abrir tu tablero.
-                </p>
-              </div>
-
-              {error && (
-                <div role="alert" className="gs-alert gs-alert-danger">
-                  <AlertCircle size={18} style={{ flexShrink: 0 }} />
-                  <span>{error}</span>
+                <div style={{ display: "grid", gap: 8 }}>
+                  <span className="gs-badge gs-badge-brand" style={{ width: "fit-content" }}>
+                    <Lock size={12} /> <span className="gs-mono">{hostLabel}</span>
+                  </span>
+                  <h2 style={{ margin: 0, fontSize: 27 }}>Bienvenido de nuevo</h2>
+                  <p style={{ margin: 0, fontSize: 14, color: "var(--text-muted)" }}>
+                    Ingresa tus credenciales internas para abrir tu panel multi-área.
+                  </p>
                 </div>
-              )}
 
-              <form onSubmit={handleChangePassword} style={{ display: "grid", gap: 16 }}>
-                <div className="gs-field">
-                  <label htmlFor="new-pwd" className="gs-label">
-                    <span>Nueva contraseña *</span>
-                    <span className="gs-helper">Mínimo 8 caracteres</span>
-                  </label>
-                  <div style={{ position: "relative" }}>
+                {error && (
+                  <motion.div
+                    initial={{ opacity: 0, y: -6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    role="alert"
+                    className="gs-alert gs-alert-danger"
+                  >
+                    <AlertCircle size={18} style={{ flexShrink: 0, marginTop: 1 }} />
+                    <div>
+                      <strong>Acceso denegado</strong>
+                      <div style={{ fontSize: 13, marginTop: 2 }}>{error}</div>
+                    </div>
+                  </motion.div>
+                )}
+
+                <form onSubmit={handleLogin} style={{ display: "grid", gap: 16 }}>
+                  <div className="gs-field">
+                    <label htmlFor="socio-email" className="gs-label">
+                      <span>Correo interno *</span>
+                    </label>
+                    <div style={{ position: "relative" }}>
+                      <Mail
+                        size={17}
+                        style={{
+                          position: "absolute",
+                          left: 13,
+                          top: "50%",
+                          transform: "translateY(-50%)",
+                          color: "var(--text-muted)",
+                          pointerEvents: "none",
+                        }}
+                      />
+                      <input
+                        id="socio-email"
+                        type="email"
+                        required
+                        autoComplete="username"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        placeholder="dueno@tu-slug.localhost"
+                        className="gs-input"
+                        style={{ paddingLeft: 40 }}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="gs-field">
+                    <label htmlFor="socio-password" className="gs-label">
+                      <span>Contraseña *</span>
+                    </label>
+                    <div style={{ position: "relative" }}>
+                      <KeyRound
+                        size={17}
+                        style={{
+                          position: "absolute",
+                          left: 13,
+                          top: "50%",
+                          transform: "translateY(-50%)",
+                          color: "var(--text-muted)",
+                          pointerEvents: "none",
+                        }}
+                      />
+                      <input
+                        id="socio-password"
+                        type={showPassword ? "text" : "password"}
+                        required
+                        autoComplete="current-password"
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        placeholder="••••••••••••"
+                        className="gs-input"
+                        style={{ paddingLeft: 40, paddingRight: 44 }}
+                      />
+                      <button
+                        type="button"
+                        aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
+                        onClick={() => setShowPassword((v) => !v)}
+                        style={{
+                          position: "absolute",
+                          right: 6,
+                          top: "50%",
+                          transform: "translateY(-50%)",
+                          width: 34,
+                          height: 34,
+                          border: "none",
+                          background: "transparent",
+                          color: "var(--text-muted)",
+                          display: "grid",
+                          placeItems: "center",
+                          cursor: "pointer",
+                        }}
+                      >
+                        {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+                      </button>
+                    </div>
+                  </div>
+
+                  <button type="submit" disabled={loading} className="gs-btn gs-btn-primary" style={{ width: "100%", marginTop: 4 }}>
+                    {loading ? (
+                      <>
+                        <Loader2 size={17} className="gs-spin" /> Autenticando...
+                      </>
+                    ) : (
+                      <>
+                        Entrar a mi suite <ArrowRight size={16} />
+                      </>
+                    )}
+                  </button>
+                </form>
+
+                <div
+                  style={{
+                    paddingTop: 14,
+                    borderTop: "1px solid var(--border-line)",
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    fontSize: 13,
+                    color: "var(--text-muted)",
+                  }}
+                >
+                  <span>¿Administrador de plataforma?</span>
+                  <Link href="/admin" style={{ color: "var(--brand-primary)", fontWeight: 700, textDecoration: "none" }}>
+                    Ir a /admin →
+                  </Link>
+                </div>
+              </motion.div>
+            ) : (
+              <motion.div
+                key="step-change-pwd"
+                initial={{ opacity: 0, x: 24 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: 20 }}
+                transition={SPRING_SNAPPY}
+                style={{ display: "grid", gap: 20 }}
+              >
+                <div style={{ display: "grid", gap: 8 }}>
+                  <span className="gs-badge gs-badge-warning" style={{ width: "fit-content" }}>
+                    <KeyRound size={12} /> Activación segura · Paso 2 de 2
+                  </span>
+                  <h2 style={{ margin: 0, fontSize: 24 }}>Crea tu contraseña personal</h2>
+                  <p style={{ margin: 0, fontSize: 14, color: "var(--text-muted)" }}>
+                    Reemplaza la clave temporal para proteger tu espacio financiero privado.
+                  </p>
+                </div>
+
+                {error && (
+                  <div role="alert" className="gs-alert gs-alert-danger">
+                    <AlertCircle size={18} style={{ flexShrink: 0 }} />
+                    <span>{error}</span>
+                  </div>
+                )}
+
+                <form onSubmit={handleChangePassword} style={{ display: "grid", gap: 16 }}>
+                  <div className="gs-field">
+                    <label htmlFor="new-pwd" className="gs-label">
+                      <span>Nueva contraseña *</span>
+                      <span className="gs-helper">Mín. 8 caracteres</span>
+                    </label>
+                    <div style={{ position: "relative" }}>
+                      <input
+                        id="new-pwd"
+                        type={showNewPassword ? "text" : "password"}
+                        required
+                        minLength={8}
+                        autoComplete="new-password"
+                        value={newPassword}
+                        onChange={(e) => setNewPassword(e.target.value)}
+                        placeholder="Ej. MiNegocio#2026"
+                        className="gs-input"
+                        style={{ paddingRight: 44 }}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowNewPassword((v) => !v)}
+                        style={{
+                          position: "absolute",
+                          right: 6,
+                          top: "50%",
+                          transform: "translateY(-50%)",
+                          width: 34,
+                          height: 34,
+                          border: "none",
+                          background: "transparent",
+                          color: "var(--text-muted)",
+                          display: "grid",
+                          placeItems: "center",
+                          cursor: "pointer",
+                        }}
+                      >
+                        {showNewPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+                      </button>
+                    </div>
+                    <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 6, marginTop: 4 }}>
+                      {[1, 2, 3, 4].map((lvl) => (
+                        <div
+                          key={lvl}
+                          style={{
+                            height: 5,
+                            borderRadius: 99,
+                            background:
+                              passwordStrength >= lvl
+                                ? passwordStrength >= 3
+                                  ? "#10b981"
+                                  : "#f59e0b"
+                                : "var(--border-line)",
+                            transition: "background-color 220ms ease",
+                          }}
+                        />
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="gs-field">
+                    <label htmlFor="confirm-pwd" className="gs-label">
+                      <span>Confirmar contraseña *</span>
+                    </label>
                     <input
-                      id="new-pwd"
+                      id="confirm-pwd"
                       type={showNewPassword ? "text" : "password"}
                       required
                       minLength={8}
                       autoComplete="new-password"
-                      value={newPassword}
-                      onChange={(e) => setNewPassword(e.target.value)}
-                      placeholder="Ej. MiEmpresa#2026"
+                      value={confirmPassword}
+                      onChange={(e) => setConfirmPassword(e.target.value)}
+                      placeholder="Repite la contraseña"
                       className="gs-input"
-                      style={{ paddingRight: 44 }}
                     />
-                    <button
-                      type="button"
-                      aria-label={showNewPassword ? "Ocultar" : "Mostrar"}
-                      onClick={() => setShowNewPassword((v) => !v)}
-                      style={{
-                        position: "absolute",
-                        right: 6,
-                        top: "50%",
-                        transform: "translateY(-50%)",
-                        width: 34,
-                        height: 34,
-                        border: "none",
-                        background: "transparent",
-                        color: "var(--text-muted)",
-                        display: "grid",
-                        placeItems: "center",
-                        cursor: "pointer",
-                      }}
-                    >
-                      {showNewPassword ? <EyeOff size={17} /> : <Eye size={17} />}
-                    </button>
                   </div>
-                  {/* Indicador de fortaleza */}
-                  <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 6, marginTop: 4 }}>
-                    {[1, 2, 3, 4].map((lvl) => (
-                      <div
-                        key={lvl}
-                        style={{
-                          height: 5,
-                          borderRadius: 99,
-                          background:
-                            passwordStrength >= lvl
-                              ? passwordStrength >= 3
-                                ? "#10b981"
-                                : "#f59e0b"
-                              : "var(--border-line)",
-                          transition: "background-color 220ms ease",
-                        }}
-                      />
-                    ))}
-                  </div>
-                </div>
 
-                <div className="gs-field">
-                  <label htmlFor="confirm-pwd" className="gs-label">
-                    <span>Confirmar contraseña *</span>
-                  </label>
-                  <input
-                    id="confirm-pwd"
-                    type={showNewPassword ? "text" : "password"}
-                    required
-                    minLength={8}
-                    autoComplete="new-password"
-                    value={confirmPassword}
-                    onChange={(e) => setConfirmPassword(e.target.value)}
-                    placeholder="Repite tu nueva contraseña"
-                    className="gs-input"
-                  />
-                </div>
-
-                <button type="submit" disabled={loading} className="gs-btn gs-btn-primary" style={{ width: "100%" }}>
-                  {loading ? (
-                    <>
-                      <Loader2 size={17} className="gs-spin" /> Guardando contraseña...
-                    </>
-                  ) : (
-                    <>
-                      <CheckCircle2 size={17} /> Guardar y entrar al panel
-                    </>
-                  )}
-                </button>
-              </form>
-            </>
-          )}
-        </div>
+                  <button type="submit" disabled={loading} className="gs-btn gs-btn-primary" style={{ width: "100%" }}>
+                    {loading ? (
+                      <>
+                        <Loader2 size={17} className="gs-spin" /> Activando espacio...
+                      </>
+                    ) : (
+                      <>
+                        <CheckCircle2 size={17} /> Guardar y abrir mi panel
+                      </>
+                    )}
+                  </button>
+                </form>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </motion.div>
       </main>
     </div>
   );

@@ -1,5 +1,6 @@
 "use client";
 
+import { AnimatePresence, motion } from "framer-motion";
 import {
   AlertCircle,
   Building2,
@@ -12,6 +13,8 @@ import {
   EyeOff,
   History,
   KeyRound,
+  LayoutGrid,
+  List,
   Loader2,
   Lock,
   LogOut,
@@ -23,6 +26,7 @@ import {
   Search,
   ShieldAlert,
   ShieldCheck,
+  Sparkles,
   UserCheck,
   Users,
   X,
@@ -46,6 +50,9 @@ interface ToastItem {
   readonly kind: "success" | "danger";
   readonly message: string;
 }
+
+const SPRING_SNAPPY = { type: "spring" as const, stiffness: 420, damping: 32, mass: 0.8 };
+const SPRING_SMOOTH = { type: "spring" as const, stiffness: 280, damping: 28, mass: 0.9 };
 
 function slugifyName(input: string): string {
   return input
@@ -81,17 +88,18 @@ export function PlatformAdminConsole() {
   } | null>(null);
   const [copiedField, setCopiedField] = useState<string | null>(null);
 
-  // Filtros
+  // Vista y filtros
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<"ALL" | "ACTIVO" | "SUSPENDIDO">("ALL");
+  const [viewMode, setViewMode] = useState<"CARDS" | "TABLE">("CARDS");
 
   // Login state
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
 
-  // Modales
-  const [showCreateModal, setShowCreateModal] = useState(false);
+  // Slide-Over Drawers & Modals
+  const [showCreateDrawer, setShowCreateDrawer] = useState(false);
   const [nombreComercial, setNombreComercial] = useState("");
   const [slug, setSlug] = useState("");
   const [slugTouched, setSlugTouched] = useState(false);
@@ -100,7 +108,6 @@ export function PlatformAdminConsole() {
 
   const [suspendTarget, setSuspendTarget] = useState<SocioSummary | null>(null);
   const [suspendReason, setSuspendReason] = useState("");
-
   const [resetTarget, setResetTarget] = useState<SocioSummary | null>(null);
 
   const [eventsTarget, setEventsTarget] = useState<SocioSummary | null>(null);
@@ -155,7 +162,7 @@ export function PlatformAdminConsole() {
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
       if (e.key === "Escape") {
-        setShowCreateModal(false);
+        setShowCreateDrawer(false);
         setSuspendTarget(null);
         setResetTarget(null);
         setEventsTarget(null);
@@ -246,8 +253,8 @@ export function PlatformAdminConsole() {
       setSlugTouched(false);
       setOwnerName("");
       setOwnerEmail("");
-      setShowCreateModal(false);
-      pushToast("success", `Socio "${data.socio.nombreComercial}" creado con sus 2 áreas vacías.`);
+      setShowCreateDrawer(false);
+      pushToast("success", `Socio "${data.socio.nombreComercial}" listo con sus 2 áreas vacías.`);
       await refreshSession();
     } finally {
       setSubmitting(false);
@@ -350,11 +357,11 @@ export function PlatformAdminConsole() {
 
   if (loading) {
     return (
-      <main id="main-content" style={{ maxWidth: 1180, margin: "40px auto", padding: "0 24px", display: "grid", gap: 20 }}>
-        <div className="gs-skeleton" style={{ height: 64, width: "100%" }} />
+      <main id="main-content" style={{ maxWidth: 1220, margin: "40px auto", padding: "0 24px", display: "grid", gap: 20 }}>
+        <div className="gs-skeleton" style={{ height: 64 }} />
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 16 }}>
           {[1, 2, 3, 4].map((i) => (
-            <div key={i} className="gs-skeleton" style={{ height: 112 }} />
+            <div key={i} className="gs-skeleton" style={{ height: 118 }} />
           ))}
         </div>
         <div className="gs-skeleton" style={{ height: 320 }} />
@@ -365,81 +372,100 @@ export function PlatformAdminConsole() {
   if (!admin) {
     return (
       <div className="gs-auth-split">
-        <aside className="gs-auth-hero">
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+        <aside className="gs-auth-hero gs-dark-stage" style={{ borderRadius: 0, border: "none" }}>
+          <div
+            className="gs-aurora-orb"
+            style={{ width: 400, height: 400, top: -120, right: -80, background: "rgba(37, 99, 235, 0.36)" }}
+          />
+          <div
+            className="gs-aurora-orb"
+            style={{ width: 320, height: 320, bottom: -110, left: -50, background: "rgba(6, 182, 212, 0.28)", animationDelay: "-5s" }}
+          />
+
+          <div style={{ position: "relative", zIndex: 2, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
               <div
                 style={{
                   width: 42,
                   height: 42,
                   borderRadius: 12,
-                  background: "rgba(255,255,255,0.16)",
-                  border: "1px solid rgba(255,255,255,0.22)",
+                  background: "linear-gradient(135deg, #2563eb, #06b6d4)",
+                  color: "#ffffff",
                   display: "grid",
                   placeItems: "center",
+                  boxShadow: "0 12px 26px -6px rgba(37,99,235,0.65)",
                 }}
               >
-                <ShieldCheck size={22} strokeWidth={1.8} />
+                <ShieldCheck size={22} strokeWidth={1.85} />
               </div>
               <div>
-                <strong style={{ display: "block", fontSize: 16 }}>Corporación G.S. S.A.C.</strong>
-                <span style={{ fontSize: 12, opacity: 0.78 }}>Gobierno de Plataforma</span>
+                <strong style={{ display: "block", fontSize: 15 }}>Corporación G.S. S.A.C.</strong>
+                <span style={{ fontSize: 12, opacity: 0.78 }}>Gobierno Multi-Tenant</span>
               </div>
             </div>
             <Link
               href="/"
               style={{
                 fontSize: 13,
-                color: "rgba(255,255,255,0.85)",
+                color: "#e2e8f0",
                 textDecoration: "none",
-                padding: "6px 12px",
-                borderRadius: 8,
-                border: "1px solid rgba(255,255,255,0.2)",
+                padding: "7px 14px",
+                borderRadius: 10,
+                background: "rgba(255,255,255,0.08)",
+                border: "1px solid rgba(255,255,255,0.16)",
               }}
             >
-              Inicio
+              ← Inicio
             </Link>
           </div>
 
-          <div style={{ display: "grid", gap: 18, maxWidth: 460 }}>
+          <motion.div
+            initial={{ opacity: 0, y: 18 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={SPRING_SMOOTH}
+            style={{ position: "relative", zIndex: 2, display: "grid", gap: 18, maxWidth: 480 }}
+          >
             <span
               className="gs-badge"
               style={{
                 width: "fit-content",
-                background: "rgba(16, 185, 129, 0.2)",
-                color: "#a7f3d0",
-                borderColor: "rgba(52, 211, 153, 0.35)",
+                background: "rgba(16, 185, 129, 0.16)",
+                color: "#6ee7b7",
+                borderColor: "rgba(52, 211, 153, 0.3)",
               }}
             >
-              <Lock size={13} /> Principio de Privacidad Estructural
+              <Lock size={13} /> Privacidad Estructural Verificada
             </span>
-            <h1 style={{ margin: 0, fontSize: 36, fontWeight: 800, color: "#ffffff" }}>
+            <h1 className="gs-gradient-text" style={{ margin: 0, fontSize: 38, fontWeight: 800 }}>
               Consola del Administrador de Plataforma
             </h1>
-            <p style={{ margin: 0, fontSize: 15, color: "rgba(241,245,249,0.84)" }}>
-              Aprovisiona nuevos socios, suspende accesos con revocación atómica de sesiones y
-              reactiva cuentas sin perder ningún dato. El rol <code>platform_admin_db</code> tiene
-              bloqueo duro en las 22 tablas financieras.
+            <p style={{ margin: 0, fontSize: 15, color: "rgba(226,232,240,0.82)" }}>
+              Aprovisiona nuevos socios en segundos, suspende accesos revocando todas las sesiones
+              atómicamente y reactiva espacios sin perder ningún dato. El rol{" "}
+              <code>platform_admin_db</code> tiene 0 acceso a las 22 tablas financieras.
             </p>
-          </div>
+          </motion.div>
 
-          <p style={{ margin: 0, fontSize: 12, opacity: 0.72 }}>
-            Seguridad verificada · PostgreSQL 17 FORCE RLS · Sin rankings ni totales grupales
+          <p style={{ position: "relative", zIndex: 2, margin: 0, fontSize: 12, opacity: 0.68 }}>
+            PostgreSQL 17 FORCE RLS · Auditoría inmutable de ciclo de vida
           </p>
         </aside>
 
         <main id="main-content" className="gs-auth-panel">
-          <div
-            className="gs-card gs-animate-in"
-            style={{ width: "100%", maxWidth: 440, padding: "clamp(24px, 4vw, 36px)", display: "grid", gap: 22 }}
+          <motion.div
+            initial={{ opacity: 0, y: 18, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={SPRING_SMOOTH}
+            className="gs-card"
+            style={{ width: "100%", maxWidth: 444, padding: "clamp(26px, 4vw, 38px)", display: "grid", gap: 22 }}
           >
             <div style={{ display: "grid", gap: 8 }}>
               <span className="gs-badge gs-badge-brand" style={{ width: "fit-content" }}>
-                <ShieldCheck size={13} /> Acceso Administrativo
+                <ShieldCheck size={13} /> Acceso Exclusivo de Gobierno
               </span>
-              <h2 style={{ margin: 0, fontSize: 26 }}>Iniciar sesión</h2>
+              <h2 style={{ margin: 0, fontSize: 27 }}>Iniciar sesión</h2>
               <p style={{ margin: 0, fontSize: 14, color: "var(--text-muted)" }}>
-                Solo gestión de ciclo de vida de socios (alta, suspensión y reactivación).
+                Solo gestión de socios (alta, suspensión, reactivación y reset de clave).
               </p>
             </div>
 
@@ -510,7 +536,7 @@ export function PlatformAdminConsole() {
                   />
                   <button
                     type="button"
-                    aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
+                    aria-label={showPassword ? "Ocultar" : "Mostrar"}
                     onClick={() => setShowPassword((v) => !v)}
                     style={{
                       position: "absolute",
@@ -535,7 +561,7 @@ export function PlatformAdminConsole() {
               <button type="submit" disabled={submitting} className="gs-btn gs-btn-primary" style={{ width: "100%" }}>
                 {submitting ? (
                   <>
-                    <Loader2 size={17} className="gs-spin" /> Verificando acceso...
+                    <Loader2 size={17} className="gs-spin" /> Validando acceso...
                   </>
                 ) : (
                   <>
@@ -544,7 +570,7 @@ export function PlatformAdminConsole() {
                 )}
               </button>
             </form>
-          </div>
+          </motion.div>
         </main>
       </div>
     );
@@ -552,23 +578,23 @@ export function PlatformAdminConsole() {
 
   return (
     <div style={{ minHeight: "100dvh", display: "flex", flexDirection: "column" }}>
-      {/* Sticky Glass Header */}
+      {/* Frosted Topbar */}
       <header
         className="gs-glass"
         style={{
           position: "sticky",
           top: 0,
           zIndex: 50,
+          borderTop: "none",
           borderLeft: "none",
           borderRight: "none",
-          borderTop: "none",
         }}
       >
         <div
           style={{
-            maxWidth: 1220,
+            maxWidth: 1240,
             margin: "0 auto",
-            padding: "14px 24px",
+            padding: "13px 24px",
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
@@ -581,7 +607,7 @@ export function PlatformAdminConsole() {
               style={{
                 width: 40,
                 height: 40,
-                borderRadius: 11,
+                borderRadius: 12,
                 background: "linear-gradient(135deg, var(--brand-primary), var(--brand-accent))",
                 color: "#ffffff",
                 display: "grid",
@@ -589,7 +615,7 @@ export function PlatformAdminConsole() {
                 boxShadow: "var(--shadow-brand)",
               }}
             >
-              <ShieldCheck size={20} strokeWidth={1.8} />
+              <ShieldCheck size={20} strokeWidth={1.85} />
             </div>
             <div>
               <strong style={{ display: "block", fontSize: 16, fontFamily: "var(--font-display)" }}>
@@ -601,16 +627,16 @@ export function PlatformAdminConsole() {
             </div>
           </div>
 
-          <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 9, flexWrap: "wrap" }}>
             <span className={health?.dbOk ? "gs-badge gs-badge-success" : "gs-badge gs-badge-danger"}>
               <span className="gs-pulse-dot" />
-              {health?.dbOk ? "BD PostgreSQL operativa" : "BD con alerta"}
+              {health?.dbOk ? "PostgreSQL operativo" : "Error BD"}
             </span>
             <button
               type="button"
               onClick={() => {
                 setError(null);
-                setShowCreateModal(true);
+                setShowCreateDrawer(true);
               }}
               className="gs-btn gs-btn-primary gs-btn-sm"
             >
@@ -620,7 +646,7 @@ export function PlatformAdminConsole() {
               type="button"
               onClick={() => void refreshSession()}
               className="gs-btn gs-btn-secondary gs-btn-sm"
-              aria-label="Actualizar listado"
+              aria-label="Actualizar"
             >
               <RefreshCw size={15} />
             </button>
@@ -634,17 +660,17 @@ export function PlatformAdminConsole() {
       <main
         id="main-content"
         style={{
-          maxWidth: 1220,
+          maxWidth: 1240,
           width: "100%",
           margin: "0 auto",
-          padding: "28px 24px 64px",
+          padding: "28px 24px 72px",
           display: "grid",
           gap: 24,
         }}
       >
         {/* KPI Strip */}
         <section
-          aria-label="Resumen operativo de plataforma"
+          aria-label="Indicadores de plataforma"
           style={{
             display: "grid",
             gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
@@ -654,32 +680,32 @@ export function PlatformAdminConsole() {
           {[
             {
               label: "Total Socios",
-              value: String(health?.totalSocios ?? socios.length),
-              sub: "Espacios independientes",
+              value: health?.totalSocios ?? socios.length,
+              sub: "Tenants independientes activos/pausados",
               icon: Users,
               tint: "var(--brand-soft)",
               ink: "var(--brand-primary)",
             },
             {
               label: "Socios Activos",
-              value: String(health?.activeSocios ?? socios.length - suspendedCount),
-              sub: "Operando en tiempo real",
+              value: health?.activeSocios ?? socios.length - suspendedCount,
+              sub: "Operando con subdominio/marca",
               icon: UserCheck,
               tint: "var(--status-success-bg)",
               ink: "var(--status-success-ink)",
             },
             {
               label: "Suspendidos",
-              value: String(suspendedCount),
+              value: suspendedCount,
               sub: "Sesiones revocadas, datos intactos",
               icon: PauseCircle,
               tint: "var(--status-danger-bg)",
               ink: "var(--status-danger-ink)",
             },
             {
-              label: "Aislamiento RLS",
+              label: "Ciego a Finanzas",
               value: "0 / 22",
-              sub: "Tablas financieras visibles al Admin",
+              sub: "Tablas financieras accesibles al Admin",
               icon: Lock,
               tint: "var(--accent-soft)",
               ink: "var(--brand-accent)",
@@ -687,10 +713,14 @@ export function PlatformAdminConsole() {
           ].map((kpi, idx) => {
             const Icon = kpi.icon;
             return (
-              <article
+              <motion.article
                 key={kpi.label}
-                className={`gs-card gs-card-hover gs-animate-in gs-stagger-${idx + 1}`}
-                style={{ padding: 20, display: "grid", gap: 12 }}
+                initial={{ opacity: 0, y: 14 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ ...SPRING_SMOOTH, delay: idx * 0.05 }}
+                whileHover={{ y: -3 }}
+                className="gs-card gs-card-hover"
+                style={{ padding: 20, display: "grid", gap: 10 }}
               >
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                   <span style={{ fontSize: 13, fontWeight: 600, color: "var(--text-muted)" }}>
@@ -698,136 +728,141 @@ export function PlatformAdminConsole() {
                   </span>
                   <div
                     style={{
-                      width: 36,
-                      height: 36,
-                      borderRadius: 10,
+                      width: 38,
+                      height: 38,
+                      borderRadius: 11,
                       background: kpi.tint,
                       color: kpi.ink,
                       display: "grid",
                       placeItems: "center",
                     }}
                   >
-                    <Icon size={18} strokeWidth={1.8} />
+                    <Icon size={18} strokeWidth={1.85} />
                   </div>
                 </div>
-                <strong className="gs-tabular" style={{ fontSize: 28, fontFamily: "var(--font-display)" }}>
+                <strong className="gs-tabular" style={{ fontSize: 30, fontFamily: "var(--font-display)" }}>
                   {kpi.value}
                 </strong>
                 <span style={{ fontSize: 12, color: "var(--text-muted)" }}>{kpi.sub}</span>
-              </article>
+              </motion.article>
             );
           })}
         </section>
 
         {/* Bóveda de Credencial Única */}
-        {oneTimeSecret && (
-          <section
-            role="status"
-            className="gs-card gs-animate-in"
-            style={{
-              padding: 22,
-              background: "var(--status-success-bg)",
-              borderColor: "var(--status-success-border)",
-              color: "var(--status-success-ink)",
-              display: "grid",
-              gap: 14,
-            }}
-          >
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                <CheckCircle2 size={22} />
-                <div>
-                  <strong style={{ fontSize: 16 }}>{oneTimeSecret.label}</strong>
-                  <p style={{ margin: "2px 0 0", fontSize: 13, opacity: 0.9 }}>
-                    Guarda y entrega esta contraseña temporal ahora; por seguridad se muestra una sola vez.
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                aria-label="Cerrar aviso de credenciales"
-                onClick={() => setOneTimeSecret(null)}
-                className="gs-btn gs-btn-ghost gs-btn-sm"
-                style={{ color: "inherit" }}
-              >
-                <X size={16} />
-              </button>
-            </div>
-
-            <div
+        <AnimatePresence>
+          {oneTimeSecret && (
+            <motion.section
+              initial={{ opacity: 0, y: -12, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -10, scale: 0.98 }}
+              transition={SPRING_SNAPPY}
+              role="status"
+              className="gs-card"
               style={{
+                padding: 22,
+                background: "var(--status-success-bg)",
+                borderColor: "var(--status-success-border)",
+                color: "var(--status-success-ink)",
                 display: "grid",
-                gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
-                gap: 12,
+                gap: 14,
               }}
             >
-              <div
-                style={{
-                  padding: "10px 14px",
-                  borderRadius: 10,
-                  background: "var(--surface-card)",
-                  border: "1px solid var(--status-success-border)",
-                  color: "var(--text-ink)",
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                  gap: 8,
-                }}
-              >
-                <div style={{ minWidth: 0 }}>
-                  <small style={{ display: "block", color: "var(--text-muted)" }}>Correo titular</small>
-                  <code style={{ fontSize: 13, wordBreak: "break-all" }}>{oneTimeSecret.email}</code>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                  <CheckCircle2 size={22} />
+                  <div>
+                    <strong style={{ fontSize: 16 }}>{oneTimeSecret.label}</strong>
+                    <p style={{ margin: "2px 0 0", fontSize: 13, opacity: 0.9 }}>
+                      Entrega estas credenciales al titular; la clave temporal solo se muestra una vez.
+                    </p>
+                  </div>
                 </div>
                 <button
                   type="button"
-                  onClick={() => void copyText("email", oneTimeSecret.email)}
-                  className="gs-btn gs-btn-secondary gs-btn-sm"
+                  onClick={() => setOneTimeSecret(null)}
+                  className="gs-btn gs-btn-ghost gs-btn-sm"
+                  style={{ color: "inherit" }}
                 >
-                  {copiedField === "email" ? <Check size={14} /> : <Copy size={14} />}
+                  <X size={16} />
                 </button>
               </div>
 
               <div
                 style={{
-                  padding: "10px 14px",
-                  borderRadius: 10,
-                  background: "var(--surface-card)",
-                  border: "1px solid var(--status-success-border)",
-                  color: "var(--text-ink)",
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                  gap: 8,
+                  display: "grid",
+                  gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+                  gap: 12,
                 }}
               >
-                <div style={{ minWidth: 0 }}>
-                  <small style={{ display: "block", color: "var(--text-muted)" }}>Contraseña temporal</small>
-                  <code style={{ fontSize: 13, fontWeight: 700 }}>{oneTimeSecret.password}</code>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => void copyText("pwd", oneTimeSecret.password)}
-                  className="gs-btn gs-btn-secondary gs-btn-sm"
+                <div
+                  style={{
+                    padding: "10px 14px",
+                    borderRadius: 12,
+                    background: "var(--surface-card)",
+                    border: "1px solid var(--status-success-border)",
+                    color: "var(--text-ink)",
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    gap: 8,
+                  }}
                 >
-                  {copiedField === "pwd" ? <Check size={14} /> : <Copy size={14} />}
-                </button>
+                  <div style={{ minWidth: 0 }}>
+                    <small style={{ display: "block", color: "var(--text-muted)" }}>Correo titular</small>
+                    <code style={{ fontSize: 13, wordBreak: "break-all" }}>{oneTimeSecret.email}</code>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => void copyText("email", oneTimeSecret.email)}
+                    className="gs-btn gs-btn-secondary gs-btn-sm"
+                  >
+                    {copiedField === "email" ? <Check size={14} /> : <Copy size={14} />}
+                  </button>
+                </div>
+
+                <div
+                  style={{
+                    padding: "10px 14px",
+                    borderRadius: 12,
+                    background: "var(--surface-card)",
+                    border: "1px solid var(--status-success-border)",
+                    color: "var(--text-ink)",
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    gap: 8,
+                  }}
+                >
+                  <div style={{ minWidth: 0 }}>
+                    <small style={{ display: "block", color: "var(--text-muted)" }}>Contraseña temporal</small>
+                    <code style={{ fontSize: 13, fontWeight: 700 }}>{oneTimeSecret.password}</code>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => void copyText("pwd", oneTimeSecret.password)}
+                    className="gs-btn gs-btn-secondary gs-btn-sm"
+                  >
+                    {copiedField === "pwd" ? <Check size={14} /> : <Copy size={14} />}
+                  </button>
+                </div>
+
+                <a
+                  href={buildPortalUrl(oneTimeSecret.primaryHost)}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="gs-btn gs-btn-primary"
+                  style={{ width: "100%" }}
+                >
+                  Abrir portal del socio <ExternalLink size={15} />
+                </a>
               </div>
+            </motion.section>
+          )}
+        </AnimatePresence>
 
-              <a
-                href={buildPortalUrl(oneTimeSecret.primaryHost)}
-                target="_blank"
-                rel="noreferrer"
-                className="gs-btn gs-btn-primary"
-                style={{ width: "100%" }}
-              >
-                Abrir portal del socio <ExternalLink size={15} />
-              </a>
-            </div>
-          </section>
-        )}
-
-        {/* Toolbar & Socios Directory */}
-        <section className="gs-card gs-animate-in gs-stagger-3" style={{ padding: 24, display: "grid", gap: 18 }}>
+        {/* Directory Header + Controls */}
+        <section className="gs-card" style={{ padding: 24, display: "grid", gap: 20 }}>
           <div
             style={{
               display: "flex",
@@ -838,16 +873,18 @@ export function PlatformAdminConsole() {
             }}
           >
             <div>
-              <h1 style={{ margin: 0, fontSize: 20 }}>Directorio de Socios ({filteredSocios.length})</h1>
+              <h1 style={{ margin: 0, fontSize: 21 }}>
+                Directorio de Socios ({filteredSocios.length})
+              </h1>
               <p style={{ margin: "4px 0 0", fontSize: 13, color: "var(--text-muted)" }}>
-                Cada socio opera con su propio subdominio, marca blanca y dos áreas aisladas.
+                Gestiona altas, suspensiones instantáneas y accesos independientes por subdominio.
               </p>
             </div>
 
             <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
               <div style={{ position: "relative", minWidth: 230 }}>
                 <Search
-                  size={16}
+                  size={15}
                   style={{
                     position: "absolute",
                     left: 12,
@@ -868,9 +905,9 @@ export function PlatformAdminConsole() {
                 />
               </div>
 
+              {/* Animated Segmented Filter */}
               <div
                 role="tablist"
-                aria-label="Filtrar por estado"
                 style={{
                   display: "inline-flex",
                   padding: 3,
@@ -893,21 +930,74 @@ export function PlatformAdminConsole() {
                     aria-selected={statusFilter === f.id}
                     onClick={() => setStatusFilter(f.id)}
                     style={{
+                      position: "relative",
                       padding: "6px 12px",
                       borderRadius: 8,
                       border: "none",
-                      background: statusFilter === f.id ? "var(--surface-card)" : "transparent",
+                      background: "transparent",
                       color: statusFilter === f.id ? "var(--text-ink)" : "var(--text-muted)",
-                      boxShadow: statusFilter === f.id ? "var(--shadow-xs)" : "none",
                       fontSize: 13,
                       fontWeight: 600,
                       cursor: "pointer",
-                      transition: "all 150ms ease",
                     }}
                   >
-                    {f.label}
+                    {statusFilter === f.id && (
+                      <motion.span
+                        layoutId="admin-filter-pill"
+                        transition={SPRING_SNAPPY}
+                        style={{
+                          position: "absolute",
+                          inset: 0,
+                          borderRadius: 8,
+                          background: "var(--surface-card)",
+                          boxShadow: "var(--shadow-xs)",
+                          zIndex: 0,
+                        }}
+                      />
+                    )}
+                    <span style={{ position: "relative", zIndex: 1 }}>{f.label}</span>
                   </button>
                 ))}
+              </div>
+
+              {/* Cards / Table Switcher */}
+              <div
+                style={{
+                  display: "inline-flex",
+                  padding: 3,
+                  borderRadius: 10,
+                  background: "var(--surface-bg)",
+                  border: "1px solid var(--border-line)",
+                }}
+              >
+                <button
+                  type="button"
+                  aria-label="Vista tarjetas"
+                  onClick={() => setViewMode("CARDS")}
+                  className="gs-btn gs-btn-ghost gs-btn-sm"
+                  style={{
+                    minHeight: 30,
+                    padding: "0 9px",
+                    background: viewMode === "CARDS" ? "var(--surface-card)" : "transparent",
+                    color: viewMode === "CARDS" ? "var(--brand-primary)" : "var(--text-muted)",
+                  }}
+                >
+                  <LayoutGrid size={15} />
+                </button>
+                <button
+                  type="button"
+                  aria-label="Vista tabla"
+                  onClick={() => setViewMode("TABLE")}
+                  className="gs-btn gs-btn-ghost gs-btn-sm"
+                  style={{
+                    minHeight: 30,
+                    padding: "0 9px",
+                    background: viewMode === "TABLE" ? "var(--surface-card)" : "transparent",
+                    color: viewMode === "TABLE" ? "var(--brand-primary)" : "var(--text-muted)",
+                  }}
+                >
+                  <List size={15} />
+                </button>
               </div>
             </div>
           </div>
@@ -915,43 +1005,195 @@ export function PlatformAdminConsole() {
           {filteredSocios.length === 0 ? (
             <div
               style={{
-                padding: "48px 20px",
+                padding: "56px 20px",
                 textAlign: "center",
-                borderRadius: 16,
+                borderRadius: 18,
                 border: "1px dashed var(--border-strong)",
                 display: "grid",
-                gap: 12,
+                gap: 14,
                 justifyItems: "center",
               }}
             >
-              <Building2 size={32} style={{ color: "var(--text-muted)", opacity: 0.7 }} />
+              <div
+                style={{
+                  width: 56,
+                  height: 56,
+                  borderRadius: 16,
+                  background: "var(--brand-soft)",
+                  color: "var(--brand-primary)",
+                  display: "grid",
+                  placeItems: "center",
+                }}
+              >
+                <Building2 size={26} />
+              </div>
               <div>
-                <strong style={{ display: "block", fontSize: 16 }}>
-                  {socios.length === 0 ? "Aún no hay socios registrados" : "Sin resultados para este filtro"}
+                <strong style={{ display: "block", fontSize: 17 }}>
+                  {socios.length === 0 ? "Aún no hay socios aprovisionados" : "Sin coincidencias"}
                 </strong>
                 <span style={{ fontSize: 14, color: "var(--text-muted)" }}>
                   {socios.length === 0
-                    ? "Crea tu primer socio para aprovisionar su subdominio y sus dos áreas de negocio."
-                    : "Prueba limpiando el término de búsqueda o cambiando el estado."}
+                    ? "Crea tu primer socio para habilitar su portal de marca blanca y sus 2 áreas."
+                    : "Ajusta la búsqueda o el estado para ver los demás socios."}
                 </span>
               </div>
               {socios.length === 0 && (
                 <button
                   type="button"
-                  onClick={() => setShowCreateModal(true)}
+                  onClick={() => setShowCreateDrawer(true)}
                   className="gs-btn gs-btn-primary"
                 >
                   <Plus size={16} /> Dar de alta primer socio
                 </button>
               )}
             </div>
+          ) : viewMode === "CARDS" ? (
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fill, minmax(310px, 1fr))",
+                gap: 16,
+              }}
+            >
+              {filteredSocios.map((s, idx) => (
+                <motion.article
+                  key={s.id}
+                  layout
+                  initial={{ opacity: 0, y: 14 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ ...SPRING_SMOOTH, delay: idx * 0.04 }}
+                  whileHover={{ y: -3 }}
+                  className="gs-card gs-card-hover"
+                  style={{ padding: 20, display: "grid", gap: 16 }}
+                >
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10 }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                      <div
+                        style={{
+                          width: 44,
+                          height: 44,
+                          borderRadius: 13,
+                          background:
+                            s.estado === "ACTIVO"
+                              ? "linear-gradient(135deg, var(--brand-primary), var(--brand-accent))"
+                              : "var(--status-danger-bg)",
+                          color: s.estado === "ACTIVO" ? "#ffffff" : "var(--status-danger-ink)",
+                          fontWeight: 800,
+                          fontSize: 15,
+                          display: "grid",
+                          placeItems: "center",
+                          flexShrink: 0,
+                        }}
+                      >
+                        {s.nombreComercial.slice(0, 2).toUpperCase()}
+                      </div>
+                      <div>
+                        <strong style={{ display: "block", fontSize: 16 }}>{s.nombreComercial}</strong>
+                        <span className="gs-mono" style={{ fontSize: 12, color: "var(--text-muted)" }}>
+                          /{s.slug}
+                        </span>
+                      </div>
+                    </div>
+                    <span
+                      className={
+                        s.estado === "ACTIVO" ? "gs-badge gs-badge-success" : "gs-badge gs-badge-danger"
+                      }
+                    >
+                      {s.estado === "ACTIVO" ? <CheckCircle2 size={12} /> : <PauseCircle size={12} />}
+                      {s.estado}
+                    </span>
+                  </div>
+
+                  <div
+                    style={{
+                      padding: "11px 13px",
+                      borderRadius: 12,
+                      background: "var(--surface-bg)",
+                      border: "1px solid var(--border-line)",
+                      display: "grid",
+                      gap: 5,
+                      fontSize: 13,
+                    }}
+                  >
+                    <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
+                      <span style={{ color: "var(--text-muted)" }}>Titular</span>
+                      <strong>{s.ownerName}</strong>
+                    </div>
+                    <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
+                      <span style={{ color: "var(--text-muted)" }}>Correo</span>
+                      <code style={{ fontSize: 12 }}>{s.ownerEmail}</code>
+                    </div>
+                    <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
+                      <span style={{ color: "var(--text-muted)" }}>Portal</span>
+                      <a
+                        href={buildPortalUrl(s.primaryHost)}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="gs-mono"
+                        style={{
+                          color: "var(--brand-primary)",
+                          fontWeight: 700,
+                          textDecoration: "none",
+                          fontSize: 12,
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: 4,
+                        }}
+                      >
+                        {s.primaryHost} <ExternalLink size={12} />
+                      </a>
+                    </div>
+                  </div>
+
+                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                    <button
+                      type="button"
+                      onClick={() => void openEvents(s)}
+                      className="gs-btn gs-btn-secondary gs-btn-sm"
+                      style={{ flex: 1 }}
+                    >
+                      <History size={14} /> Auditoría
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setResetTarget(s)}
+                      className="gs-btn gs-btn-secondary gs-btn-sm"
+                      style={{ flex: 1 }}
+                    >
+                      <KeyRound size={14} /> Clave
+                    </button>
+                    {s.estado === "ACTIVO" ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSuspendTarget(s);
+                          setSuspendReason("");
+                        }}
+                        className="gs-btn gs-btn-danger gs-btn-sm"
+                      >
+                        <PauseCircle size={14} /> Suspender
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={submitting}
+                        onClick={() => void handleReactivate(s)}
+                        className="gs-btn gs-btn-success gs-btn-sm"
+                      >
+                        <PlayCircle size={14} /> Reactivar
+                      </button>
+                    )}
+                  </div>
+                </motion.article>
+              ))}
+            </div>
           ) : (
             <div className="gs-table-wrap">
               <table className="gs-table">
                 <thead>
                   <tr>
-                    <th>Socio / Razón</th>
-                    <th>Portal asignado</th>
+                    <th>Socio</th>
+                    <th>Portal</th>
                     <th>Titular</th>
                     <th>Estado</th>
                     <th style={{ textAlign: "right" }}>Acciones</th>
@@ -961,102 +1203,46 @@ export function PlatformAdminConsole() {
                   {filteredSocios.map((s) => (
                     <tr key={s.id}>
                       <td>
-                        <div style={{ display: "flex", alignItems: "center", gap: 11 }}>
-                          <div
-                            style={{
-                              width: 36,
-                              height: 36,
-                              borderRadius: 10,
-                              background: "var(--brand-soft)",
-                              color: "var(--brand-primary)",
-                              fontWeight: 800,
-                              fontSize: 14,
-                              display: "grid",
-                              placeItems: "center",
-                              flexShrink: 0,
-                            }}
-                          >
-                            {s.nombreComercial.slice(0, 2).toUpperCase()}
-                          </div>
-                          <div>
-                            <strong style={{ display: "block" }}>{s.nombreComercial}</strong>
-                            <small style={{ color: "var(--text-muted)" }} className="gs-mono">
-                              slug: {s.slug}
-                            </small>
-                          </div>
-                        </div>
+                        <strong>{s.nombreComercial}</strong>
+                        <small className="gs-mono" style={{ display: "block", color: "var(--text-muted)" }}>
+                          {s.slug}
+                        </small>
                       </td>
                       <td>
                         <a
                           href={buildPortalUrl(s.primaryHost)}
                           target="_blank"
                           rel="noreferrer"
-                          style={{
-                            display: "inline-flex",
-                            alignItems: "center",
-                            gap: 5,
-                            color: "var(--brand-primary)",
-                            fontWeight: 600,
-                            textDecoration: "none",
-                            fontSize: 13,
-                          }}
                           className="gs-mono"
+                          style={{ color: "var(--brand-primary)", fontWeight: 600, textDecoration: "none", fontSize: 13 }}
                         >
-                          {s.primaryHost} <ExternalLink size={13} />
+                          {s.primaryHost}
                         </a>
                       </td>
                       <td>
-                        <div style={{ fontWeight: 500 }}>{s.ownerName}</div>
-                        <small style={{ color: "var(--text-muted)" }} className="gs-mono">
-                          {s.ownerEmail}
-                        </small>
+                        <div>{s.ownerName}</div>
+                        <small className="gs-mono" style={{ color: "var(--text-muted)" }}>{s.ownerEmail}</small>
                       </td>
                       <td>
-                        <span
-                          className={
-                            s.estado === "ACTIVO" ? "gs-badge gs-badge-success" : "gs-badge gs-badge-danger"
-                          }
-                        >
-                          {s.estado === "ACTIVO" ? <CheckCircle2 size={13} /> : <PauseCircle size={13} />}
+                        <span className={s.estado === "ACTIVO" ? "gs-badge gs-badge-success" : "gs-badge gs-badge-danger"}>
                           {s.estado}
                         </span>
                       </td>
-                      <td>
-                        <div style={{ display: "flex", justifyContent: "flex-end", gap: 6, flexWrap: "wrap" }}>
-                          <button
-                            type="button"
-                            onClick={() => void openEvents(s)}
-                            className="gs-btn gs-btn-secondary gs-btn-sm"
-                            title="Ver historial de eventos"
-                          >
-                            <History size={14} /> Auditoría
+                      <td style={{ textAlign: "right" }}>
+                        <div style={{ display: "inline-flex", gap: 6 }}>
+                          <button type="button" onClick={() => void openEvents(s)} className="gs-btn gs-btn-secondary gs-btn-sm">
+                            <History size={14} />
                           </button>
-                          <button
-                            type="button"
-                            onClick={() => setResetTarget(s)}
-                            className="gs-btn gs-btn-secondary gs-btn-sm"
-                          >
-                            <KeyRound size={14} /> Clave
+                          <button type="button" onClick={() => setResetTarget(s)} className="gs-btn gs-btn-secondary gs-btn-sm">
+                            <KeyRound size={14} />
                           </button>
                           {s.estado === "ACTIVO" ? (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setSuspendTarget(s);
-                                setSuspendReason("");
-                              }}
-                              className="gs-btn gs-btn-danger gs-btn-sm"
-                            >
-                              <PauseCircle size={14} /> Suspender
+                            <button type="button" onClick={() => { setSuspendTarget(s); setSuspendReason(""); }} className="gs-btn gs-btn-danger gs-btn-sm">
+                              Suspender
                             </button>
                           ) : (
-                            <button
-                              type="button"
-                              disabled={submitting}
-                              onClick={() => void handleReactivate(s)}
-                              className="gs-btn gs-btn-success gs-btn-sm"
-                            >
-                              <PlayCircle size={14} /> Reactivar
+                            <button type="button" disabled={submitting} onClick={() => void handleReactivate(s)} className="gs-btn gs-btn-success gs-btn-sm">
+                              Reactivar
                             </button>
                           )}
                         </div>
@@ -1070,335 +1256,296 @@ export function PlatformAdminConsole() {
         </section>
       </main>
 
-      {/* Modal: Nuevo Socio */}
-      {showCreateModal && (
-        <div
-          className="gs-modal-backdrop"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="modal-create-title"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setShowCreateModal(false);
-          }}
-        >
-          <div className="gs-modal">
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
-              <div>
-                <h2 id="modal-create-title" style={{ margin: 0, fontSize: 21 }}>
-                  Dar de alta nuevo socio
-                </h2>
-                <p style={{ margin: "4px 0 0", fontSize: 13, color: "var(--text-muted)" }}>
-                  Se aprovisionarán automáticamente sus 2 áreas vacías, marca base y clave temporal.
-                </p>
-              </div>
-              <button
-                type="button"
-                aria-label="Cerrar"
-                onClick={() => setShowCreateModal(false)}
-                className="gs-btn gs-btn-ghost gs-btn-sm"
+      {/* Slide-Over Drawer: Nuevo Socio */}
+      <AnimatePresence>
+        {showCreateDrawer && (
+          <>
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="gs-scrim"
+              onClick={() => setShowCreateDrawer(false)}
+            />
+            <div className="gs-drawer-shell" role="dialog" aria-modal="true" aria-label="Dar de alta nuevo socio">
+              <motion.aside
+                initial={{ x: "100%" }}
+                animate={{ x: 0 }}
+                exit={{ x: "100%" }}
+                transition={SPRING_SNAPPY}
+                className="gs-drawer"
               >
-                <X size={18} />
-              </button>
-            </div>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12, paddingBottom: 16, borderBottom: "1px solid var(--border-line)" }}>
+                  <div>
+                    <span className="gs-badge gs-badge-brand" style={{ marginBottom: 8 }}>
+                      <Sparkles size={12} /> Aprovisionamiento automático
+                    </span>
+                    <h2 style={{ margin: 0, fontSize: 22 }}>Dar de alta nuevo socio</h2>
+                    <p style={{ margin: "4px 0 0", fontSize: 13, color: "var(--text-muted)" }}>
+                      Creará su subdominio, marca blanca base, sus 2 áreas vacías y clave temporal.
+                    </p>
+                  </div>
+                  <button type="button" onClick={() => setShowCreateDrawer(false)} className="gs-btn gs-btn-ghost gs-btn-sm">
+                    <X size={18} />
+                  </button>
+                </div>
 
-            {error && (
-              <div role="alert" className="gs-alert gs-alert-danger" style={{ marginBottom: 14 }}>
-                <AlertCircle size={18} /> <span>{error}</span>
-              </div>
-            )}
+                {error && (
+                  <div role="alert" className="gs-alert gs-alert-danger">
+                    <AlertCircle size={18} /> <span>{error}</span>
+                  </div>
+                )}
 
-            <form onSubmit={handleCreateSocio} style={{ display: "grid", gap: 14 }}>
-              <div className="gs-field">
-                <label htmlFor="new-nombre" className="gs-label">
-                  <span>Nombre comercial *</span>
-                </label>
-                <input
-                  id="new-nombre"
-                  required
-                  value={nombreComercial}
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    setNombreComercial(val);
-                    if (!slugTouched) setSlug(slugifyName(val));
-                  }}
-                  placeholder="Ej. Distribuidora Norte S.A.C."
-                  className="gs-input"
-                />
-              </div>
+                <form onSubmit={handleCreateSocio} style={{ display: "grid", gap: 16 }}>
+                  <div className="gs-field">
+                    <label htmlFor="new-nombre" className="gs-label">Nombre comercial *</label>
+                    <input
+                      id="new-nombre"
+                      required
+                      value={nombreComercial}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setNombreComercial(val);
+                        if (!slugTouched) setSlug(slugifyName(val));
+                      }}
+                      placeholder="Ej. Inversiones Norte S.A.C."
+                      className="gs-input"
+                    />
+                  </div>
 
-              <div className="gs-field">
-                <label htmlFor="new-slug" className="gs-label">
-                  <span>Slug de subdominio *</span>
-                  <span className="gs-helper gs-mono">{slug || "mi-socio"}.localhost</span>
-                </label>
-                <input
-                  id="new-slug"
-                  required
-                  value={slug}
-                  onChange={(e) => {
-                    setSlugTouched(true);
-                    setSlug(e.target.value.toLowerCase());
-                  }}
-                  placeholder="ej. norte"
-                  className="gs-input gs-mono"
-                />
-              </div>
+                  <div className="gs-field">
+                    <label htmlFor="new-slug" className="gs-label">
+                      <span>Slug de subdominio *</span>
+                      <span className="gs-helper gs-mono">{slug || "mi-socio"}.localhost</span>
+                    </label>
+                    <input
+                      id="new-slug"
+                      required
+                      value={slug}
+                      onChange={(e) => {
+                        setSlugTouched(true);
+                        setSlug(e.target.value.toLowerCase());
+                      }}
+                      placeholder="norte"
+                      className="gs-input gs-mono"
+                    />
+                  </div>
 
-              <div className="gs-field">
-                <label htmlFor="new-owner" className="gs-label">
-                  <span>Nombre completo del socio dueño *</span>
-                </label>
-                <input
-                  id="new-owner"
-                  required
-                  value={ownerName}
-                  onChange={(e) => setOwnerName(e.target.value)}
-                  placeholder="Ej. Carlos Mendoza"
-                  className="gs-input"
-                />
-              </div>
-
-              <div className="gs-field">
-                <label htmlFor="new-owner-email" className="gs-label">
-                  <span>Correo interno (opcional)</span>
-                  <span className="gs-helper">Si se omite: dueno@{slug || "slug"}.localhost</span>
-                </label>
-                <input
-                  id="new-owner-email"
-                  type="email"
-                  value={ownerEmail}
-                  onChange={(e) => setOwnerEmail(e.target.value)}
-                  placeholder="carlos@norte.pe"
-                  className="gs-input"
-                />
-              </div>
-
-              <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 8 }}>
-                <button
-                  type="button"
-                  onClick={() => setShowCreateModal(false)}
-                  className="gs-btn gs-btn-secondary"
-                >
-                  Cancelar
-                </button>
-                <button type="submit" disabled={submitting} className="gs-btn gs-btn-primary">
-                  {submitting ? (
-                    <>
-                      <Loader2 size={16} className="gs-spin" /> Aprovisionando...
-                    </>
-                  ) : (
-                    <>
-                      <Plus size={16} /> Crear socio
-                    </>
-                  )}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* Modal: Suspender Socio */}
-      {suspendTarget && (
-        <div
-          className="gs-modal-backdrop"
-          role="dialog"
-          aria-modal="true"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setSuspendTarget(null);
-          }}
-        >
-          <div className="gs-modal">
-            <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 14 }}>
-              <div
-                style={{
-                  width: 44,
-                  height: 44,
-                  borderRadius: 12,
-                  background: "var(--status-danger-bg)",
-                  color: "var(--status-danger-ink)",
-                  display: "grid",
-                  placeItems: "center",
-                }}
-              >
-                <ShieldAlert size={22} />
-              </div>
-              <div>
-                <h2 style={{ margin: 0, fontSize: 20 }}>Suspender a {suspendTarget.nombreComercial}</h2>
-                <span style={{ fontSize: 13, color: "var(--text-muted)" }}>
-                  Revocará inmediatamente todas las sesiones del socio y sus colaboradores.
-                </span>
-              </div>
-            </div>
-
-            <form onSubmit={confirmSuspend} style={{ display: "grid", gap: 14 }}>
-              <div className="gs-field">
-                <label htmlFor="suspend-reason" className="gs-label">
-                  <span>Motivo de auditoría *</span>
-                </label>
-                <input
-                  id="suspend-reason"
-                  required
-                  minLength={3}
-                  value={suspendReason}
-                  onChange={(e) => setSuspendReason(e.target.value)}
-                  placeholder="Ej. Pausa administrativa solicitada por coordinación"
-                  className="gs-input"
-                />
-                <span className="gs-helper">
-                  Ningún dato financiero o de inventario será eliminado; podrás reactivarlo cuando desees.
-                </span>
-              </div>
-              <div style={{ display: "flex", justifyContent: "flex-end", gap: 10 }}>
-                <button
-                  type="button"
-                  onClick={() => setSuspendTarget(null)}
-                  className="gs-btn gs-btn-secondary"
-                >
-                  Cancelar
-                </button>
-                <button type="submit" disabled={submitting} className="gs-btn gs-btn-danger">
-                  {submitting ? <Loader2 size={15} className="gs-spin" /> : <PauseCircle size={15} />}
-                  Confirmar suspensión
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* Modal: Reset Password */}
-      {resetTarget && (
-        <div
-          className="gs-modal-backdrop"
-          role="dialog"
-          aria-modal="true"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setResetTarget(null);
-          }}
-        >
-          <div className="gs-modal">
-            <h2 style={{ margin: "0 0 8px", fontSize: 20 }}>Restablecer clave titular</h2>
-            <p style={{ margin: "0 0 18px", fontSize: 14, color: "var(--text-muted)" }}>
-              Se generará una nueva contraseña temporal para <strong>{resetTarget.ownerName}</strong>{" "}
-              (<code>{resetTarget.ownerEmail}</code>) y se le pedirá cambiarla al ingresar.
-            </p>
-            <div style={{ display: "flex", justifyContent: "flex-end", gap: 10 }}>
-              <button
-                type="button"
-                onClick={() => setResetTarget(null)}
-                className="gs-btn gs-btn-secondary"
-              >
-                Cancelar
-              </button>
-              <button
-                type="button"
-                disabled={submitting}
-                onClick={() => void confirmResetPassword()}
-                className="gs-btn gs-btn-primary"
-              >
-                {submitting ? <Loader2 size={15} className="gs-spin" /> : <KeyRound size={15} />}
-                Generar nueva clave
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Modal: Auditoría de Eventos */}
-      {eventsTarget && (
-        <div
-          className="gs-modal-backdrop"
-          role="dialog"
-          aria-modal="true"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setEventsTarget(null);
-          }}
-        >
-          <div className="gs-modal">
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
-              <div>
-                <h2 style={{ margin: 0, fontSize: 20 }}>Historial — {eventsTarget.nombreComercial}</h2>
-                <span style={{ fontSize: 13, color: "var(--text-muted)" }}>
-                  Bitácora inmutable de ciclo de vida del socio
-                </span>
-              </div>
-              <button
-                type="button"
-                onClick={() => setEventsTarget(null)}
-                className="gs-btn gs-btn-ghost gs-btn-sm"
-              >
-                <X size={18} />
-              </button>
-            </div>
-
-            {eventsLoading ? (
-              <div style={{ display: "grid", gap: 10 }}>
-                <div className="gs-skeleton" style={{ height: 52 }} />
-                <div className="gs-skeleton" style={{ height: 52 }} />
-              </div>
-            ) : eventsList.length === 0 ? (
-              <p style={{ color: "var(--text-muted)", fontSize: 14 }}>Sin eventos registrados.</p>
-            ) : (
-              <div style={{ display: "grid", gap: 10 }}>
-                {eventsList.map((ev) => (
+                  {/* Live URL Preview Pill */}
                   <div
-                    key={ev.id}
                     style={{
                       padding: "12px 14px",
                       borderRadius: 12,
-                      background: "var(--surface-bg)",
-                      border: "1px solid var(--border-line)",
+                      background: "var(--brand-soft)",
+                      border: "1px solid color-mix(in srgb, var(--brand-primary) 24%, transparent)",
+                      fontSize: 12,
                       display: "grid",
                       gap: 4,
                     }}
                   >
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
-                      <span
-                        className={
-                          ev.accion === "SUSPENDIDO"
-                            ? "gs-badge gs-badge-danger"
-                            : ev.accion === "CREADO" || ev.accion === "REACTIVADO"
-                              ? "gs-badge gs-badge-success"
-                              : "gs-badge gs-badge-brand"
-                        }
-                      >
-                        {ev.accion}
-                      </span>
-                      <span
-                        style={{
-                          fontSize: 12,
-                          color: "var(--text-muted)",
-                          display: "inline-flex",
-                          alignItems: "center",
-                          gap: 4,
-                        }}
-                        className="gs-tabular"
-                      >
-                        <Clock size={12} /> {new Date(ev.createdAt).toLocaleString("es-PE")}
-                      </span>
-                    </div>
-                    {ev.motivo && <span style={{ fontSize: 13 }}>{ev.motivo}</span>}
+                    <span style={{ color: "var(--text-muted)", fontWeight: 600 }}>Portal privado que recibirá el socio:</span>
+                    <code style={{ color: "var(--brand-primary)", fontWeight: 700, fontSize: 13 }}>
+                      http://{slug || "slug"}.localhost:3000/login
+                    </code>
                   </div>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
-      )}
 
-      {/* Toast Stack */}
+                  <div className="gs-field">
+                    <label htmlFor="new-owner" className="gs-label">Nombre completo del socio titular *</label>
+                    <input
+                      id="new-owner"
+                      required
+                      value={ownerName}
+                      onChange={(e) => setOwnerName(e.target.value)}
+                      placeholder="Ej. Carlos Mendoza"
+                      className="gs-input"
+                    />
+                  </div>
+
+                  <div className="gs-field">
+                    <label htmlFor="new-owner-email" className="gs-label">
+                      <span>Correo interno (opcional)</span>
+                    </label>
+                    <input
+                      id="new-owner-email"
+                      type="email"
+                      value={ownerEmail}
+                      onChange={(e) => setOwnerEmail(e.target.value)}
+                      placeholder={`dueno@${slug || "slug"}.localhost`}
+                      className="gs-input"
+                    />
+                  </div>
+
+                  <div style={{ display: "flex", gap: 10, marginTop: 8 }}>
+                    <button type="button" onClick={() => setShowCreateDrawer(false)} className="gs-btn gs-btn-secondary" style={{ flex: 1 }}>
+                      Cancelar
+                    </button>
+                    <button type="submit" disabled={submitting} className="gs-btn gs-btn-primary" style={{ flex: 1.5 }}>
+                      {submitting ? <Loader2 size={16} className="gs-spin" /> : <Plus size={16} />}
+                      Crear socio
+                    </button>
+                  </div>
+                </form>
+              </motion.aside>
+            </div>
+          </>
+        )}
+      </AnimatePresence>
+
+      {/* Slide-Over Drawer: Auditoría */}
+      <AnimatePresence>
+        {eventsTarget && (
+          <>
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="gs-scrim"
+              onClick={() => setEventsTarget(null)}
+            />
+            <div className="gs-drawer-shell" role="dialog" aria-modal="true">
+              <motion.aside
+                initial={{ x: "100%" }}
+                animate={{ x: 0 }}
+                exit={{ x: "100%" }}
+                transition={SPRING_SNAPPY}
+                className="gs-drawer"
+              >
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", paddingBottom: 16, borderBottom: "1px solid var(--border-line)" }}>
+                  <div>
+                    <h2 style={{ margin: 0, fontSize: 20 }}>Bitácora — {eventsTarget.nombreComercial}</h2>
+                    <span style={{ fontSize: 13, color: "var(--text-muted)" }}>Eventos inmutables de ciclo de vida</span>
+                  </div>
+                  <button type="button" onClick={() => setEventsTarget(null)} className="gs-btn gs-btn-ghost gs-btn-sm">
+                    <X size={18} />
+                  </button>
+                </div>
+
+                {eventsLoading ? (
+                  <div style={{ display: "grid", gap: 10 }}>
+                    <div className="gs-skeleton" style={{ height: 64 }} />
+                    <div className="gs-skeleton" style={{ height: 64 }} />
+                  </div>
+                ) : (
+                  <div style={{ display: "grid", gap: 12 }}>
+                    {eventsList.map((ev) => (
+                      <div
+                        key={ev.id}
+                        style={{
+                          padding: 14,
+                          borderRadius: 14,
+                          background: "var(--surface-bg)",
+                          border: "1px solid var(--border-line)",
+                          display: "grid",
+                          gap: 6,
+                        }}
+                      >
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+                          <span
+                            className={
+                              ev.accion === "SUSPENDIDO"
+                                ? "gs-badge gs-badge-danger"
+                                : ev.accion === "CREADO" || ev.accion === "REACTIVADO"
+                                  ? "gs-badge gs-badge-success"
+                                  : "gs-badge gs-badge-brand"
+                            }
+                          >
+                            {ev.accion}
+                          </span>
+                          <span className="gs-tabular" style={{ fontSize: 12, color: "var(--text-muted)", display: "inline-flex", alignItems: "center", gap: 4 }}>
+                            <Clock size={12} /> {new Date(ev.createdAt).toLocaleString("es-PE")}
+                          </span>
+                        </div>
+                        {ev.motivo && <span style={{ fontSize: 13 }}>{ev.motivo}</span>}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </motion.aside>
+            </div>
+          </>
+        )}
+      </AnimatePresence>
+
+      {/* Modal: Suspender */}
+      <AnimatePresence>
+        {suspendTarget && (
+          <>
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="gs-scrim" onClick={() => setSuspendTarget(null)} />
+            <div className="gs-modal-shell" role="dialog" aria-modal="true">
+              <motion.div initial={{ opacity: 0, scale: 0.94, y: 12 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.94 }} transition={SPRING_SNAPPY} className="gs-modal">
+                <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 16 }}>
+                  <div style={{ width: 44, height: 44, borderRadius: 12, background: "var(--status-danger-bg)", color: "var(--status-danger-ink)", display: "grid", placeItems: "center" }}>
+                    <ShieldAlert size={22} />
+                  </div>
+                  <div>
+                    <h2 style={{ margin: 0, fontSize: 20 }}>Suspender a {suspendTarget.nombreComercial}</h2>
+                    <span style={{ fontSize: 13, color: "var(--text-muted)" }}>Revocación atómica de sesiones, 0 pérdida de datos.</span>
+                  </div>
+                </div>
+                <form onSubmit={confirmSuspend} style={{ display: "grid", gap: 14 }}>
+                  <div className="gs-field">
+                    <label htmlFor="suspend-reason" className="gs-label">Motivo de auditoría *</label>
+                    <input id="suspend-reason" required minLength={3} value={suspendReason} onChange={(e) => setSuspendReason(e.target.value)} placeholder="Ej. Pausa administrativa temporal" className="gs-input" />
+                  </div>
+                  <div style={{ display: "flex", justifyContent: "flex-end", gap: 10 }}>
+                    <button type="button" onClick={() => setSuspendTarget(null)} className="gs-btn gs-btn-secondary">Cancelar</button>
+                    <button type="submit" disabled={submitting} className="gs-btn gs-btn-danger">
+                      {submitting ? <Loader2 size={15} className="gs-spin" /> : <PauseCircle size={15} />}
+                      Confirmar suspensión
+                    </button>
+                  </div>
+                </form>
+              </motion.div>
+            </div>
+          </>
+        )}
+      </AnimatePresence>
+
+      {/* Modal: Reset Clave */}
+      <AnimatePresence>
+        {resetTarget && (
+          <>
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="gs-scrim" onClick={() => setResetTarget(null)} />
+            <div className="gs-modal-shell" role="dialog" aria-modal="true">
+              <motion.div initial={{ opacity: 0, scale: 0.94, y: 12 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.94 }} transition={SPRING_SNAPPY} className="gs-modal">
+                <h2 style={{ margin: "0 0 8px", fontSize: 20 }}>Restablecer clave titular</h2>
+                <p style={{ margin: "0 0 18px", fontSize: 14, color: "var(--text-muted)" }}>
+                  Se generará una nueva clave temporal para <strong>{resetTarget.ownerName}</strong> (<code>{resetTarget.ownerEmail}</code>).
+                </p>
+                <div style={{ display: "flex", justifyContent: "flex-end", gap: 10 }}>
+                  <button type="button" onClick={() => setResetTarget(null)} className="gs-btn gs-btn-secondary">Cancelar</button>
+                  <button type="button" disabled={submitting} onClick={() => void confirmResetPassword()} className="gs-btn gs-btn-primary">
+                    {submitting ? <Loader2 size={15} className="gs-spin" /> : <KeyRound size={15} />}
+                    Generar nueva clave
+                  </button>
+                </div>
+              </motion.div>
+            </div>
+          </>
+        )}
+      </AnimatePresence>
+
+      {/* Animated Toast Stack */}
       <div className="gs-toast-stack" aria-live="polite">
-        {toasts.map((t) => (
-          <div key={t.id} className="gs-toast">
-            {t.kind === "success" ? (
-              <CheckCircle2 size={18} style={{ color: "#10b981", flexShrink: 0 }} />
-            ) : (
-              <AlertCircle size={18} style={{ color: "#ef4444", flexShrink: 0 }} />
-            )}
-            <span>{t.message}</span>
-          </div>
-        ))}
+        <AnimatePresence>
+          {toasts.map((t) => (
+            <motion.div
+              key={t.id}
+              initial={{ opacity: 0, x: 40, scale: 0.95 }}
+              animate={{ opacity: 1, x: 0, scale: 1 }}
+              exit={{ opacity: 0, x: 30, scale: 0.95 }}
+              transition={SPRING_SNAPPY}
+              className="gs-toast"
+            >
+              {t.kind === "success" ? (
+                <CheckCircle2 size={18} style={{ color: "#10b981", flexShrink: 0 }} />
+              ) : (
+                <AlertCircle size={18} style={{ color: "#ef4444", flexShrink: 0 }} />
+              )}
+              <span>{t.message}</span>
+            </motion.div>
+          ))}
+        </AnimatePresence>
       </div>
     </div>
   );

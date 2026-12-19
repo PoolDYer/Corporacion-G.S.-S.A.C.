@@ -1,15 +1,16 @@
 "use client";
 
+import { AnimatePresence, motion } from "framer-motion";
 import {
   AlertCircle,
   AlertTriangle,
   ArrowDownRight,
   ArrowUpRight,
   Briefcase,
-  Building2,
   Check,
   CheckCircle2,
   Coins,
+  Command,
   Copy,
   Download,
   FileSpreadsheet,
@@ -34,9 +35,19 @@ import {
   Store,
   Sun,
   TrendingUp,
-  X,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import {
+  AnimatedMetric,
+  CommandPalette,
+  InteractiveAreaPerformanceChart,
+  InteractiveDonutRing,
+  SPRING_SNAPPY,
+  SPRING_SMOOTH,
+  SlideOverDrawer,
+  SpotlightCard,
+  type CommandAction,
+} from "../../components/MotionPrimitives";
 
 type SectionKey =
   | "CONSOLIDADO"
@@ -161,24 +172,27 @@ interface ToastItem {
 
 const FONT_OPTIONS = ["system-ui", "Inter", "Plus Jakarta Sans", "DM Sans", "Roboto"] as const;
 
-function parseCents(centsStr: string | null | undefined): number {
+function centsToMajor(centsStr: string | null | undefined): number {
   if (!centsStr) return 0;
   return Number(centsStr) / 100;
 }
 
-function fmtMoney(
-  centsStr: string | null | undefined,
-  currency: "PEN" | "USD",
-  rateVenta: number,
-): string {
-  if (centsStr === null || centsStr === undefined) return "Pendiente costos";
-  const pen = Number(centsStr) / 100;
-  const val = currency === "USD" && rateVenta > 0 ? pen / rateVenta : pen;
+function fmtAmount(penMajor: number, currency: "PEN" | "USD", rateVenta: number): string {
+  const val = currency === "USD" && rateVenta > 0 ? penMajor / rateVenta : penMajor;
   const prefix = currency === "USD" ? "US$ " : "S/ ";
   return `${prefix}${val.toLocaleString("es-PE", {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   })}`;
+}
+
+function fmtCents(
+  centsStr: string | null | undefined,
+  currency: "PEN" | "USD",
+  rateVenta: number,
+): string {
+  if (centsStr === null || centsStr === undefined) return "Pendiente costos";
+  return fmtAmount(Number(centsStr) / 100, currency, rateVenta);
 }
 
 function applyLiveBrandToDocument(brand: BrandingDto) {
@@ -188,19 +202,19 @@ function applyLiveBrandToDocument(brand: BrandingDto) {
   root.style.setProperty("--brand-primary", brand.colorPrimario);
   root.style.setProperty("--brand-secondary", brand.colorSecundario);
   root.style.setProperty("--brand-accent", brand.colorAcento);
-  root.style.setProperty("--surface-bg", brand.modo === "dark" ? "#070c18" : "#f4f6fb");
-  root.style.setProperty("--surface-card", brand.modo === "dark" ? "#0f172a" : "#ffffff");
-  root.style.setProperty("--text-ink", brand.modo === "dark" ? "#f8fafc" : "#0f172a");
-  root.style.setProperty("--text-muted", brand.modo === "dark" ? "#94a3b8" : "#475569");
-  root.style.setProperty("--border-line", brand.modo === "dark" ? "#1e293b" : "#e2e8f0");
+  root.style.setProperty("--surface-bg", brand.modo === "dark" ? "#050811" : "#f6f8fc");
+  root.style.setProperty("--surface-card", brand.modo === "dark" ? "#0c1222" : "#ffffff");
+  root.style.setProperty("--text-ink", brand.modo === "dark" ? "#f8fafc" : "#0a0f1e");
+  root.style.setProperty("--text-muted", brand.modo === "dark" ? "#94a3b8" : "#52607a");
+  root.style.setProperty(
+    "--border-line",
+    brand.modo === "dark" ? "rgba(148, 163, 184, 0.14)" : "rgba(15, 23, 42, 0.085)",
+  );
 }
 
 function todayIsoLocal(): string {
   const d = new Date();
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${y}-${m}-${day}`;
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
 export function SocioWorkspace() {
@@ -211,6 +225,7 @@ export function SocioWorkspace() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
+  const [cmdOpen, setCmdOpen] = useState(false);
 
   // Core Data
   const [consolidated, setConsolidated] = useState<ConsolidatedDto | null>(null);
@@ -232,9 +247,9 @@ export function SocioWorkspace() {
   // Branding State
   const [brand, setBrand] = useState<BrandingDto>({
     nombrePanel: "Mi Panel Empresarial",
-    colorPrimario: "#1d4ed8",
-    colorSecundario: "#0f172a",
-    colorAcento: "#0ea5e9",
+    colorPrimario: "#2563eb",
+    colorSecundario: "#0b1120",
+    colorAcento: "#06b6d4",
     tipografia: "Plus Jakarta Sans",
     modo: "light",
   });
@@ -247,15 +262,15 @@ export function SocioWorkspace() {
   const [newDomainHost, setNewDomainHost] = useState("");
   const [copiedCname, setCopiedCname] = useState(false);
 
-  // Area Config Editable Forms
+  // Area Editable Config
   const [comunName, setComunName] = useState("");
   const [comunSupplier, setComunSupplier] = useState("");
   const [comunInterest, setComunInterest] = useState("2");
   const [propioName, setPropioName] = useState("");
   const [propioRubro, setPropioRubro] = useState("");
 
-  // Modals: Product, Stock Adjust, Sale, Receipt
-  const [showProductModal, setShowProductModal] = useState(false);
+  // Drawers
+  const [showProductDrawer, setShowProductDrawer] = useState(false);
   const [prodCodigo, setProdCodigo] = useState("");
   const [prodNombre, setProdNombre] = useState("");
   const [prodUnidad, setProdUnidad] = useState("UND");
@@ -268,7 +283,7 @@ export function SocioWorkspace() {
   const [adjustNewStock, setAdjustNewStock] = useState("");
   const [adjustReason, setAdjustReason] = useState("");
 
-  const [showSaleModal, setShowSaleModal] = useState(false);
+  const [showSaleDrawer, setShowSaleDrawer] = useState(false);
   const [saleProductId, setSaleProductId] = useState("");
   const [saleQty, setSaleQty] = useState("1");
   const [salePrice, setSalePrice] = useState("");
@@ -278,7 +293,7 @@ export function SocioWorkspace() {
   const [saleDeuda, setSaleDeuda] = useState("0");
   const [saleDetalle, setSaleDetalle] = useState("");
 
-  const [showReceiptModal, setShowReceiptModal] = useState(false);
+  const [showReceiptDrawer, setShowReceiptDrawer] = useState(false);
   const [recProductId, setRecProductId] = useState("");
   const [recQty, setRecQty] = useState("10");
   const [recModalidad, setRecModalidad] = useState<"CONTADO" | "CREDITO">("CREDITO");
@@ -360,10 +375,7 @@ export function SocioWorkspace() {
           setComunName(cArea.nombreVisible);
           setComunSupplier(cArea.proveedorDefecto);
           setComunInterest((cArea.interesCreditoBps / 100).toString());
-          await Promise.all([
-            loadCatalog(cArea.id),
-            loadCommerceSummary(cArea.id, "month"),
-          ]);
+          await Promise.all([loadCatalog(cArea.id), loadCommerceSummary(cArea.id, "month")]);
         }
         if (pArea) {
           setPropioName(pArea.nombreVisible);
@@ -405,28 +417,23 @@ export function SocioWorkspace() {
   }, [loadAll]);
 
   useEffect(() => {
-    if (activeCatalogArea) {
-      void loadCatalog(activeCatalogArea.id);
-    }
+    if (activeCatalogArea) void loadCatalog(activeCatalogArea.id);
   }, [activeCatalogArea, loadCatalog]);
 
   useEffect(() => {
-    if (comunArea) {
-      void loadCommerceSummary(comunArea.id, commercePeriod);
-    }
+    if (comunArea) void loadCommerceSummary(comunArea.id, commercePeriod);
   }, [comunArea, commercePeriod, loadCommerceSummary]);
 
+  // Atajo global Ctrl+K / Cmd+K
   useEffect(() => {
-    function onEsc(e: KeyboardEvent) {
-      if (e.key === "Escape") {
-        setShowProductModal(false);
-        setAdjustTarget(null);
-        setShowSaleModal(false);
-        setShowReceiptModal(false);
+    function onKey(e: KeyboardEvent) {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setCmdOpen((v) => !v);
       }
     }
-    window.addEventListener("keydown", onEsc);
-    return () => window.removeEventListener("keydown", onEsc);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
   }, []);
 
   async function handleLogout() {
@@ -460,7 +467,7 @@ export function SocioWorkspace() {
       applyLiveBrandToDocument(json.brand);
       pushToast(
         "success",
-        `Marca "${json.brand.nombrePanel}" aplicada (WCAG AA ${json.contrastRatio?.toFixed(2)}:1).`,
+        `Marca "${json.brand.nombrePanel}" publicada (WCAG AA ${json.contrastRatio?.toFixed(2)}:1).`,
       );
     } finally {
       setSubmitting(false);
@@ -513,10 +520,10 @@ export function SocioWorkspace() {
         pushToast("danger", json.error ?? "No se pudo crear el producto.");
         return;
       }
-      setShowProductModal(false);
+      setShowProductDrawer(false);
       setProdCodigo("");
       setProdNombre("");
-      pushToast("success", `Producto "${prodNombre}" agregado al catálogo.`);
+      pushToast("success", `Producto "${prodNombre}" creado en tu catálogo.`);
       await loadCatalog(activeCatalogArea.id);
     } finally {
       setSubmitting(false);
@@ -546,7 +553,7 @@ export function SocioWorkspace() {
       }
       setAdjustTarget(null);
       setAdjustReason("");
-      pushToast("success", `Stock de "${adjustTarget.nombre}" actualizado con trazabilidad.`);
+      pushToast("success", `Stock de "${adjustTarget.nombre}" ajustado con control optimista.`);
       await loadCatalog(activeCatalogArea.id);
     } finally {
       setSubmitting(false);
@@ -590,7 +597,7 @@ export function SocioWorkspace() {
         pushToast("danger", json.error ?? "No se pudo registrar la venta.");
         return;
       }
-      setShowSaleModal(false);
+      setShowSaleDrawer(false);
       setSaleDetalle("");
       pushToast("success", "Venta registrada con descuento atómico de stock.");
       await Promise.all([
@@ -629,12 +636,12 @@ export function SocioWorkspace() {
         pushToast("danger", json.error ?? "No se pudo registrar la entrada.");
         return;
       }
-      setShowReceiptModal(false);
+      setShowReceiptDrawer(false);
       pushToast(
         "success",
         recModalidad === "CREDITO"
-          ? `Entrada a crédito registrada (interés aplicado: ${((json.interesBpsAplicado ?? 0) / 100).toFixed(2)} %).`
-          : "Entrada al contado registrada y stock actualizado.",
+          ? `Entrada a crédito registrada (${((json.interesBpsAplicado ?? 0) / 100).toFixed(2)} %).`
+          : "Entrada al contado registrada.",
       );
       await Promise.all([
         loadCatalog(comunArea.id),
@@ -661,7 +668,7 @@ export function SocioWorkspace() {
       }
       setDomains((prev) => [...prev, json.domain!]);
       setNewDomainHost("");
-      pushToast("success", `Dominio ${json.domain.host} registrado. Configura el registro CNAME para verificarlo.`);
+      pushToast("success", `Dominio ${json.domain.host} registrado. Configura el CNAME para activar HTTPS.`);
     } finally {
       setSubmitting(false);
     }
@@ -688,12 +695,21 @@ export function SocioWorkspace() {
         setDomains((prev) => prev.map((d) => (d.id === json.domain!.id ? json.domain! : d)));
         pushToast("success", `DNS verificado. Caddy emitirá HTTPS automático para ${json.domain.host}.`);
       } else {
-        pushToast("danger", "El registro CNAME aún no apunta al destino esperado.");
+        pushToast("danger", "El registro CNAME aún no apunta al destino oficial.");
       }
     } finally {
       setSubmitting(false);
     }
   }
+
+  const openQuickSale = useCallback(() => {
+    setCatalogAreaTipo("COMUN");
+    if (products[0]) {
+      setSaleProductId(products[0].id);
+      setSalePrice((Number(products[0].precioVentaPen) / 100).toString());
+    }
+    setShowSaleDrawer(true);
+  }, [products]);
 
   const filteredProducts = useMemo(() => {
     const q = productSearch.trim().toLowerCase();
@@ -703,28 +719,32 @@ export function SocioWorkspace() {
     );
   }, [products, productSearch]);
 
-  // Datos visuales del gráfico comparativo (Común vs Propio)
-  const chartData = useMemo(() => {
-    if (!consolidated) return null;
-    const cIng = parseCents(consolidated.negocioComun.ingresosPen);
-    const cGas = parseCents(consolidated.negocioComun.gastosPen);
-    const cNet = Math.max(0, parseCents(consolidated.negocioComun.gananciaNetaPen));
-    const pIng = parseCents(consolidated.negocioPropio.ingresosPen);
-    const pGas = parseCents(consolidated.negocioPropio.gastosPen);
-    const pNet = Math.max(0, parseCents(consolidated.negocioPropio.gananciaNetaPen));
-    const maxVal = Math.max(1, cIng, cGas, pIng, pGas);
-    const totalIng = Math.max(1, cIng + pIng);
-    return {
-      cIng,
-      cGas,
-      cNet,
-      pIng,
-      pGas,
-      pNet,
-      maxVal,
-      comunSharePct: Math.round((cIng / totalIng) * 100),
-      propioSharePct: Math.round((pIng / totalIng) * 100),
-    };
+  const chartSeries = useMemo(() => {
+    if (!consolidated) return [];
+    return [
+      {
+        label: consolidated.negocioComun.nombre,
+        ingresos: centsToMajor(consolidated.negocioComun.ingresosPen),
+        gastos: centsToMajor(consolidated.negocioComun.gastosPen),
+        neto: centsToMajor(consolidated.negocioComun.gananciaNetaPen),
+      },
+      {
+        label: consolidated.negocioPropio.nombre,
+        ingresos: centsToMajor(consolidated.negocioPropio.ingresosPen),
+        gastos: centsToMajor(consolidated.negocioPropio.gastosPen),
+        neto: centsToMajor(consolidated.negocioPropio.gananciaNetaPen),
+      },
+    ];
+  }, [consolidated]);
+
+  const donutStats = useMemo(() => {
+    if (!consolidated) return { comunPct: 50, propioPct: 50 };
+    const c = centsToMajor(consolidated.negocioComun.ingresosPen);
+    const p = centsToMajor(consolidated.negocioPropio.ingresosPen);
+    const sum = c + p;
+    if (sum <= 0) return { comunPct: 50, propioPct: 50 };
+    const cp = Math.round((c / sum) * 100);
+    return { comunPct: cp, propioPct: 100 - cp };
   }, [consolidated]);
 
   const navItems: ReadonlyArray<{
@@ -732,30 +752,95 @@ export function SocioWorkspace() {
     readonly label: string;
     readonly shortLabel: string;
     readonly icon: typeof LayoutDashboard;
-  }> = [
-    { id: "CONSOLIDADO", label: "Consolidado", shortLabel: "Inicio", icon: LayoutDashboard },
-    {
-      id: "COMUN",
-      label: comunArea?.nombreVisible ?? "Negocio Común",
-      shortLabel: "Común",
-      icon: Store,
-    },
-    { id: "CATALOGO", label: "Catálogo & Stock", shortLabel: "Stock", icon: Package },
-    {
-      id: "PROPIO",
-      label: propioArea?.nombreVisible ?? "Negocio Propio",
-      shortLabel: "Propio",
-      icon: Briefcase,
-    },
-    { id: "BRANDING", label: "Estudio de Marca", shortLabel: "Marca", icon: Palette },
-    { id: "DOMINIOS", label: "Dominios & PWA", shortLabel: "Dominio", icon: Globe },
-  ];
+  }> = useMemo(
+    () => [
+      { id: "CONSOLIDADO", label: "Consolidado", shortLabel: "Inicio", icon: LayoutDashboard },
+      { id: "COMUN", label: comunArea?.nombreVisible ?? "Negocio Común", shortLabel: "Común", icon: Store },
+      { id: "CATALOGO", label: "Catálogo & Stock", shortLabel: "Stock", icon: Package },
+      { id: "PROPIO", label: propioArea?.nombreVisible ?? "Negocio Propio", shortLabel: "Propio", icon: Briefcase },
+      { id: "BRANDING", label: "Estudio de Marca", shortLabel: "Marca", icon: Palette },
+      { id: "DOMINIOS", label: "Dominios & PWA", shortLabel: "Dominio", icon: Globe },
+    ],
+    [comunArea, propioArea],
+  );
+
+  // Acciones de la Paleta de Comandos (Ctrl+K / ⌘K)
+  const commandActions: readonly CommandAction[] = useMemo(
+    () => [
+      {
+        id: "act-sale",
+        label: "Registrar nueva venta",
+        hint: "Abrir panel rápido de punto de venta (Negocio Común)",
+        group: "Acción",
+        icon: <ShoppingCart size={16} />,
+        onSelect: openQuickSale,
+      },
+      {
+        id: "act-product",
+        label: "Crear nuevo producto",
+        hint: "Agregar artículo al catálogo con stock inicial",
+        group: "Acción",
+        icon: <PackagePlus size={16} />,
+        onSelect: () => {
+          setSection("CATALOGO");
+          setShowProductDrawer(true);
+        },
+      },
+      {
+        id: "act-currency",
+        label: `Cambiar moneda a ${displayCurrency === "PEN" ? "USD (Dólares)" : "PEN (Soles)"}`,
+        hint: `Tipo de cambio BCRP vigente: S/ ${rateVenta.toFixed(3)}`,
+        group: "Vista",
+        icon: <Coins size={16} />,
+        onSelect: () => setDisplayCurrency((c) => (c === "PEN" ? "USD" : "PEN")),
+      },
+      {
+        id: "act-theme",
+        label: `Previsualizar modo ${brand.modo === "dark" ? "Claro" : "Oscuro"}`,
+        hint: "Cambia la atmósfera visual al instante",
+        group: "Marca",
+        icon: brand.modo === "dark" ? <Sun size={16} /> : <Moon size={16} />,
+        onSelect: () => {
+          const next: BrandingDto = { ...brand, modo: brand.modo === "dark" ? "light" : "dark" };
+          setBrand(next);
+          applyLiveBrandToDocument(next);
+        },
+      },
+      ...navItems.map((n) => ({
+        id: `nav-${n.id}`,
+        label: `Ir a ${n.label}`,
+        group: "Navegación",
+        icon: <n.icon size={16} />,
+        onSelect: () => setSection(n.id),
+      })),
+      {
+        id: "exp-csv",
+        label: "Exportar Consolidado Excel / CSV",
+        hint: "Descarga segura anti-Formula Injection",
+        group: "Exportar",
+        icon: <FileSpreadsheet size={16} />,
+        onSelect: () => {
+          window.location.href = "/api/reports/export?format=xlsx-csv";
+        },
+      },
+      {
+        id: "exp-pdf",
+        label: "Exportar Reporte PDF con Marca",
+        group: "Exportar",
+        icon: <FileText size={16} />,
+        onSelect: () => {
+          window.open("/api/reports/export?format=pdf-html", "_blank", "noopener");
+        },
+      },
+    ],
+    [brand, displayCurrency, navItems, openQuickSale, rateVenta],
+  );
 
   if (loading) {
     return (
       <div className="gs-app-shell">
         <aside className="gs-sidebar">
-          <div className="gs-skeleton" style={{ height: 48, marginBottom: 24 }} />
+          <div className="gs-skeleton" style={{ height: 50, marginBottom: 24 }} />
           {[1, 2, 3, 4, 5, 6].map((i) => (
             <div key={i} className="gs-skeleton" style={{ height: 42, marginBottom: 8 }} />
           ))}
@@ -764,10 +849,10 @@ export function SocioWorkspace() {
           <div className="gs-skeleton" style={{ height: 64 }} />
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 16 }}>
             {[1, 2, 3, 4].map((i) => (
-              <div key={i} className="gs-skeleton" style={{ height: 120 }} />
+              <div key={i} className="gs-skeleton" style={{ height: 126 }} />
             ))}
           </div>
-          <div className="gs-skeleton" style={{ height: 280 }} />
+          <div className="gs-skeleton" style={{ height: 300 }} />
         </main>
       </div>
     );
@@ -775,14 +860,14 @@ export function SocioWorkspace() {
 
   return (
     <div className="gs-app-shell">
-      {/* Persistent Desktop Sidebar */}
-      <aside className="gs-sidebar" aria-label="Navegación principal del socio">
+      {/* Persistent Linear-Style Glass Sidebar */}
+      <aside className="gs-sidebar" aria-label="Navegación del socio">
         <div style={{ display: "flex", alignItems: "center", gap: 11, padding: "4px 6px 20px" }}>
           <div
             style={{
               width: 42,
               height: 42,
-              borderRadius: 12,
+              borderRadius: 13,
               background: "linear-gradient(135deg, var(--brand-primary), var(--brand-accent))",
               color: "var(--brand-on-primary)",
               fontWeight: 800,
@@ -823,17 +908,47 @@ export function SocioWorkspace() {
           </div>
         </div>
 
-        <nav style={{ display: "grid", gap: 5, flex: 1, alignContent: "start" }}>
+        {/* Quick Command Search Bar */}
+        <button
+          type="button"
+          onClick={() => setCmdOpen(true)}
+          className="gs-cmd-trigger"
+          style={{ width: "100%", justifyContent: "space-between", marginBottom: 16 }}
+        >
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+            <Search size={14} /> Buscar o ejecutar...
+          </span>
+          <span className="gs-kbd">Ctrl K</span>
+        </button>
+
+        {/* Animated Shared-Element Navigation */}
+        <nav style={{ display: "grid", gap: 4, flex: 1, alignContent: "start" }}>
           {navItems.map((item) => {
             const Icon = item.icon;
+            const active = section === item.id;
             return (
               <button
                 key={item.id}
                 type="button"
-                className="gs-nav-item"
-                data-active={section === item.id}
+                className="gs-nav-btn"
+                data-active={active}
                 onClick={() => setSection(item.id)}
               >
+                {active && (
+                  <motion.span
+                    layoutId="socio-sidebar-pill"
+                    transition={SPRING_SNAPPY}
+                    style={{
+                      position: "absolute",
+                      inset: 0,
+                      borderRadius: 12,
+                      background:
+                        "linear-gradient(135deg, var(--brand-primary), color-mix(in srgb, var(--brand-primary) 78%, var(--brand-accent)))",
+                      boxShadow: "var(--shadow-brand)",
+                      zIndex: -1,
+                    }}
+                  />
+                )}
                 <Icon size={18} strokeWidth={1.85} />
                 <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                   {item.label}
@@ -869,15 +984,20 @@ export function SocioWorkspace() {
             </span>
             <strong className="gs-tabular">S/ {rateVenta.toFixed(3)}</strong>
           </div>
-          <button type="button" onClick={handleLogout} className="gs-btn gs-btn-secondary gs-btn-sm" style={{ width: "100%" }}>
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="gs-btn gs-btn-secondary gs-btn-sm"
+            style={{ width: "100%" }}
+          >
             <LogOut size={15} /> Cerrar sesión
           </button>
         </div>
       </aside>
 
-      {/* Main Content Area */}
-      <div style={{ display: "flex", flexDirection: "column", minWidth: 0, paddingBottom: 80 }}>
-        {/* Sticky Executive Topbar */}
+      {/* Main Executive Stage */}
+      <div style={{ display: "flex", flexDirection: "column", minWidth: 0, paddingBottom: 88 }}>
+        {/* Frosted Apple/Linear Topbar */}
         <header
           className="gs-glass"
           style={{
@@ -891,9 +1011,9 @@ export function SocioWorkspace() {
         >
           <div
             style={{
-              maxWidth: 1180,
+              maxWidth: 1200,
               margin: "0 auto",
-              padding: "14px 24px",
+              padding: "13px 24px",
               display: "flex",
               alignItems: "center",
               justifyContent: "space-between",
@@ -902,23 +1022,23 @@ export function SocioWorkspace() {
             }}
           >
             <div>
-              <h1 style={{ margin: 0, fontSize: 20 }}>
+              <h1 style={{ margin: 0, fontSize: 21 }}>
                 {navItems.find((n) => n.id === section)?.label}
               </h1>
               <span style={{ fontSize: 12, color: "var(--text-muted)" }}>
-                {consolidated ? `Período ${consolidated.from} al ${consolidated.to}` : "Espacio privado aislado por RLS"}
+                {consolidated ? `Período ${consolidated.from} al ${consolidated.to} · Privacidad RLS` : "Espacio aislado"}
               </span>
             </div>
 
             <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-              {/* Selector PEN / USD */}
+              {/* PEN / USD Spring Toggle */}
               <div
                 role="group"
                 aria-label="Moneda de visualización"
                 style={{
                   display: "inline-flex",
                   padding: 3,
-                  borderRadius: 10,
+                  borderRadius: 11,
                   background: "var(--surface-bg)",
                   border: "1px solid var(--border-line)",
                 }}
@@ -929,41 +1049,57 @@ export function SocioWorkspace() {
                     type="button"
                     onClick={() => setDisplayCurrency(cur)}
                     style={{
-                      padding: "5px 11px",
-                      borderRadius: 7,
+                      position: "relative",
+                      padding: "6px 12px",
+                      borderRadius: 8,
                       border: "none",
-                      background: displayCurrency === cur ? "var(--brand-primary)" : "transparent",
+                      background: "transparent",
                       color: displayCurrency === cur ? "var(--brand-on-primary)" : "var(--text-muted)",
                       fontSize: 12,
                       fontWeight: 700,
                       cursor: "pointer",
-                      transition: "all 150ms ease",
                     }}
                   >
-                    {cur}
+                    {displayCurrency === cur && (
+                      <motion.span
+                        layoutId="currency-pill"
+                        transition={SPRING_SNAPPY}
+                        style={{
+                          position: "absolute",
+                          inset: 0,
+                          borderRadius: 8,
+                          background: "var(--brand-primary)",
+                          zIndex: 0,
+                        }}
+                      />
+                    )}
+                    <span style={{ position: "relative", zIndex: 1 }}>{cur}</span>
                   </button>
                 ))}
               </div>
 
-              <a
-                href="/api/reports/export?format=xlsx-csv"
-                className="gs-btn gs-btn-secondary gs-btn-sm"
-              >
-                <FileSpreadsheet size={15} /> Excel/CSV
-              </a>
-              <a
-                href="/api/reports/export?format=pdf-html"
-                target="_blank"
-                rel="noreferrer"
+              <button
+                type="button"
+                onClick={openQuickSale}
                 className="gs-btn gs-btn-primary gs-btn-sm"
               >
-                <FileText size={15} /> PDF Marca
-              </a>
+                <ShoppingCart size={15} /> Venta rápida
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setCmdOpen(true)}
+                className="gs-btn gs-btn-secondary gs-btn-sm"
+                aria-label="Abrir paleta de comandos"
+              >
+                <Command size={14} /> ⌘K
+              </button>
+
               <button
                 type="button"
                 onClick={() => void loadAll()}
                 className="gs-btn gs-btn-secondary gs-btn-sm"
-                aria-label="Refrescar datos"
+                aria-label="Refrescar"
               >
                 <RefreshCw size={15} />
               </button>
@@ -974,1186 +1110,957 @@ export function SocioWorkspace() {
         <main
           id="main-content"
           style={{
-            maxWidth: 1180,
+            maxWidth: 1200,
             width: "100%",
             margin: "0 auto",
             padding: "24px 24px 36px",
-            display: "grid",
-            gap: 24,
           }}
         >
           {error && (
-            <div role="alert" className="gs-alert gs-alert-danger">
+            <div role="alert" className="gs-alert gs-alert-danger" style={{ marginBottom: 20 }}>
               <AlertCircle size={18} /> <span>{error}</span>
             </div>
           )}
 
-          {/* ==================== VISTA 1: CONSOLIDADO INDIVIDUAL ==================== */}
-          {section === "CONSOLIDADO" && consolidated && (
-            <div style={{ display: "grid", gap: 22 }}>
-              {/* KPI Grid */}
-              <section
-                aria-label="Indicadores consolidados individuales"
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: "repeat(auto-fit, minmax(230px, 1fr))",
-                  gap: 16,
-                }}
+          <AnimatePresence mode="wait">
+            {/* ==================== 1. CONSOLIDADO INDIVIDUAL ==================== */}
+            {section === "CONSOLIDADO" && consolidated && (
+              <motion.div
+                key="view-consolidado"
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={SPRING_SMOOTH}
+                style={{ display: "grid", gap: 22 }}
               >
-                {[
-                  {
-                    label: "Ingresos Consolidados",
-                    value: fmtMoney(consolidated.consolidado.ingresosTotalesPen, displayCurrency, rateVenta),
-                    sub: "Negocio Común + Negocio Propio",
-                    icon: ArrowUpRight,
-                    tint: "var(--status-success-bg)",
-                    ink: "var(--status-success-ink)",
-                  },
-                  {
-                    label: "Gastos Totales",
-                    value: fmtMoney(consolidated.consolidado.gastosTotalesPen, displayCurrency, rateVenta),
-                    sub: "Costos operativos y egresos",
-                    icon: ArrowDownRight,
-                    tint: "var(--status-danger-bg)",
-                    ink: "var(--status-danger-ink)",
-                  },
-                  {
-                    label: "Ganancia Consolidada",
-                    value: fmtMoney(consolidated.consolidado.gananciaConsolidadaPen, displayCurrency, rateVenta),
-                    sub: "Resultado neto privado del socio",
-                    icon: TrendingUp,
-                    tint: "var(--brand-soft)",
-                    ink: "var(--brand-primary)",
-                  },
-                  {
-                    label: "Inventario Negocio Propio",
-                    value: fmtMoney(consolidated.negocioPropio.valorInventarioPen, displayCurrency, rateVenta),
-                    sub: `TC BCRP: S/ ${rateVenta.toFixed(3)} (${rateDate || "vigente"})`,
-                    icon: Layers,
-                    tint: "var(--accent-soft)",
-                    ink: "var(--brand-accent)",
-                  },
-                ].map((kpi, idx) => {
-                  const Icon = kpi.icon;
-                  return (
-                    <article
-                      key={kpi.label}
-                      className={`gs-card gs-card-hover gs-animate-in gs-stagger-${idx + 1}`}
-                      style={{ padding: 20, display: "grid", gap: 10 }}
-                    >
-                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                        <span style={{ fontSize: 13, fontWeight: 600, color: "var(--text-muted)" }}>
-                          {kpi.label}
-                        </span>
-                        <div
-                          style={{
-                            width: 36,
-                            height: 36,
-                            borderRadius: 10,
-                            background: kpi.tint,
-                            color: kpi.ink,
-                            display: "grid",
-                            placeItems: "center",
-                          }}
-                        >
-                          <Icon size={18} strokeWidth={1.85} />
-                        </div>
-                      </div>
-                      <strong className="gs-tabular" style={{ fontSize: 25, fontFamily: "var(--font-display)" }}>
-                        {kpi.value}
-                      </strong>
-                      <span style={{ fontSize: 12, color: "var(--text-muted)" }}>{kpi.sub}</span>
-                    </article>
-                  );
-                })}
-              </section>
-
-              {/* Gráfico Comparativo + Distribución por Área */}
-              {chartData && (
+                {/* 4 Animated Spotlight KPIs */}
                 <section
                   style={{
                     display: "grid",
-                    gridTemplateColumns: "repeat(auto-fit, minmax(310px, 1fr))",
-                    gap: 18,
-                  }}
-                >
-                  <article className="gs-card gs-animate-in gs-stagger-2" style={{ padding: 24, display: "grid", gap: 18 }}>
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
-                      <div>
-                        <h2 style={{ margin: 0, fontSize: 18 }}>Desempeño por Área</h2>
-                        <span style={{ fontSize: 13, color: "var(--text-muted)" }}>
-                          Ingresos vs. Gastos en tus 2 áreas privadas
-                        </span>
-                      </div>
-                      <span className="gs-badge gs-badge-brand">Solo visible para ti</span>
-                    </div>
-
-                    {[
-                      {
-                        name: consolidated.negocioComun.nombre,
-                        ing: chartData.cIng,
-                        gas: chartData.cGas,
-                        ingLabel: fmtMoney(consolidated.negocioComun.ingresosPen, displayCurrency, rateVenta),
-                        gasLabel: fmtMoney(consolidated.negocioComun.gastosPen, displayCurrency, rateVenta),
-                        netLabel: fmtMoney(consolidated.negocioComun.gananciaNetaPen, displayCurrency, rateVenta),
-                      },
-                      {
-                        name: consolidated.negocioPropio.nombre,
-                        ing: chartData.pIng,
-                        gas: chartData.pGas,
-                        ingLabel: fmtMoney(consolidated.negocioPropio.ingresosPen, displayCurrency, rateVenta),
-                        gasLabel: fmtMoney(consolidated.negocioPropio.gastosPen, displayCurrency, rateVenta),
-                        netLabel: fmtMoney(consolidated.negocioPropio.gananciaNetaPen, displayCurrency, rateVenta),
-                      },
-                    ].map((row) => (
-                      <div key={row.name} style={{ display: "grid", gap: 8 }}>
-                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
-                          <strong style={{ fontSize: 14 }}>{row.name}</strong>
-                          <span className="gs-badge gs-badge-success gs-tabular">Neto: {row.netLabel}</span>
-                        </div>
-
-                        <div style={{ display: "grid", gap: 6 }}>
-                          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                            <span style={{ width: 64, fontSize: 12, color: "var(--text-muted)" }}>Ingresos</span>
-                            <div
-                              style={{
-                                flex: 1,
-                                height: 10,
-                                borderRadius: 99,
-                                background: "var(--surface-bg)",
-                                overflow: "hidden",
-                              }}
-                            >
-                              <div
-                                className="gs-chart-bar"
-                                style={{
-                                  width: `${Math.max(4, Math.round((row.ing / chartData.maxVal) * 100))}%`,
-                                  height: "100%",
-                                  borderRadius: 99,
-                                  background: "linear-gradient(90deg, var(--brand-primary), var(--brand-accent))",
-                                }}
-                              />
-                            </div>
-                            <span className="gs-tabular" style={{ width: 104, textAlign: "right", fontSize: 12, fontWeight: 600 }}>
-                              {row.ingLabel}
-                            </span>
-                          </div>
-
-                          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                            <span style={{ width: 64, fontSize: 12, color: "var(--text-muted)" }}>Gastos</span>
-                            <div
-                              style={{
-                                flex: 1,
-                                height: 10,
-                                borderRadius: 99,
-                                background: "var(--surface-bg)",
-                                overflow: "hidden",
-                              }}
-                            >
-                              <div
-                                className="gs-chart-bar"
-                                style={{
-                                  width: `${Math.max(4, Math.round((row.gas / chartData.maxVal) * 100))}%`,
-                                  height: "100%",
-                                  borderRadius: 99,
-                                  background: "#f97316",
-                                }}
-                              />
-                            </div>
-                            <span className="gs-tabular" style={{ width: 104, textAlign: "right", fontSize: 12, fontWeight: 600 }}>
-                              {row.gasLabel}
-                            </span>
-                          </div>
-                        </div>
-                      </div>
-                    ))}
-                  </article>
-
-                  {/* Acciones Rápidas + Participación */}
-                  <article className="gs-card gs-animate-in gs-stagger-3" style={{ padding: 24, display: "grid", gap: 18 }}>
-                    <div>
-                      <h2 style={{ margin: 0, fontSize: 18 }}>Acciones Rápidas</h2>
-                      <span style={{ fontSize: 13, color: "var(--text-muted)" }}>
-                        Opera en tus 2 áreas o personaliza la identidad de tu panel
-                      </span>
-                    </div>
-
-                    <div style={{ display: "grid", gap: 10 }}>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSection("CATALOGO");
-                          setShowProductModal(true);
-                        }}
-                        className="gs-btn gs-btn-primary"
-                        style={{ justifyContent: "space-between" }}
-                      >
-                        <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-                          <PackagePlus size={17} /> Crear producto en tu catálogo
-                        </span>
-                        <Plus size={16} />
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSection("COMUN");
-                          if (products[0]) {
-                            setSaleProductId(products[0].id);
-                            setSalePrice((Number(products[0].precioVentaPen) / 100).toString());
-                          }
-                          setShowSaleModal(true);
-                        }}
-                        className="gs-btn gs-btn-secondary"
-                        style={{ justifyContent: "space-between" }}
-                      >
-                        <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-                          <ShoppingCart size={17} /> Registrar venta (Negocio Común)
-                        </span>
-                        <ArrowUpRight size={16} />
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => setSection("BRANDING")}
-                        className="gs-btn gs-btn-secondary"
-                        style={{ justifyContent: "space-between" }}
-                      >
-                        <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-                          <Palette size={17} /> Personalizar colores y modo oscuro
-                        </span>
-                        <Sparkles size={16} />
-                      </button>
-
-                      <a
-                        href="/api/reports/export?format=xlsx-csv"
-                        className="gs-btn gs-btn-secondary"
-                        style={{ justifyContent: "space-between" }}
-                      >
-                        <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-                          <Download size={17} /> Descargar consolidado Excel/CSV
-                        </span>
-                        <FileSpreadsheet size={16} />
-                      </a>
-                    </div>
-                  </article>
-                </section>
-              )}
-            </div>
-          )}
-
-          {/* ==================== VISTA 2: NEGOCIO COMÚN ==================== */}
-          {section === "COMUN" && comunArea && (
-            <div style={{ display: "grid", gap: 22 }}>
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                  flexWrap: "wrap",
-                  gap: 12,
-                }}
-              >
-                <div
-                  role="tablist"
-                  aria-label="Período Negocio Común"
-                  style={{
-                    display: "inline-flex",
-                    padding: 3,
-                    borderRadius: 11,
-                    background: "var(--surface-card)",
-                    border: "1px solid var(--border-line)",
-                  }}
-                >
-                  {(
-                    [
-                      { id: "day", label: "Hoy" },
-                      { id: "week", label: "Semana (Lun–Dom)" },
-                      { id: "month", label: "Mes" },
-                    ] as const
-                  ).map((p) => (
-                    <button
-                      key={p.id}
-                      type="button"
-                      role="tab"
-                      aria-selected={commercePeriod === p.id}
-                      onClick={() => setCommercePeriod(p.id)}
-                      style={{
-                        padding: "7px 14px",
-                        borderRadius: 8,
-                        border: "none",
-                        background: commercePeriod === p.id ? "var(--brand-primary)" : "transparent",
-                        color: commercePeriod === p.id ? "var(--brand-on-primary)" : "var(--text-muted)",
-                        fontSize: 13,
-                        fontWeight: 600,
-                        cursor: "pointer",
-                      }}
-                    >
-                      {p.label}
-                    </button>
-                  ))}
-                </div>
-
-                <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setCatalogAreaTipo("COMUN");
-                      if (products[0]) {
-                        setRecProductId(products[0].id);
-                      }
-                      setShowReceiptModal(true);
-                    }}
-                    className="gs-btn gs-btn-secondary gs-btn-sm"
-                  >
-                    <PackagePlus size={15} /> Registrar Entrada / Lote
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setCatalogAreaTipo("COMUN");
-                      if (products[0]) {
-                        setSaleProductId(products[0].id);
-                        setSalePrice((Number(products[0].precioVentaPen) / 100).toString());
-                      }
-                      setShowSaleModal(true);
-                    }}
-                    className="gs-btn gs-btn-primary gs-btn-sm"
-                  >
-                    <ShoppingCart size={15} /> Registrar Venta
-                  </button>
-                </div>
-              </div>
-
-              {commerceSummary && (
-                <section
-                  style={{
-                    display: "grid",
-                    gridTemplateColumns: "repeat(auto-fit, minmax(215px, 1fr))",
+                    gridTemplateColumns: "repeat(auto-fit, minmax(230px, 1fr))",
                     gap: 16,
                   }}
                 >
                   {[
                     {
-                      label: "Ventas Totales",
-                      value: fmtMoney(commerceSummary.profits.totalVentasPen, displayCurrency, rateVenta),
-                      sub: `${commerceSummary.from} → ${commerceSummary.to}`,
+                      label: "Ingresos Consolidados",
+                      numeric: centsToMajor(consolidated.consolidado.ingresosTotalesPen),
+                      pending: false,
+                      sub: "Negocio Común + Negocio Propio",
+                      icon: ArrowUpRight,
+                      tint: "var(--status-success-bg)",
+                      ink: "var(--status-success-ink)",
                     },
                     {
-                      label: "Disponible en Caja",
-                      value: fmtMoney(commerceSummary.cash.disponibleCajaPen, displayCurrency, rateVenta),
-                      sub: `Efectivo cobrado: ${fmtMoney(commerceSummary.cash.efectivoCobradoPen, displayCurrency, rateVenta)}`,
+                      label: "Gastos Totales",
+                      numeric: centsToMajor(consolidated.consolidado.gastosTotalesPen),
+                      pending: false,
+                      sub: "Costos operativos y compras",
+                      icon: ArrowDownRight,
+                      tint: "var(--status-danger-bg)",
+                      ink: "var(--status-danger-ink)",
                     },
                     {
-                      label: "Margen Bruto",
-                      value: fmtMoney(commerceSummary.profits.margenBrutoPen, displayCurrency, rateVenta),
-                      sub: `Descontado: ${fmtMoney(commerceSummary.profits.totalDescontadoPen, displayCurrency, rateVenta)}`,
+                      label: "Ganancia Consolidada",
+                      numeric: centsToMajor(consolidated.consolidado.gananciaConsolidadaPen),
+                      pending: consolidated.consolidado.gananciaConsolidadaPen === null,
+                      sub: "Utilidad neta exclusiva del socio",
+                      icon: TrendingUp,
+                      tint: "var(--brand-soft)",
+                      ink: "var(--brand-primary)",
                     },
                     {
-                      label: "Ganancia Neta",
-                      value: fmtMoney(commerceSummary.profits.gananciaNetaPen, displayCurrency, rateVenta),
-                      sub:
-                        commerceSummary.profits.margenNetoPct !== null
-                          ? `Margen neto: ${commerceSummary.profits.margenNetoPct.toFixed(1)} %`
-                          : "Completa costos de compra en catálogo",
+                      label: "Inventario Negocio Propio",
+                      numeric: centsToMajor(consolidated.negocioPropio.valorInventarioPen),
+                      pending: false,
+                      sub: `TC BCRP: S/ ${rateVenta.toFixed(3)} (${rateDate || "hoy"})`,
+                      icon: Layers,
+                      tint: "var(--accent-soft)",
+                      ink: "var(--brand-accent)",
                     },
-                  ].map((item, idx) => (
-                    <article
-                      key={item.label}
-                      className={`gs-card gs-card-hover gs-animate-in gs-stagger-${idx + 1}`}
-                      style={{ padding: 20, display: "grid", gap: 8 }}
-                    >
-                      <span style={{ fontSize: 13, fontWeight: 600, color: "var(--text-muted)" }}>
-                        {item.label}
-                      </span>
-                      <strong className="gs-tabular" style={{ fontSize: 24, fontFamily: "var(--font-display)" }}>
-                        {item.value}
-                      </strong>
-                      <span style={{ fontSize: 12, color: "var(--text-muted)" }}>{item.sub}</span>
-                    </article>
-                  ))}
+                  ].map((kpi, idx) => {
+                    const Icon = kpi.icon;
+                    return (
+                      <SpotlightCard key={kpi.label} delay={idx * 0.05} style={{ padding: 20 }}>
+                        <div style={{ display: "grid", gap: 10 }}>
+                          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                            <span style={{ fontSize: 13, fontWeight: 600, color: "var(--text-muted)" }}>
+                              {kpi.label}
+                            </span>
+                            <div
+                              style={{
+                                width: 38,
+                                height: 38,
+                                borderRadius: 11,
+                                background: kpi.tint,
+                                color: kpi.ink,
+                                display: "grid",
+                                placeItems: "center",
+                              }}
+                            >
+                              <Icon size={18} strokeWidth={1.85} />
+                            </div>
+                          </div>
+                          {kpi.pending ? (
+                            <strong style={{ fontSize: 20, fontFamily: "var(--font-display)" }}>
+                              Pendiente costos
+                            </strong>
+                          ) : (
+                            <AnimatedMetric
+                              value={kpi.numeric}
+                              formatter={(n) => fmtAmount(n, displayCurrency, rateVenta)}
+                              style={{ fontSize: 26, fontWeight: 800, fontFamily: "var(--font-display)" }}
+                            />
+                          )}
+                          <span style={{ fontSize: 12, color: "var(--text-muted)" }}>{kpi.sub}</span>
+                        </div>
+                      </SpotlightCard>
+                    );
+                  })}
                 </section>
-              )}
 
-              {/* Configuración independiente del Negocio Común */}
-              <section className="gs-card gs-animate-in" style={{ padding: 24, display: "grid", gap: 16 }}>
-                <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                  <Settings2 size={20} style={{ color: "var(--brand-primary)" }} />
-                  <div>
-                    <h2 style={{ margin: 0, fontSize: 18 }}>Parámetros Propios de tu Negocio Común</h2>
-                    <span style={{ fontSize: 13, color: "var(--text-muted)" }}>
-                      Tus cambios en nombre, proveedor por defecto o % interés a crédito aplican{" "}
-                      <strong>solo a tu cuenta</strong> y no afectan a ningún otro socio.
-                    </span>
-                  </div>
-                </div>
-
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    void handleSaveArea(comunArea, {
-                      nombreVisible: comunName,
-                      proveedorDefecto: comunSupplier,
-                      interesCreditoPercent: Number(comunInterest),
-                    });
-                  }}
-                  style={{
-                    display: "grid",
-                    gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))",
-                    gap: 14,
-                    alignItems: "end",
-                  }}
-                >
-                  <div className="gs-field">
-                    <label htmlFor="comun-name" className="gs-label">
-                      <span>Nombre visible del área</span>
-                    </label>
-                    <input
-                      id="comun-name"
-                      required
-                      value={comunName}
-                      onChange={(e) => setComunName(e.target.value)}
-                      className="gs-input"
-                    />
-                  </div>
-                  <div className="gs-field">
-                    <label htmlFor="comun-sup" className="gs-label">
-                      <span>Proveedor por defecto</span>
-                    </label>
-                    <input
-                      id="comun-sup"
-                      value={comunSupplier}
-                      onChange={(e) => setComunSupplier(e.target.value)}
-                      className="gs-input"
-                    />
-                  </div>
-                  <div className="gs-field">
-                    <label htmlFor="comun-int" className="gs-label">
-                      <span>Interés crédito (%)</span>
-                    </label>
-                    <input
-                      id="comun-int"
-                      type="number"
-                      step="0.1"
-                      min="0"
-                      max="100"
-                      value={comunInterest}
-                      onChange={(e) => setComunInterest(e.target.value)}
-                      className="gs-input gs-tabular"
-                    />
-                  </div>
-                  <button type="submit" disabled={submitting} className="gs-btn gs-btn-primary">
-                    {submitting ? <Loader2 size={16} className="gs-spin" /> : <Check size={16} />}
-                    Guardar parámetros
-                  </button>
-                </form>
-              </section>
-            </div>
-          )}
-
-          {/* ==================== VISTA 3: CATÁLOGO & STOCK ==================== */}
-          {section === "CATALOGO" && (
-            <div style={{ display: "grid", gap: 20 }}>
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                  flexWrap: "wrap",
-                  gap: 12,
-                }}
-              >
-                <div
-                  style={{
-                    display: "inline-flex",
-                    padding: 3,
-                    borderRadius: 11,
-                    background: "var(--surface-card)",
-                    border: "1px solid var(--border-line)",
-                  }}
-                >
-                  {(["COMUN", "PROPIO"] as const).map((t) => (
-                    <button
-                      key={t}
-                      type="button"
-                      onClick={() => setCatalogAreaTipo(t)}
-                      style={{
-                        padding: "7px 14px",
-                        borderRadius: 8,
-                        border: "none",
-                        background: catalogAreaTipo === t ? "var(--brand-primary)" : "transparent",
-                        color: catalogAreaTipo === t ? "var(--brand-on-primary)" : "var(--text-muted)",
-                        fontSize: 13,
-                        fontWeight: 600,
-                        cursor: "pointer",
-                      }}
-                    >
-                      {t === "COMUN"
-                        ? (comunArea?.nombreVisible ?? "Negocio Común")
-                        : (propioArea?.nombreVisible ?? "Negocio Propio")}
-                    </button>
-                  ))}
-                </div>
-
-                <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-                  <div style={{ position: "relative", minWidth: 210 }}>
-                    <Search
-                      size={15}
-                      style={{
-                        position: "absolute",
-                        left: 12,
-                        top: "50%",
-                        transform: "translateY(-50%)",
-                        color: "var(--text-muted)",
-                      }}
-                    />
-                    <input
-                      type="search"
-                      value={productSearch}
-                      onChange={(e) => setProductSearch(e.target.value)}
-                      placeholder="Buscar código o producto..."
-                      className="gs-input"
-                      style={{ paddingLeft: 36, minHeight: 38, fontSize: 14 }}
-                    />
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setShowProductModal(true)}
-                    className="gs-btn gs-btn-primary gs-btn-sm"
-                  >
-                    <Plus size={16} /> Nuevo producto
-                  </button>
-                </div>
-              </div>
-
-              {catalogMetrics && (
+                {/* Interactive Charts Row */}
                 <section
                   style={{
                     display: "grid",
-                    gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))",
-                    gap: 14,
+                    gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))",
+                    gap: 18,
                   }}
                 >
-                  <article className="gs-card" style={{ padding: 18 }}>
-                    <span style={{ fontSize: 12, color: "var(--text-muted)", fontWeight: 600 }}>
-                      CAPITAL (Stock × P. Venta)
-                    </span>
-                    <strong className="gs-tabular" style={{ display: "block", fontSize: 22, marginTop: 6 }}>
-                      {fmtMoney(catalogMetrics.capitalTotalPen, displayCurrency, rateVenta)}
-                    </strong>
-                  </article>
-                  <article className="gs-card" style={{ padding: 18 }}>
-                    <span style={{ fontSize: 12, color: "var(--text-muted)", fontWeight: 600 }}>
-                      INVERSIÓN (Stock × P. Compra)
-                    </span>
-                    <strong className="gs-tabular" style={{ display: "block", fontSize: 22, marginTop: 6 }}>
-                      {fmtMoney(catalogMetrics.inversionTotalPen, displayCurrency, rateVenta)}
-                    </strong>
-                  </article>
-                  <article className="gs-card" style={{ padding: 18 }}>
-                    <span style={{ fontSize: 12, color: "var(--text-muted)", fontWeight: 600 }}>
-                      GANANCIA PROYECTADA
-                    </span>
-                    <strong
-                      className="gs-tabular"
-                      style={{ display: "block", fontSize: 22, marginTop: 6, color: "var(--brand-primary)" }}
-                    >
-                      {fmtMoney(catalogMetrics.gananciaProyectadaTotalPen, displayCurrency, rateVenta)}
-                    </strong>
-                  </article>
-                </section>
-              )}
+                  <SpotlightCard interactive={false} delay={0.1} style={{ padding: 24 }}>
+                    <div style={{ display: "grid", gap: 18 }}>
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+                        <div>
+                          <h2 style={{ margin: 0, fontSize: 18 }}>Comparativa de tus 2 Áreas</h2>
+                          <span style={{ fontSize: 13, color: "var(--text-muted)" }}>
+                            Pasa el cursor sobre cada área para ver el desglose exacto
+                          </span>
+                        </div>
+                        <span className="gs-badge gs-badge-brand">Privado</span>
+                      </div>
 
-              {stockAlerts.length > 0 && (
-                <div className="gs-alert gs-alert-warning">
-                  <AlertTriangle size={18} style={{ flexShrink: 0 }} />
-                  <span>
-                    Tienes <strong>{stockAlerts.length}</strong> producto(s) por debajo del stock
-                    mínimo configurado en esta área.
-                  </span>
-                </div>
-              )}
-
-              {filteredProducts.length === 0 ? (
-                <div
-                  className="gs-card"
-                  style={{
-                    padding: "48px 20px",
-                    textAlign: "center",
-                    display: "grid",
-                    gap: 12,
-                    justifyItems: "center",
-                  }}
-                >
-                  <Package size={34} style={{ color: "var(--text-muted)", opacity: 0.7 }} />
-                  <div>
-                    <strong style={{ display: "block", fontSize: 16 }}>
-                      Tu catálogo en esta área comienza vacío
-                    </strong>
-                    <span style={{ fontSize: 14, color: "var(--text-muted)" }}>
-                      Cada socio administra sus propios productos, códigos y precios de forma independiente.
-                    </span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setShowProductModal(true)}
-                    className="gs-btn gs-btn-primary"
-                  >
-                    <Plus size={16} /> Crear primer producto
-                  </button>
-                </div>
-              ) : (
-                <div className="gs-table-wrap">
-                  <table className="gs-table">
-                    <thead>
-                      <tr>
-                        <th>Código</th>
-                        <th>Producto</th>
-                        <th>Stock</th>
-                        <th>P. Venta</th>
-                        <th>P. Compra</th>
-                        <th style={{ textAlign: "right" }}>Acción</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {filteredProducts.map((p) => {
-                        const low = p.stock <= p.stockMinimo;
-                        return (
-                          <tr key={p.id}>
-                            <td className="gs-mono" style={{ fontWeight: 600 }}>
-                              {p.codigo}
-                            </td>
-                            <td>
-                              <strong>{p.nombre}</strong>
-                              <small style={{ display: "block", color: "var(--text-muted)" }}>
-                                Unidad: {p.unidadMedida} · Mín: {p.stockMinimo}
-                              </small>
-                            </td>
-                            <td>
-                              <span
-                                className={
-                                  low ? "gs-badge gs-badge-warning gs-tabular" : "gs-badge gs-badge-success gs-tabular"
-                                }
-                              >
-                                {p.stock} {p.unidadMedida}
-                              </span>
-                            </td>
-                            <td className="gs-tabular" style={{ fontWeight: 600 }}>
-                              {fmtMoney(p.precioVentaPen, displayCurrency, rateVenta)}
-                            </td>
-                            <td className="gs-tabular" style={{ color: "var(--text-muted)" }}>
-                              {p.precioCompraPen === null
-                                ? "Sin definir"
-                                : fmtMoney(p.precioCompraPen, displayCurrency, rateVenta)}
-                            </td>
-                            <td style={{ textAlign: "right" }}>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setAdjustTarget(p);
-                                  setAdjustNewStock(String(p.stock));
-                                  setAdjustReason("");
-                                }}
-                                className="gs-btn gs-btn-secondary gs-btn-sm"
-                              >
-                                <SlidersHorizontal size={14} /> Ajustar stock
-                              </button>
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* ==================== VISTA 4: NEGOCIO PROPIO ==================== */}
-          {section === "PROPIO" && propioArea && consolidated && (
-            <div style={{ display: "grid", gap: 22 }}>
-              <section
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
-                  gap: 16,
-                }}
-              >
-                <article className="gs-card" style={{ padding: 20 }}>
-                  <span style={{ fontSize: 13, color: "var(--text-muted)", fontWeight: 600 }}>Ingresos</span>
-                  <strong className="gs-tabular" style={{ display: "block", fontSize: 25, marginTop: 8 }}>
-                    {fmtMoney(consolidated.negocioPropio.ingresosPen, displayCurrency, rateVenta)}
-                  </strong>
-                </article>
-                <article className="gs-card" style={{ padding: 20 }}>
-                  <span style={{ fontSize: 13, color: "var(--text-muted)", fontWeight: 600 }}>Gastos</span>
-                  <strong className="gs-tabular" style={{ display: "block", fontSize: 25, marginTop: 8 }}>
-                    {fmtMoney(consolidated.negocioPropio.gastosPen, displayCurrency, rateVenta)}
-                  </strong>
-                </article>
-                <article className="gs-card" style={{ padding: 20 }}>
-                  <span style={{ fontSize: 13, color: "var(--text-muted)", fontWeight: 600 }}>Ganancia Neta</span>
-                  <strong
-                    className="gs-tabular"
-                    style={{ display: "block", fontSize: 25, marginTop: 8, color: "var(--brand-primary)" }}
-                  >
-                    {fmtMoney(consolidated.negocioPropio.gananciaNetaPen, displayCurrency, rateVenta)}
-                  </strong>
-                </article>
-                <article className="gs-card" style={{ padding: 20 }}>
-                  <span style={{ fontSize: 13, color: "var(--text-muted)", fontWeight: 600 }}>
-                    Inventario Kárdex (CPP)
-                  </span>
-                  <strong className="gs-tabular" style={{ display: "block", fontSize: 25, marginTop: 8 }}>
-                    {fmtMoney(consolidated.negocioPropio.valorInventarioPen, displayCurrency, rateVenta)}
-                  </strong>
-                </article>
-              </section>
-
-              <section className="gs-card gs-animate-in" style={{ padding: 24, display: "grid", gap: 16 }}>
-                <div>
-                  <h2 style={{ margin: 0, fontSize: 18 }}>Identidad y Rubro de tu Negocio Propio</h2>
-                  <p style={{ margin: "4px 0 0", fontSize: 13, color: "var(--text-muted)" }}>
-                    Este espacio es 100 % libre: puede pertenecer a cualquier rubro (servicios,
-                    restaurante, ferretería, consultoría, etc.).
-                  </p>
-                </div>
-
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    void handleSaveArea(propioArea, {
-                      nombreVisible: propioName,
-                      rubro: propioRubro,
-                    });
-                  }}
-                  style={{
-                    display: "grid",
-                    gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
-                    gap: 14,
-                    alignItems: "end",
-                  }}
-                >
-                  <div className="gs-field">
-                    <label htmlFor="propio-name" className="gs-label">
-                      <span>Nombre comercial de tu negocio</span>
-                    </label>
-                    <input
-                      id="propio-name"
-                      required
-                      value={propioName}
-                      onChange={(e) => setPropioName(e.target.value)}
-                      className="gs-input"
-                    />
-                  </div>
-                  <div className="gs-field">
-                    <label htmlFor="propio-rubro" className="gs-label">
-                      <span>Rubro / Giro</span>
-                    </label>
-                    <input
-                      id="propio-rubro"
-                      value={propioRubro}
-                      onChange={(e) => setPropioRubro(e.target.value)}
-                      placeholder="Ej. Restaurante, Servicios, Retail..."
-                      className="gs-input"
-                    />
-                  </div>
-                  <button type="submit" disabled={submitting} className="gs-btn gs-btn-primary">
-                    {submitting ? <Loader2 size={16} className="gs-spin" /> : <Check size={16} />}
-                    Guardar negocio propio
-                  </button>
-                </form>
-              </section>
-            </div>
-          )}
-
-          {/* ==================== VISTA 5: ESTUDIO DE MARCA BLANCA EN VIVO ==================== */}
-          {section === "BRANDING" && (
-            <div style={{ display: "grid", gap: 22 }}>
-              <section className="gs-card gs-animate-in" style={{ padding: 24, display: "grid", gap: 20 }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12 }}>
-                  <div>
-                    <h2 style={{ margin: 0, fontSize: 20 }}>Estudio de Marca Blanca en Tiempo Real</h2>
-                    <p style={{ margin: "4px 0 0", fontSize: 13, color: "var(--text-muted)" }}>
-                      Cada paleta se valida automáticamente contra contraste accesible{" "}
-                      <strong>WCAG AA (≥ 4.5:1)</strong> y transforma tu panel al instante.
-                    </p>
-                  </div>
-                  {lastContrast !== null && (
-                    <span className="gs-badge gs-badge-success">
-                      <CheckCircle2 size={14} /> Contraste WCAG AA {lastContrast.toFixed(2)}:1
-                    </span>
-                  )}
-                </div>
-
-                {/* 6 Presets Curados */}
-                {presets.length > 0 && (
-                  <div style={{ display: "grid", gap: 10 }}>
-                    <span style={{ fontSize: 13, fontWeight: 700, color: "var(--text-muted)" }}>
-                      Plantillas ejecutivas certificadas WCAG AA (haz clic para previsualizar):
-                    </span>
-                    <div
-                      style={{
-                        display: "grid",
-                        gridTemplateColumns: "repeat(auto-fit, minmax(175px, 1fr))",
-                        gap: 10,
-                      }}
-                    >
-                      {presets.map((preset) => (
-                        <button
-                          key={preset.id}
-                          type="button"
-                          onClick={() => {
-                            const next: BrandingDto = {
-                              ...brand,
-                              colorPrimario: preset.colorPrimario,
-                              colorSecundario: preset.colorSecundario,
-                              colorAcento: preset.colorAcento,
-                              modo: preset.modo,
-                            };
-                            setBrand(next);
-                            applyLiveBrandToDocument(next);
-                          }}
-                          className="gs-card gs-card-hover"
-                          style={{
-                            padding: 12,
-                            textAlign: "left",
-                            cursor: "pointer",
-                            display: "grid",
-                            gap: 10,
-                            borderColor:
-                              brand.colorPrimario.toLowerCase() === preset.colorPrimario.toLowerCase() &&
-                              brand.modo === preset.modo
-                                ? "var(--brand-primary)"
-                                : "var(--border-line)",
-                          }}
-                        >
-                          <div style={{ display: "flex", gap: 6 }}>
-                            {[preset.colorPrimario, preset.colorSecundario, preset.colorAcento].map((hex, i) => (
-                              <span
-                                key={i}
-                                style={{
-                                  width: 22,
-                                  height: 22,
-                                  borderRadius: 6,
-                                  background: hex,
-                                  border: "1px solid rgba(15,23,42,0.12)",
-                                }}
-                              />
-                            ))}
-                          </div>
-                          <div>
-                            <strong style={{ fontSize: 13, display: "block" }}>{preset.nombre}</strong>
-                            <small style={{ color: "var(--text-muted)" }}>
-                              Modo {preset.modo === "dark" ? "oscuro" : "claro"}
-                            </small>
-                          </div>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                <form onSubmit={handleSaveBranding} style={{ display: "grid", gap: 18 }}>
-                  <div
-                    style={{
-                      display: "grid",
-                      gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
-                      gap: 14,
-                    }}
-                  >
-                    <div className="gs-field">
-                      <label htmlFor="brand-name" className="gs-label">
-                        <span>Nombre visible de tu panel *</span>
-                      </label>
-                      <input
-                        id="brand-name"
-                        required
-                        minLength={2}
-                        maxLength={80}
-                        value={brand.nombrePanel}
-                        onChange={(e) => setBrand({ ...brand, nombrePanel: e.target.value })}
-                        className="gs-input"
+                      <InteractiveAreaPerformanceChart
+                        series={chartSeries}
+                        formatValue={(val) => fmtAmount(val, displayCurrency, rateVenta)}
                       />
                     </div>
+                  </SpotlightCard>
 
-                    <div className="gs-field">
-                      <label htmlFor="brand-font" className="gs-label">
-                        <span>Tipografía</span>
-                      </label>
-                      <select
-                        id="brand-font"
-                        value={brand.tipografia}
-                        onChange={(e) => setBrand({ ...brand, tipografia: e.target.value })}
-                        className="gs-select"
-                      >
-                        {FONT_OPTIONS.map((f) => (
-                          <option key={f} value={f}>
-                            {f}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
+                  <SpotlightCard interactive={false} delay={0.14} style={{ padding: 24 }}>
+                    <div style={{ display: "grid", gap: 20, height: "100%", alignContent: "space-between" }}>
+                      <div>
+                        <h2 style={{ margin: 0, fontSize: 18 }}>Participación de Ingresos</h2>
+                        <span style={{ fontSize: 13, color: "var(--text-muted)" }}>
+                          Distribución porcentual entre tus dos negocios
+                        </span>
+                      </div>
 
-                    <div className="gs-field">
-                      <span className="gs-label">Modo visual</span>
-                      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
-                        {(
-                          [
-                            { id: "light", label: "Claro", icon: Sun },
-                            { id: "dark", label: "Oscuro", icon: Moon },
-                          ] as const
-                        ).map((m) => {
-                          const Icon = m.icon;
-                          const active = brand.modo === m.id;
-                          return (
-                            <button
-                              key={m.id}
-                              type="button"
-                              onClick={() => {
-                                const next = { ...brand, modo: m.id };
-                                setBrand(next);
-                                applyLiveBrandToDocument(next);
-                              }}
-                              className={active ? "gs-btn gs-btn-primary gs-btn-sm" : "gs-btn gs-btn-secondary gs-btn-sm"}
-                            >
-                              <Icon size={15} /> {m.label}
-                            </button>
-                          );
-                        })}
+                      <InteractiveDonutRing
+                        comunPct={donutStats.comunPct}
+                        propioPct={donutStats.propioPct}
+                        comunLabel={consolidated.negocioComun.nombre}
+                        propioLabel={consolidated.negocioPropio.nombre}
+                        centerValue={fmtCents(consolidated.consolidado.ingresosTotalesPen, displayCurrency, rateVenta)}
+                        centerCaption="Total ingresos"
+                      />
+
+                      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+                        <a href="/api/reports/export?format=xlsx-csv" className="gs-btn gs-btn-secondary gs-btn-sm">
+                          <FileSpreadsheet size={15} /> Excel/CSV
+                        </a>
+                        <a
+                          href="/api/reports/export?format=pdf-html"
+                          target="_blank"
+                          rel="noreferrer"
+                          className="gs-btn gs-btn-primary gs-btn-sm"
+                        >
+                          <FileText size={15} /> PDF Marca
+                        </a>
                       </div>
                     </div>
-                  </div>
+                  </SpotlightCard>
+                </section>
+              </motion.div>
+            )}
 
+            {/* ==================== 2. NEGOCIO COMÚN ==================== */}
+            {section === "COMUN" && comunArea && (
+              <motion.div
+                key="view-comun"
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={SPRING_SMOOTH}
+                style={{ display: "grid", gap: 22 }}
+              >
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12 }}>
                   <div
+                    role="tablist"
                     style={{
-                      display: "grid",
-                      gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
-                      gap: 14,
+                      display: "inline-flex",
+                      padding: 3,
+                      borderRadius: 12,
+                      background: "var(--surface-card)",
+                      border: "1px solid var(--border-line)",
                     }}
                   >
                     {(
                       [
-                        { key: "colorPrimario", label: "Color primario" },
-                        { key: "colorSecundario", label: "Color secundario" },
-                        { key: "colorAcento", label: "Color acento" },
+                        { id: "day", label: "Hoy" },
+                        { id: "week", label: "Semana (Lun–Dom)" },
+                        { id: "month", label: "Mes" },
                       ] as const
-                    ).map((c) => (
-                      <div key={c.key} className="gs-field">
-                        <label htmlFor={`color-${c.key}`} className="gs-label">
-                          <span>{c.label}</span>
-                          <code style={{ fontSize: 12 }}>{brand[c.key]}</code>
-                        </label>
-                        <div style={{ display: "flex", gap: 8 }}>
-                          <input
-                            id={`color-${c.key}`}
-                            type="color"
-                            value={brand[c.key]}
-                            onChange={(e) => {
-                              const next = { ...brand, [c.key]: e.target.value };
+                    ).map((p) => (
+                      <button
+                        key={p.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={commercePeriod === p.id}
+                        onClick={() => setCommercePeriod(p.id)}
+                        style={{
+                          position: "relative",
+                          padding: "7px 14px",
+                          borderRadius: 9,
+                          border: "none",
+                          background: "transparent",
+                          color: commercePeriod === p.id ? "var(--brand-on-primary)" : "var(--text-muted)",
+                          fontSize: 13,
+                          fontWeight: 600,
+                          cursor: "pointer",
+                        }}
+                      >
+                        {commercePeriod === p.id && (
+                          <motion.span
+                            layoutId="comun-period-pill"
+                            transition={SPRING_SNAPPY}
+                            style={{
+                              position: "absolute",
+                              inset: 0,
+                              borderRadius: 9,
+                              background: "var(--brand-primary)",
+                              zIndex: 0,
+                            }}
+                          />
+                        )}
+                        <span style={{ position: "relative", zIndex: 1 }}>{p.label}</span>
+                      </button>
+                    ))}
+                  </div>
+
+                  <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCatalogAreaTipo("COMUN");
+                        if (products[0]) setRecProductId(products[0].id);
+                        setShowReceiptDrawer(true);
+                      }}
+                      className="gs-btn gs-btn-secondary gs-btn-sm"
+                    >
+                      <PackagePlus size={15} /> Registrar Entrada / Lote
+                    </button>
+                    <button type="button" onClick={openQuickSale} className="gs-btn gs-btn-primary gs-btn-sm">
+                      <ShoppingCart size={15} /> Registrar Venta
+                    </button>
+                  </div>
+                </div>
+
+                {commerceSummary && (
+                  <section style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 16 }}>
+                    {[
+                      {
+                        label: "Ventas Totales",
+                        val: fmtCents(commerceSummary.profits.totalVentasPen, displayCurrency, rateVenta),
+                        sub: `${commerceSummary.from} → ${commerceSummary.to}`,
+                      },
+                      {
+                        label: "Disponible en Caja",
+                        val: fmtCents(commerceSummary.cash.disponibleCajaPen, displayCurrency, rateVenta),
+                        sub: `Efectivo cobrado: ${fmtCents(commerceSummary.cash.efectivoCobradoPen, displayCurrency, rateVenta)}`,
+                      },
+                      {
+                        label: "Margen Bruto",
+                        val: fmtCents(commerceSummary.profits.margenBrutoPen, displayCurrency, rateVenta),
+                        sub: `Descontado: ${fmtCents(commerceSummary.profits.totalDescontadoPen, displayCurrency, rateVenta)}`,
+                      },
+                      {
+                        label: "Ganancia Neta",
+                        val: fmtCents(commerceSummary.profits.gananciaNetaPen, displayCurrency, rateVenta),
+                        sub:
+                          commerceSummary.profits.margenNetoPct !== null
+                            ? `Margen neto: ${commerceSummary.profits.margenNetoPct.toFixed(1)} %`
+                            : "Registra precios de compra en catálogo",
+                      },
+                    ].map((item, idx) => (
+                      <SpotlightCard key={item.label} delay={idx * 0.05} style={{ padding: 20 }}>
+                        <span style={{ fontSize: 13, fontWeight: 600, color: "var(--text-muted)" }}>{item.label}</span>
+                        <strong className="gs-tabular" style={{ display: "block", fontSize: 25, margin: "8px 0 4px", fontFamily: "var(--font-display)" }}>
+                          {item.val}
+                        </strong>
+                        <span style={{ fontSize: 12, color: "var(--text-muted)" }}>{item.sub}</span>
+                      </SpotlightCard>
+                    ))}
+                  </section>
+                )}
+
+                <SpotlightCard interactive={false} style={{ padding: 24 }}>
+                  <div style={{ display: "grid", gap: 16 }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                      <Settings2 size={20} style={{ color: "var(--brand-primary)" }} />
+                      <div>
+                        <h2 style={{ margin: 0, fontSize: 18 }}>Parámetros Independientes de tu Negocio Común</h2>
+                        <span style={{ fontSize: 13, color: "var(--text-muted)" }}>
+                          Personaliza el nombre visible, proveedor por defecto o tasa de interés sin afectar a otros socios.
+                        </span>
+                      </div>
+                    </div>
+
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        void handleSaveArea(comunArea, {
+                          nombreVisible: comunName,
+                          proveedorDefecto: comunSupplier,
+                          interesCreditoPercent: Number(comunInterest),
+                        });
+                      }}
+                      style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: 14, alignItems: "end" }}
+                    >
+                      <div className="gs-field">
+                        <label htmlFor="comun-name" className="gs-label">Nombre visible</label>
+                        <input id="comun-name" required value={comunName} onChange={(e) => setComunName(e.target.value)} className="gs-input" />
+                      </div>
+                      <div className="gs-field">
+                        <label htmlFor="comun-sup" className="gs-label">Proveedor por defecto</label>
+                        <input id="comun-sup" value={comunSupplier} onChange={(e) => setComunSupplier(e.target.value)} className="gs-input" />
+                      </div>
+                      <div className="gs-field">
+                        <label htmlFor="comun-int" className="gs-label">Interés crédito (%)</label>
+                        <input id="comun-int" type="number" step="0.1" min="0" max="100" value={comunInterest} onChange={(e) => setComunInterest(e.target.value)} className="gs-input gs-tabular" />
+                      </div>
+                      <button type="submit" disabled={submitting} className="gs-btn gs-btn-primary">
+                        {submitting ? <Loader2 size={16} className="gs-spin" /> : <Check size={16} />}
+                        Guardar cambios
+                      </button>
+                    </form>
+                  </div>
+                </SpotlightCard>
+              </motion.div>
+            )}
+
+            {/* ==================== 3. CATÁLOGO & STOCK ==================== */}
+            {section === "CATALOGO" && (
+              <motion.div
+                key="view-catalogo"
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={SPRING_SMOOTH}
+                style={{ display: "grid", gap: 20 }}
+              >
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12 }}>
+                  <div style={{ display: "inline-flex", padding: 3, borderRadius: 12, background: "var(--surface-card)", border: "1px solid var(--border-line)" }}>
+                    {(["COMUN", "PROPIO"] as const).map((t) => (
+                      <button
+                        key={t}
+                        type="button"
+                        onClick={() => setCatalogAreaTipo(t)}
+                        style={{
+                          position: "relative",
+                          padding: "7px 14px",
+                          borderRadius: 9,
+                          border: "none",
+                          background: "transparent",
+                          color: catalogAreaTipo === t ? "var(--brand-on-primary)" : "var(--text-muted)",
+                          fontSize: 13,
+                          fontWeight: 600,
+                          cursor: "pointer",
+                        }}
+                      >
+                        {catalogAreaTipo === t && (
+                          <motion.span
+                            layoutId="catalog-area-pill"
+                            transition={SPRING_SNAPPY}
+                            style={{ position: "absolute", inset: 0, borderRadius: 9, background: "var(--brand-primary)", zIndex: 0 }}
+                          />
+                        )}
+                        <span style={{ position: "relative", zIndex: 1 }}>
+                          {t === "COMUN" ? (comunArea?.nombreVisible ?? "Negocio Común") : (propioArea?.nombreVisible ?? "Negocio Propio")}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+
+                  <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+                    <div style={{ position: "relative", minWidth: 220 }}>
+                      <Search size={15} style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", color: "var(--text-muted)" }} />
+                      <input
+                        type="search"
+                        value={productSearch}
+                        onChange={(e) => setProductSearch(e.target.value)}
+                        placeholder="Buscar código o producto..."
+                        className="gs-input"
+                        style={{ paddingLeft: 36, minHeight: 38, fontSize: 14 }}
+                      />
+                    </div>
+                    <button type="button" onClick={() => setShowProductDrawer(true)} className="gs-btn gs-btn-primary gs-btn-sm">
+                      <Plus size={16} /> Nuevo producto
+                    </button>
+                  </div>
+                </div>
+
+                {catalogMetrics && (
+                  <section style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: 14 }}>
+                    <SpotlightCard style={{ padding: 18 }}>
+                      <span style={{ fontSize: 12, color: "var(--text-muted)", fontWeight: 700 }}>CAPITAL PROYECTADO</span>
+                      <strong className="gs-tabular" style={{ display: "block", fontSize: 23, marginTop: 6 }}>
+                        {fmtCents(catalogMetrics.capitalTotalPen, displayCurrency, rateVenta)}
+                      </strong>
+                    </SpotlightCard>
+                    <SpotlightCard delay={0.05} style={{ padding: 18 }}>
+                      <span style={{ fontSize: 12, color: "var(--text-muted)", fontWeight: 700 }}>INVERSIÓN EN STOCK</span>
+                      <strong className="gs-tabular" style={{ display: "block", fontSize: 23, marginTop: 6 }}>
+                        {fmtCents(catalogMetrics.inversionTotalPen, displayCurrency, rateVenta)}
+                      </strong>
+                    </SpotlightCard>
+                    <SpotlightCard delay={0.1} style={{ padding: 18 }}>
+                      <span style={{ fontSize: 12, color: "var(--text-muted)", fontWeight: 700 }}>GANANCIA PROYECTADA</span>
+                      <strong className="gs-tabular" style={{ display: "block", fontSize: 23, marginTop: 6, color: "var(--brand-primary)" }}>
+                        {fmtCents(catalogMetrics.gananciaProyectadaTotalPen, displayCurrency, rateVenta)}
+                      </strong>
+                    </SpotlightCard>
+                  </section>
+                )}
+
+                {stockAlerts.length > 0 && (
+                  <div className="gs-alert gs-alert-warning">
+                    <AlertTriangle size={18} style={{ flexShrink: 0 }} />
+                    <span>Tienes <strong>{stockAlerts.length}</strong> producto(s) por debajo del stock mínimo.</span>
+                  </div>
+                )}
+
+                {filteredProducts.length === 0 ? (
+                  <SpotlightCard interactive={false} style={{ padding: "52px 20px", textAlign: "center" }}>
+                    <div style={{ display: "grid", gap: 12, justifyItems: "center" }}>
+                      <Package size={34} style={{ color: "var(--text-muted)", opacity: 0.7 }} />
+                      <strong style={{ fontSize: 17 }}>Tu catálogo comienza vacío por diseño</strong>
+                      <span style={{ fontSize: 14, color: "var(--text-muted)", maxWidth: 420 }}>
+                        Cada socio crea y gestiona sus propios productos, códigos y precios de forma 100 % privada.
+                      </span>
+                      <button type="button" onClick={() => setShowProductDrawer(true)} className="gs-btn gs-btn-primary">
+                        <Plus size={16} /> Crear primer producto
+                      </button>
+                    </div>
+                  </SpotlightCard>
+                ) : (
+                  <div className="gs-table-wrap">
+                    <table className="gs-table">
+                      <thead>
+                        <tr>
+                          <th>Código</th>
+                          <th>Producto</th>
+                          <th>Nivel de Stock</th>
+                          <th>P. Venta</th>
+                          <th>P. Compra</th>
+                          <th style={{ textAlign: "right" }}>Acción</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {filteredProducts.map((p) => {
+                          const low = p.stock <= p.stockMinimo;
+                          const ratio = Math.min(100, Math.round((p.stock / Math.max(1, p.stockMinimo * 3)) * 100));
+                          return (
+                            <tr key={p.id}>
+                              <td className="gs-mono" style={{ fontWeight: 700 }}>{p.codigo}</td>
+                              <td>
+                                <strong>{p.nombre}</strong>
+                                <small style={{ display: "block", color: "var(--text-muted)" }}>
+                                  Unidad: {p.unidadMedida} · Mínimo: {p.stockMinimo}
+                                </small>
+                              </td>
+                              <td style={{ minWidth: 160 }}>
+                                <div style={{ display: "grid", gap: 5 }}>
+                                  <span className={low ? "gs-badge gs-badge-warning gs-tabular" : "gs-badge gs-badge-success gs-tabular"} style={{ width: "fit-content" }}>
+                                    {p.stock} {p.unidadMedida}
+                                  </span>
+                                  <div style={{ height: 5, borderRadius: 99, background: "var(--surface-bg)", overflow: "hidden" }}>
+                                    <div style={{ width: `${ratio}%`, height: "100%", background: low ? "#f59e0b" : "#10b981", borderRadius: 99 }} />
+                                  </div>
+                                </div>
+                              </td>
+                              <td className="gs-tabular" style={{ fontWeight: 700 }}>
+                                {fmtCents(p.precioVentaPen, displayCurrency, rateVenta)}
+                              </td>
+                              <td className="gs-tabular" style={{ color: "var(--text-muted)" }}>
+                                {p.precioCompraPen === null ? "Sin costo" : fmtCents(p.precioCompraPen, displayCurrency, rateVenta)}
+                              </td>
+                              <td style={{ textAlign: "right" }}>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setAdjustTarget(p);
+                                    setAdjustNewStock(String(p.stock));
+                                    setAdjustReason("");
+                                  }}
+                                  className="gs-btn gs-btn-secondary gs-btn-sm"
+                                >
+                                  <SlidersHorizontal size={14} /> Ajustar
+                                </button>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </motion.div>
+            )}
+
+            {/* ==================== 4. NEGOCIO PROPIO ==================== */}
+            {section === "PROPIO" && propioArea && consolidated && (
+              <motion.div
+                key="view-propio"
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={SPRING_SMOOTH}
+                style={{ display: "grid", gap: 22 }}
+              >
+                <section style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 16 }}>
+                  <SpotlightCard style={{ padding: 20 }}>
+                    <span style={{ fontSize: 13, color: "var(--text-muted)", fontWeight: 600 }}>Ingresos Propios</span>
+                    <strong className="gs-tabular" style={{ display: "block", fontSize: 25, marginTop: 8 }}>
+                      {fmtCents(consolidated.negocioPropio.ingresosPen, displayCurrency, rateVenta)}
+                    </strong>
+                  </SpotlightCard>
+                  <SpotlightCard delay={0.05} style={{ padding: 20 }}>
+                    <span style={{ fontSize: 13, color: "var(--text-muted)", fontWeight: 600 }}>Gastos Propios</span>
+                    <strong className="gs-tabular" style={{ display: "block", fontSize: 25, marginTop: 8 }}>
+                      {fmtCents(consolidated.negocioPropio.gastosPen, displayCurrency, rateVenta)}
+                    </strong>
+                  </SpotlightCard>
+                  <SpotlightCard delay={0.1} style={{ padding: 20 }}>
+                    <span style={{ fontSize: 13, color: "var(--text-muted)", fontWeight: 600 }}>Ganancia Neta</span>
+                    <strong className="gs-tabular" style={{ display: "block", fontSize: 25, marginTop: 8, color: "var(--brand-primary)" }}>
+                      {fmtCents(consolidated.negocioPropio.gananciaNetaPen, displayCurrency, rateVenta)}
+                    </strong>
+                  </SpotlightCard>
+                  <SpotlightCard delay={0.15} style={{ padding: 20 }}>
+                    <span style={{ fontSize: 13, color: "var(--text-muted)", fontWeight: 600 }}>Inventario Kárdex (CPP)</span>
+                    <strong className="gs-tabular" style={{ display: "block", fontSize: 25, marginTop: 8 }}>
+                      {fmtCents(consolidated.negocioPropio.valorInventarioPen, displayCurrency, rateVenta)}
+                    </strong>
+                  </SpotlightCard>
+                </section>
+
+                <SpotlightCard interactive={false} style={{ padding: 24 }}>
+                  <div style={{ display: "grid", gap: 16 }}>
+                    <div>
+                      <h2 style={{ margin: 0, fontSize: 19 }}>Identidad y Rubro de tu Negocio Independiente</h2>
+                      <p style={{ margin: "4px 0 0", fontSize: 13, color: "var(--text-muted)" }}>
+                        Rubro 100 % libre (restaurante, retail, servicios, logística, consultoría...).
+                      </p>
+                    </div>
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        void handleSaveArea(propioArea, { nombreVisible: propioName, rubro: propioRubro });
+                      }}
+                      style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 14, alignItems: "end" }}
+                    >
+                      <div className="gs-field">
+                        <label htmlFor="propio-name" className="gs-label">Nombre comercial</label>
+                        <input id="propio-name" required value={propioName} onChange={(e) => setPropioName(e.target.value)} className="gs-input" />
+                      </div>
+                      <div className="gs-field">
+                        <label htmlFor="propio-rubro" className="gs-label">Rubro / Giro</label>
+                        <input id="propio-rubro" value={propioRubro} onChange={(e) => setPropioRubro(e.target.value)} placeholder="Ej. Servicios, Restaurante..." className="gs-input" />
+                      </div>
+                      <button type="submit" disabled={submitting} className="gs-btn gs-btn-primary">
+                        {submitting ? <Loader2 size={16} className="gs-spin" /> : <Check size={16} />}
+                        Guardar negocio propio
+                      </button>
+                    </form>
+                  </div>
+                </SpotlightCard>
+              </motion.div>
+            )}
+
+            {/* ==================== 5. NETFLIX-STYLE LIVE BRAND STUDIO ==================== */}
+            {section === "BRANDING" && (
+              <motion.div
+                key="view-branding"
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={SPRING_SMOOTH}
+                style={{ display: "grid", gap: 22 }}
+              >
+                {/* Netflix-Style Interactive Theme Rail */}
+                <SpotlightCard interactive={false} style={{ padding: 24 }}>
+                  <div style={{ display: "grid", gap: 18 }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12 }}>
+                      <div>
+                        <h2 style={{ margin: 0, fontSize: 21 }}>Galería de Identidades WCAG AA en Vivo</h2>
+                        <p style={{ margin: "4px 0 0", fontSize: 13, color: "var(--text-muted)" }}>
+                          Haz clic en cualquier tarjeta para transformar instantáneamente todo tu sistema.
+                        </p>
+                      </div>
+                      {lastContrast !== null && (
+                        <span className="gs-badge gs-badge-success">
+                          <CheckCircle2 size={14} /> Contraste certificado {lastContrast.toFixed(2)}:1
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="gs-rail">
+                      {presets.map((preset) => {
+                        const isSelected =
+                          brand.colorPrimario.toLowerCase() === preset.colorPrimario.toLowerCase() &&
+                          brand.modo === preset.modo;
+                        const bgSurface = preset.modo === "dark" ? "#0b1120" : "#f8fafc";
+                        const cardSurface = preset.modo === "dark" ? "#151f38" : "#ffffff";
+                        const ink = preset.modo === "dark" ? "#f8fafc" : "#0f172a";
+
+                        return (
+                          <motion.button
+                            key={preset.id}
+                            type="button"
+                            whileHover={{ scale: 1.035, y: -4 }}
+                            whileTap={{ scale: 0.98 }}
+                            transition={SPRING_SNAPPY}
+                            onClick={() => {
+                              const next: BrandingDto = {
+                                ...brand,
+                                colorPrimario: preset.colorPrimario,
+                                colorSecundario: preset.colorSecundario,
+                                colorAcento: preset.colorAcento,
+                                modo: preset.modo,
+                              };
                               setBrand(next);
                               applyLiveBrandToDocument(next);
                             }}
                             style={{
-                              width: 52,
-                              height: 44,
-                              padding: 4,
-                              borderRadius: 10,
-                              border: "1px solid var(--border-line)",
-                              background: "var(--surface-card)",
+                              width: 236,
+                              padding: 14,
+                              borderRadius: 18,
+                              border: isSelected ? `2px solid ${preset.colorPrimario}` : "1px solid var(--border-line)",
+                              background: bgSurface,
+                              color: ink,
+                              textAlign: "left",
                               cursor: "pointer",
+                              display: "grid",
+                              gap: 12,
+                              boxShadow: isSelected ? `0 16px 32px -10px ${preset.colorPrimario}66` : "var(--shadow-sm)",
                             }}
-                          />
-                          <input
-                            type="text"
-                            value={brand[c.key]}
-                            onChange={(e) => {
-                              const next = { ...brand, [c.key]: e.target.value };
-                              setBrand(next);
-                              if (/^#[0-9a-fA-F]{6}$/.test(e.target.value)) {
-                                applyLiveBrandToDocument(next);
-                              }
-                            }}
-                            className="gs-input gs-mono"
-                          />
+                          >
+                            {/* Mini App Preview inside card */}
+                            <div
+                              style={{
+                                height: 82,
+                                borderRadius: 12,
+                                background: cardSurface,
+                                border: "1px solid rgba(148,163,184,0.2)",
+                                padding: 10,
+                                display: "grid",
+                                gridTemplateColumns: "34px 1fr",
+                                gap: 8,
+                              }}
+                            >
+                              <div style={{ borderRadius: 8, background: preset.colorSecundario, padding: 5, display: "grid", gap: 4, alignContent: "start" }}>
+                                <span style={{ height: 6, borderRadius: 3, background: preset.colorPrimario }} />
+                                <span style={{ height: 4, borderRadius: 3, background: "rgba(255,255,255,0.25)" }} />
+                                <span style={{ height: 4, borderRadius: 3, background: "rgba(255,255,255,0.2)" }} />
+                              </div>
+                              <div style={{ display: "grid", gap: 6, alignContent: "start" }}>
+                                <div style={{ display: "flex", gap: 5 }}>
+                                  <span style={{ flex: 1, height: 22, borderRadius: 6, background: `${preset.colorPrimario}22`, border: `1px solid ${preset.colorPrimario}55` }} />
+                                  <span style={{ flex: 1, height: 22, borderRadius: 6, background: `${preset.colorAcento}22` }} />
+                                </div>
+                                <span style={{ height: 24, borderRadius: 6, background: `linear-gradient(90deg, ${preset.colorPrimario}, ${preset.colorAcento})` }} />
+                              </div>
+                            </div>
+
+                            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                              <div>
+                                <strong style={{ display: "block", fontSize: 14 }}>{preset.nombre}</strong>
+                                <small style={{ opacity: 0.72 }}>Modo {preset.modo === "dark" ? "oscuro" : "claro"}</small>
+                              </div>
+                              {isSelected && <CheckCircle2 size={18} style={{ color: preset.colorPrimario }} />}
+                            </div>
+                          </motion.button>
+                        );
+                      })}
+                    </div>
+
+                    {/* Fine-Tuning Studio Form */}
+                    <form onSubmit={handleSaveBranding} style={{ display: "grid", gap: 18, paddingTop: 10, borderTop: "1px solid var(--border-line)" }}>
+                      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 14 }}>
+                        <div className="gs-field">
+                          <label htmlFor="brand-name" className="gs-label">Nombre visible de tu panel *</label>
+                          <input id="brand-name" required minLength={2} maxLength={80} value={brand.nombrePanel} onChange={(e) => setBrand({ ...brand, nombrePanel: e.target.value })} className="gs-input" />
+                        </div>
+                        <div className="gs-field">
+                          <label htmlFor="brand-font" className="gs-label">Tipografía</label>
+                          <select id="brand-font" value={brand.tipografia} onChange={(e) => setBrand({ ...brand, tipografia: e.target.value })} className="gs-select">
+                            {FONT_OPTIONS.map((f) => <option key={f} value={f}>{f}</option>)}
+                          </select>
+                        </div>
+                        <div className="gs-field">
+                          <span className="gs-label">Atmósfera</span>
+                          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+                            {(
+                              [
+                                { id: "light", label: "Claro", icon: Sun },
+                                { id: "dark", label: "Oscuro", icon: Moon },
+                              ] as const
+                            ).map((m) => {
+                              const Icon = m.icon;
+                              return (
+                                <button
+                                  key={m.id}
+                                  type="button"
+                                  onClick={() => {
+                                    const next = { ...brand, modo: m.id };
+                                    setBrand(next);
+                                    applyLiveBrandToDocument(next);
+                                  }}
+                                  className={brand.modo === m.id ? "gs-btn gs-btn-primary gs-btn-sm" : "gs-btn gs-btn-secondary gs-btn-sm"}
+                                >
+                                  <Icon size={15} /> {m.label}
+                                </button>
+                              );
+                            })}
+                          </div>
                         </div>
                       </div>
-                    ))}
+
+                      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: 14 }}>
+                        {(
+                          [
+                            { key: "colorPrimario", label: "Color primario" },
+                            { key: "colorSecundario", label: "Color secundario" },
+                            { key: "colorAcento", label: "Color acento" },
+                          ] as const
+                        ).map((c) => (
+                          <div key={c.key} className="gs-field">
+                            <label htmlFor={`color-${c.key}`} className="gs-label">
+                              <span>{c.label}</span>
+                              <code style={{ fontSize: 12 }}>{brand[c.key]}</code>
+                            </label>
+                            <div style={{ display: "flex", gap: 8 }}>
+                              <input
+                                id={`color-${c.key}`}
+                                type="color"
+                                value={brand[c.key]}
+                                onChange={(e) => {
+                                  const next = { ...brand, [c.key]: e.target.value };
+                                  setBrand(next);
+                                  applyLiveBrandToDocument(next);
+                                }}
+                                style={{ width: 52, height: 44, padding: 4, borderRadius: 12, border: "1px solid var(--border-line)", background: "var(--surface-card)", cursor: "pointer" }}
+                              />
+                              <input
+                                type="text"
+                                value={brand[c.key]}
+                                onChange={(e) => {
+                                  const next = { ...brand, [c.key]: e.target.value };
+                                  setBrand(next);
+                                  if (/^#[0-9a-fA-F]{6}$/.test(e.target.value)) applyLiveBrandToDocument(next);
+                                }}
+                                className="gs-input gs-mono"
+                              />
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+
+                      <div style={{ display: "flex", justifyContent: "flex-end" }}>
+                        <button type="submit" disabled={submitting} className="gs-btn gs-btn-primary">
+                          {submitting ? <Loader2 size={16} className="gs-spin" /> : <Sparkles size={16} />}
+                          Publicar marca definitiva
+                        </button>
+                      </div>
+                    </form>
                   </div>
+                </SpotlightCard>
+              </motion.div>
+            )}
 
-                  <div style={{ display: "flex", justifyContent: "flex-end" }}>
-                    <button type="submit" disabled={submitting} className="gs-btn gs-btn-primary">
-                      {submitting ? (
-                        <>
-                          <Loader2 size={16} className="gs-spin" /> Validando WCAG AA...
-                        </>
-                      ) : (
-                        <>
-                          <Sparkles size={16} /> Guardar y publicar mi marca
-                        </>
-                      )}
-                    </button>
+            {/* ==================== 6. DOMINIOS & PWA ==================== */}
+            {section === "DOMINIOS" && (
+              <motion.div
+                key="view-dominios"
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={SPRING_SMOOTH}
+                style={{ display: "grid", gap: 22 }}
+              >
+                <SpotlightCard interactive={false} style={{ padding: 24 }}>
+                  <div style={{ display: "grid", gap: 18 }}>
+                    <div>
+                      <h2 style={{ margin: 0, fontSize: 20 }}>Dominios Propios y HTTPS Automático (Caddy)</h2>
+                      <p style={{ margin: "4px 0 0", fontSize: 13, color: "var(--text-muted)" }}>
+                        Conecta tu propio dominio apuntando un registro <code>CNAME</code> hacia tu destino oficial:
+                      </p>
+                    </div>
+
+                    <div
+                      style={{
+                        padding: "13px 16px",
+                        borderRadius: 14,
+                        background: "var(--surface-bg)",
+                        border: "1px solid var(--border-line)",
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        flexWrap: "wrap",
+                        gap: 10,
+                      }}
+                    >
+                      <div>
+                        <small style={{ color: "var(--text-muted)", display: "block" }}>Destino CNAME oficial</small>
+                        <code style={{ fontSize: 14, fontWeight: 700 }}>{cnameTarget}</code>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          await navigator.clipboard.writeText(cnameTarget);
+                          setCopiedCname(true);
+                          window.setTimeout(() => setCopiedCname(false), 1800);
+                        }}
+                        className="gs-btn gs-btn-secondary gs-btn-sm"
+                      >
+                        {copiedCname ? <Check size={14} /> : <Copy size={14} />}
+                        {copiedCname ? "Copiado" : "Copiar CNAME"}
+                      </button>
+                    </div>
+
+                    <form onSubmit={handleAddDomain} style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+                      <input
+                        required
+                        value={newDomainHost}
+                        onChange={(e) => setNewDomainHost(e.target.value)}
+                        placeholder="panel.tuempresa.com"
+                        className="gs-input gs-mono"
+                        style={{ flex: "1 1 260px" }}
+                      />
+                      <button type="submit" disabled={submitting} className="gs-btn gs-btn-primary">
+                        <Plus size={16} /> Agregar dominio propio
+                      </button>
+                    </form>
+
+                    <div className="gs-table-wrap">
+                      <table className="gs-table">
+                        <thead>
+                          <tr>
+                            <th>Host</th>
+                            <th>Tipo</th>
+                            <th>Estado TLS / DNS</th>
+                            <th style={{ textAlign: "right" }}>Acción</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {domains.map((d) => (
+                            <tr key={d.id}>
+                              <td className="gs-mono" style={{ fontWeight: 600 }}>{d.host}</td>
+                              <td><span className="gs-badge gs-badge-neutral">{d.tipo}</span></td>
+                              <td>
+                                <span className={d.verificado ? "gs-badge gs-badge-success" : "gs-badge gs-badge-warning"}>
+                                  {d.verificado ? <CheckCircle2 size={13} /> : <AlertTriangle size={13} />}
+                                  {d.verificado ? "Verificado (HTTPS activo)" : "Pendiente CNAME"}
+                                </span>
+                              </td>
+                              <td style={{ textAlign: "right" }}>
+                                {!d.verificado && (
+                                  <button type="button" disabled={submitting} onClick={() => void handleVerifyDomain(d.id)} className="gs-btn gs-btn-secondary gs-btn-sm">
+                                    Verificar DNS
+                                  </button>
+                                )}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
                   </div>
-                </form>
-              </section>
-            </div>
-          )}
+                </SpotlightCard>
 
-          {/* ==================== VISTA 6: DOMINIOS PROPIOS & PWA ==================== */}
-          {section === "DOMINIOS" && (
-            <div style={{ display: "grid", gap: 22 }}>
-              <section className="gs-card gs-animate-in" style={{ padding: 24, display: "grid", gap: 18 }}>
-                <div>
-                  <h2 style={{ margin: 0, fontSize: 20 }}>Dominios Conectados y HTTPS Automático</h2>
-                  <p style={{ margin: "4px 0 0", fontSize: 13, color: "var(--text-muted)" }}>
-                    Tu subdominio gratuito ya está activo. También puedes conectar tu propio dominio
-                    empresarial apuntando un registro <code>CNAME</code> hacia:
-                  </p>
-                </div>
+                {/* Live PWA Phone Icon Preview */}
+                <SpotlightCard interactive={false} style={{ padding: 24 }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 22, flexWrap: "wrap" }}>
+                    <div
+                      style={{
+                        width: 92,
+                        padding: 12,
+                        borderRadius: 22,
+                        background: "var(--surface-bg)",
+                        border: "1px solid var(--border-line)",
+                        display: "grid",
+                        justifyItems: "center",
+                        gap: 6,
+                      }}
+                    >
+                      <div
+                        style={{
+                          width: 58,
+                          height: 58,
+                          borderRadius: 15,
+                          background: "linear-gradient(135deg, var(--brand-primary), var(--brand-accent))",
+                          color: "#ffffff",
+                          fontWeight: 800,
+                          fontSize: 20,
+                          display: "grid",
+                          placeItems: "center",
+                          boxShadow: "var(--shadow-brand)",
+                        }}
+                      >
+                        {brand.nombrePanel.slice(0, 2).toUpperCase()}
+                      </div>
+                      <span style={{ fontSize: 10, fontWeight: 600, maxWidth: 74, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                        {brand.nombrePanel}
+                      </span>
+                    </div>
 
-                <div
-                  style={{
-                    padding: "12px 16px",
-                    borderRadius: 12,
-                    background: "var(--surface-bg)",
-                    border: "1px solid var(--border-line)",
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "center",
-                    flexWrap: "wrap",
-                    gap: 10,
-                  }}
-                >
-                  <div>
-                    <small style={{ color: "var(--text-muted)", display: "block" }}>Destino CNAME oficial</small>
-                    <code style={{ fontSize: 14, fontWeight: 700 }}>{cnameTarget}</code>
+                    <div style={{ flex: 1, minWidth: 220, display: "grid", gap: 6 }}>
+                      <span className="gs-badge gs-badge-brand" style={{ width: "fit-content" }}>
+                        <Smartphone size={12} /> PWA Instalable
+                      </span>
+                      <strong style={{ fontSize: 17 }}>App en pantalla de inicio con tu propia marca</strong>
+                      <span style={{ fontSize: 13.5, color: "var(--text-muted)" }}>
+                        Tu manifest dinámico (<code>/manifest.webmanifest</code>) adopta automáticamente{" "}
+                        <strong>{brand.nombrePanel}</strong> y tus colores. Política estricta{" "}
+                        <code>Network-Only</code> en <code>/api/*</code>.
+                      </span>
+                    </div>
+
+                    <a href="/manifest.webmanifest" target="_blank" rel="noreferrer" className="gs-btn gs-btn-secondary gs-btn-sm">
+                      <Download size={15} /> Ver manifest
+                    </a>
                   </div>
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      await navigator.clipboard.writeText(cnameTarget);
-                      setCopiedCname(true);
-                      window.setTimeout(() => setCopiedCname(false), 1800);
-                    }}
-                    className="gs-btn gs-btn-secondary gs-btn-sm"
-                  >
-                    {copiedCname ? <Check size={14} /> : <Copy size={14} />}
-                    {copiedCname ? "Copiado" : "Copiar CNAME"}
-                  </button>
-                </div>
-
-                <form onSubmit={handleAddDomain} style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-                  <input
-                    required
-                    value={newDomainHost}
-                    onChange={(e) => setNewDomainHost(e.target.value)}
-                    placeholder="panel.tuempresa.com"
-                    aria-label="Nuevo dominio propio"
-                    className="gs-input gs-mono"
-                    style={{ flex: "1 1 260px" }}
-                  />
-                  <button type="submit" disabled={submitting} className="gs-btn gs-btn-primary">
-                    <Plus size={16} /> Agregar dominio propio
-                  </button>
-                </form>
-
-                <div className="gs-table-wrap">
-                  <table className="gs-table">
-                    <thead>
-                      <tr>
-                        <th>Host</th>
-                        <th>Tipo</th>
-                        <th>Estado TLS / DNS</th>
-                        <th style={{ textAlign: "right" }}>Acción</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {domains.map((d) => (
-                        <tr key={d.id}>
-                          <td className="gs-mono" style={{ fontWeight: 600 }}>
-                            {d.host}
-                          </td>
-                          <td>
-                            <span className="gs-badge gs-badge-neutral">{d.tipo}</span>
-                          </td>
-                          <td>
-                            <span
-                              className={
-                                d.verificado ? "gs-badge gs-badge-success" : "gs-badge gs-badge-warning"
-                              }
-                            >
-                              {d.verificado ? <CheckCircle2 size={13} /> : <AlertTriangle size={13} />}
-                              {d.verificado ? "Verificado (HTTPS activo)" : "Pendiente CNAME"}
-                            </span>
-                          </td>
-                          <td style={{ textAlign: "right" }}>
-                            {!d.verificado && (
-                              <button
-                                type="button"
-                                disabled={submitting}
-                                onClick={() => void handleVerifyDomain(d.id)}
-                                className="gs-btn gs-btn-secondary gs-btn-sm"
-                              >
-                                Verificar DNS
-                              </button>
-                            )}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </section>
-
-              <section className="gs-card" style={{ padding: 22, display: "flex", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
-                <div
-                  style={{
-                    width: 48,
-                    height: 48,
-                    borderRadius: 14,
-                    background: "var(--brand-soft)",
-                    color: "var(--brand-primary)",
-                    display: "grid",
-                    placeItems: "center",
-                    flexShrink: 0,
-                  }}
-                >
-                  <Smartphone size={22} />
-                </div>
-                <div style={{ flex: 1, minWidth: 220 }}>
-                  <strong style={{ display: "block", fontSize: 16 }}>
-                    PWA Instalable con Identidad Propia
-                  </strong>
-                  <span style={{ fontSize: 13, color: "var(--text-muted)" }}>
-                    Tu manifest dinámico (<code>/manifest.webmanifest</code>) hereda automáticamente
-                    el nombre y colores de <strong>{brand.nombrePanel}</strong>. En Chrome, Edge o
-                    Safari iOS usa “Agregar a pantalla de inicio”.
-                  </span>
-                </div>
-                <a href="/manifest.webmanifest" target="_blank" rel="noreferrer" className="gs-btn gs-btn-secondary gs-btn-sm">
-                  Ver manifest
-                </a>
-              </section>
-            </div>
-          )}
+                </SpotlightCard>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </main>
       </div>
 
-      {/* Mobile Bottom Navigation (≤ 5 ítems principales) */}
+      {/* Mobile Floating Dock (Apple/iOS HIG style) */}
       <nav
         className="gs-mobile-only gs-glass"
         aria-label="Navegación móvil"
         style={{
           position: "fixed",
-          left: 0,
-          right: 0,
-          bottom: 0,
+          left: 12,
+          right: 12,
+          bottom: "calc(12px + env(safe-area-inset-bottom))",
           zIndex: 60,
+          borderRadius: 20,
           justifyContent: "space-around",
-          padding: "8px 6px calc(8px + env(safe-area-inset-bottom))",
-          borderLeft: "none",
-          borderRight: "none",
-          borderBottom: "none",
+          padding: "7px 6px",
+          boxShadow: "var(--shadow-lg)",
         }}
       >
         {navItems.slice(0, 5).map((item) => {
@@ -2170,9 +2077,9 @@ export function SocioWorkspace() {
                 gap: 3,
                 minWidth: 56,
                 minHeight: 44,
-                padding: "4px 6px",
+                padding: "5px 6px",
                 border: "none",
-                borderRadius: 10,
+                borderRadius: 12,
                 background: active ? "var(--brand-soft)" : "transparent",
                 color: active ? "var(--brand-primary)" : "var(--text-muted)",
                 fontSize: 11,
@@ -2187,304 +2094,253 @@ export function SocioWorkspace() {
         })}
       </nav>
 
-      {/* ==================== MODALES OPERATIVOS ==================== */}
-      {showProductModal && (
-        <div
-          className="gs-modal-backdrop"
-          role="dialog"
-          aria-modal="true"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setShowProductModal(false);
-          }}
-        >
-          <div className="gs-modal">
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
-              <h2 style={{ margin: 0, fontSize: 20 }}>
-                Nuevo producto ({activeCatalogArea?.nombreVisible})
-              </h2>
-              <button type="button" onClick={() => setShowProductModal(false)} className="gs-btn gs-btn-ghost gs-btn-sm">
-                <X size={18} />
-              </button>
+      {/* ==================== SLIDE-OVER OPERATIONAL DRAWERS ==================== */}
+      <SlideOverDrawer
+        open={showProductDrawer}
+        onClose={() => setShowProductDrawer(false)}
+        title={`Nuevo producto`}
+        subtitle={`Área destino: ${activeCatalogArea?.nombreVisible ?? ""}`}
+      >
+        <form onSubmit={handleCreateProduct} style={{ display: "grid", gap: 14 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 2fr", gap: 12 }}>
+            <div className="gs-field">
+              <label className="gs-label">Código *</label>
+              <input required value={prodCodigo} onChange={(e) => setProdCodigo(e.target.value)} placeholder="P001" className="gs-input gs-mono" />
             </div>
-
-            <form onSubmit={handleCreateProduct} style={{ display: "grid", gap: 14 }}>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 2fr", gap: 12 }}>
-                <div className="gs-field">
-                  <label className="gs-label">Código *</label>
-                  <input required value={prodCodigo} onChange={(e) => setProdCodigo(e.target.value)} placeholder="P001" className="gs-input gs-mono" />
-                </div>
-                <div className="gs-field">
-                  <label className="gs-label">Nombre del producto *</label>
-                  <input required value={prodNombre} onChange={(e) => setProdNombre(e.target.value)} placeholder="Ej. Producto Estándar" className="gs-input" />
-                </div>
-              </div>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 12 }}>
-                <div className="gs-field">
-                  <label className="gs-label">Unidad</label>
-                  <input value={prodUnidad} onChange={(e) => setProdUnidad(e.target.value)} className="gs-input" />
-                </div>
-                <div className="gs-field">
-                  <label className="gs-label">Stock inicial</label>
-                  <input type="number" min="0" value={prodStock} onChange={(e) => setProdStock(e.target.value)} className="gs-input gs-tabular" />
-                </div>
-                <div className="gs-field">
-                  <label className="gs-label">Stock mínimo</label>
-                  <input type="number" min="0" value={prodMin} onChange={(e) => setProdMin(e.target.value)} className="gs-input gs-tabular" />
-                </div>
-              </div>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
-                <div className="gs-field">
-                  <label className="gs-label">Precio venta (S/) *</label>
-                  <input type="number" step="0.01" min="0" required value={prodVenta} onChange={(e) => setProdVenta(e.target.value)} className="gs-input gs-tabular" />
-                </div>
-                <div className="gs-field">
-                  <label className="gs-label">Precio compra (S/)</label>
-                  <input type="number" step="0.01" min="0" value={prodCompra} onChange={(e) => setProdCompra(e.target.value)} className="gs-input gs-tabular" />
-                </div>
-              </div>
-              <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 6 }}>
-                <button type="button" onClick={() => setShowProductModal(false)} className="gs-btn gs-btn-secondary">
-                  Cancelar
-                </button>
-                <button type="submit" disabled={submitting} className="gs-btn gs-btn-primary">
-                  {submitting ? <Loader2 size={15} className="gs-spin" /> : <Plus size={15} />}
-                  Guardar producto
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {adjustTarget && (
-        <div
-          className="gs-modal-backdrop"
-          role="dialog"
-          aria-modal="true"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setAdjustTarget(null);
-          }}
-        >
-          <div className="gs-modal">
-            <h2 style={{ margin: "0 0 6px", fontSize: 20 }}>Ajuste de stock — {adjustTarget.nombre}</h2>
-            <p style={{ margin: "0 0 16px", fontSize: 13, color: "var(--text-muted)" }}>
-              Stock actual esperado: <strong>{adjustTarget.stock}</strong> (control optimista anti-colisión).
-            </p>
-            <form onSubmit={handleAdjustStock} style={{ display: "grid", gap: 14 }}>
-              <div className="gs-field">
-                <label className="gs-label">Nuevo stock *</label>
-                <input type="number" min="0" required value={adjustNewStock} onChange={(e) => setAdjustNewStock(e.target.value)} className="gs-input gs-tabular" />
-              </div>
-              <div className="gs-field">
-                <label className="gs-label">Motivo de auditoría *</label>
-                <input required minLength={3} value={adjustReason} onChange={(e) => setAdjustReason(e.target.value)} placeholder="Ej. Inventario físico semanal" className="gs-input" />
-              </div>
-              <div style={{ display: "flex", justifyContent: "flex-end", gap: 10 }}>
-                <button type="button" onClick={() => setAdjustTarget(null)} className="gs-btn gs-btn-secondary">
-                  Cancelar
-                </button>
-                <button type="submit" disabled={submitting} className="gs-btn gs-btn-primary">
-                  Aplicar ajuste
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {showSaleModal && (
-        <div
-          className="gs-modal-backdrop"
-          role="dialog"
-          aria-modal="true"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setShowSaleModal(false);
-          }}
-        >
-          <div className="gs-modal">
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
-              <h2 style={{ margin: 0, fontSize: 20 }}>Registrar Venta (Negocio Común)</h2>
-              <button type="button" onClick={() => setShowSaleModal(false)} className="gs-btn gs-btn-ghost gs-btn-sm">
-                <X size={18} />
-              </button>
+            <div className="gs-field">
+              <label className="gs-label">Nombre *</label>
+              <input required value={prodNombre} onChange={(e) => setProdNombre(e.target.value)} placeholder="Nombre del artículo" className="gs-input" />
             </div>
-            {products.length === 0 ? (
-              <div className="gs-alert gs-alert-warning">
-                <AlertTriangle size={18} />
-                <span>Primero crea al menos un producto en Catálogo & Stock para registrar ventas.</span>
+          </div>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10 }}>
+            <div className="gs-field">
+              <label className="gs-label">Unidad</label>
+              <input value={prodUnidad} onChange={(e) => setProdUnidad(e.target.value)} className="gs-input" />
+            </div>
+            <div className="gs-field">
+              <label className="gs-label">Stock</label>
+              <input type="number" min="0" value={prodStock} onChange={(e) => setProdStock(e.target.value)} className="gs-input gs-tabular" />
+            </div>
+            <div className="gs-field">
+              <label className="gs-label">Mínimo</label>
+              <input type="number" min="0" value={prodMin} onChange={(e) => setProdMin(e.target.value)} className="gs-input gs-tabular" />
+            </div>
+          </div>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+            <div className="gs-field">
+              <label className="gs-label">Precio venta (S/) *</label>
+              <input type="number" step="0.01" min="0" required value={prodVenta} onChange={(e) => setProdVenta(e.target.value)} className="gs-input gs-tabular" />
+            </div>
+            <div className="gs-field">
+              <label className="gs-label">Precio compra (S/)</label>
+              <input type="number" step="0.01" min="0" value={prodCompra} onChange={(e) => setProdCompra(e.target.value)} className="gs-input gs-tabular" />
+            </div>
+          </div>
+          <div style={{ display: "flex", gap: 10, marginTop: 10 }}>
+            <button type="button" onClick={() => setShowProductDrawer(false)} className="gs-btn gs-btn-secondary" style={{ flex: 1 }}>
+              Cancelar
+            </button>
+            <button type="submit" disabled={submitting} className="gs-btn gs-btn-primary" style={{ flex: 1.5 }}>
+              {submitting ? <Loader2 size={15} className="gs-spin" /> : <Plus size={15} />}
+              Guardar producto
+            </button>
+          </div>
+        </form>
+      </SlideOverDrawer>
+
+      <SlideOverDrawer
+        open={Boolean(adjustTarget)}
+        onClose={() => setAdjustTarget(null)}
+        title={`Ajustar stock — ${adjustTarget?.nombre ?? ""}`}
+        subtitle={`Stock actual esperado: ${adjustTarget?.stock ?? 0} (bloqueo optimista)`}
+      >
+        <form onSubmit={handleAdjustStock} style={{ display: "grid", gap: 14 }}>
+          <div className="gs-field">
+            <label className="gs-label">Nuevo stock *</label>
+            <input type="number" min="0" required value={adjustNewStock} onChange={(e) => setAdjustNewStock(e.target.value)} className="gs-input gs-tabular" />
+          </div>
+          <div className="gs-field">
+            <label className="gs-label">Motivo de auditoría *</label>
+            <input required minLength={3} value={adjustReason} onChange={(e) => setAdjustReason(e.target.value)} placeholder="Ej. Inventario físico semanal" className="gs-input" />
+          </div>
+          <div style={{ display: "flex", gap: 10, marginTop: 10 }}>
+            <button type="button" onClick={() => setAdjustTarget(null)} className="gs-btn gs-btn-secondary" style={{ flex: 1 }}>Cancelar</button>
+            <button type="submit" disabled={submitting} className="gs-btn gs-btn-primary" style={{ flex: 1.5 }}>Aplicar ajuste</button>
+          </div>
+        </form>
+      </SlideOverDrawer>
+
+      <SlideOverDrawer
+        open={showSaleDrawer}
+        onClose={() => setShowSaleDrawer(false)}
+        title="Registrar Venta"
+        subtitle="Descuento atómico de stock con idempotencia anti-duplicado"
+      >
+        {products.length === 0 ? (
+          <div className="gs-alert gs-alert-warning">
+            <AlertTriangle size={18} />
+            <span>Crea al menos un producto en Catálogo & Stock para poder vender.</span>
+          </div>
+        ) : (
+          <form onSubmit={handleRegisterSale} style={{ display: "grid", gap: 14 }}>
+            <div className="gs-field">
+              <label className="gs-label">Producto *</label>
+              <select
+                required
+                value={saleProductId}
+                onChange={(e) => {
+                  const p = products.find((x) => x.id === e.target.value);
+                  setSaleProductId(e.target.value);
+                  if (p) setSalePrice((Number(p.precioVentaPen) / 100).toString());
+                }}
+                className="gs-select"
+              >
+                <option value="">Selecciona un producto...</option>
+                {products.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.codigo} — {p.nombre} (Stock: {p.stock})
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+              <div className="gs-field">
+                <label className="gs-label">Cantidad *</label>
+                <input type="number" min="1" required value={saleQty} onChange={(e) => setSaleQty(e.target.value)} className="gs-input gs-tabular" />
               </div>
-            ) : (
-              <form onSubmit={handleRegisterSale} style={{ display: "grid", gap: 14 }}>
+              <div className="gs-field">
+                <label className="gs-label">Precio unitario (S/) *</label>
+                <input type="number" step="0.01" min="0" required value={salePrice} onChange={(e) => setSalePrice(e.target.value)} className="gs-input gs-tabular" />
+              </div>
+            </div>
+            <div className="gs-field">
+              <label className="gs-label">Método de pago</label>
+              <select value={saleMetodo} onChange={(e) => setSaleMetodo(e.target.value as typeof saleMetodo)} className="gs-select">
+                <option value="EFECTIVO">Efectivo</option>
+                <option value="YAPE">Yape / Plin</option>
+                <option value="TRANSFERENCIA">Transferencia</option>
+                <option value="MIXTO">Mixto (Efectivo + Digital + Deuda)</option>
+                <option value="CREDITO">Crédito</option>
+              </select>
+            </div>
+            {saleMetodo === "MIXTO" && (
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10 }}>
                 <div className="gs-field">
-                  <label className="gs-label">Producto *</label>
-                  <select
-                    required
-                    value={saleProductId}
-                    onChange={(e) => {
-                      const p = products.find((x) => x.id === e.target.value);
-                      setSaleProductId(e.target.value);
-                      if (p) setSalePrice((Number(p.precioVentaPen) / 100).toString());
-                    }}
-                    className="gs-select"
-                  >
-                    <option value="">Selecciona un producto...</option>
-                    {products.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.codigo} — {p.nombre} (Stock: {p.stock})
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
-                  <div className="gs-field">
-                    <label className="gs-label">Cantidad *</label>
-                    <input type="number" min="1" required value={saleQty} onChange={(e) => setSaleQty(e.target.value)} className="gs-input gs-tabular" />
-                  </div>
-                  <div className="gs-field">
-                    <label className="gs-label">Precio unitario (S/) *</label>
-                    <input type="number" step="0.01" min="0" required value={salePrice} onChange={(e) => setSalePrice(e.target.value)} className="gs-input gs-tabular" />
-                  </div>
+                  <label className="gs-label">Efectivo</label>
+                  <input type="number" step="0.01" min="0" value={saleEfectivo} onChange={(e) => setSaleEfectivo(e.target.value)} className="gs-input gs-tabular" />
                 </div>
                 <div className="gs-field">
-                  <label className="gs-label">Método de pago</label>
-                  <select
-                    value={saleMetodo}
-                    onChange={(e) => setSaleMetodo(e.target.value as typeof saleMetodo)}
-                    className="gs-select"
-                  >
-                    <option value="EFECTIVO">Efectivo</option>
-                    <option value="YAPE">Yape / Plin</option>
-                    <option value="TRANSFERENCIA">Transferencia</option>
-                    <option value="MIXTO">Mixto (Efectivo + Digital + Deuda)</option>
-                    <option value="CREDITO">Crédito (Deuda cliente)</option>
-                  </select>
+                  <label className="gs-label">Digital</label>
+                  <input type="number" step="0.01" min="0" value={saleDigital} onChange={(e) => setSaleDigital(e.target.value)} className="gs-input gs-tabular" />
                 </div>
-                {saleMetodo === "MIXTO" && (
-                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10 }}>
-                    <div className="gs-field">
-                      <label className="gs-label">Efectivo</label>
-                      <input type="number" step="0.01" min="0" value={saleEfectivo} onChange={(e) => setSaleEfectivo(e.target.value)} className="gs-input gs-tabular" />
-                    </div>
-                    <div className="gs-field">
-                      <label className="gs-label">Digital</label>
-                      <input type="number" step="0.01" min="0" value={saleDigital} onChange={(e) => setSaleDigital(e.target.value)} className="gs-input gs-tabular" />
-                    </div>
-                    <div className="gs-field">
-                      <label className="gs-label">Deuda</label>
-                      <input type="number" step="0.01" min="0" value={saleDeuda} onChange={(e) => setSaleDeuda(e.target.value)} className="gs-input gs-tabular" />
-                    </div>
-                  </div>
-                )}
                 <div className="gs-field">
-                  <label className="gs-label">Detalle (opcional)</label>
-                  <input value={saleDetalle} onChange={(e) => setSaleDetalle(e.target.value)} placeholder="Cliente o nota rápida" className="gs-input" />
+                  <label className="gs-label">Deuda</label>
+                  <input type="number" step="0.01" min="0" value={saleDeuda} onChange={(e) => setSaleDeuda(e.target.value)} className="gs-input gs-tabular" />
                 </div>
-                <div
-                  style={{
-                    padding: "12px 14px",
-                    borderRadius: 12,
-                    background: "var(--brand-soft)",
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "center",
-                  }}
-                >
-                  <span style={{ fontSize: 13, fontWeight: 600 }}>Total de la venta</span>
-                  <strong className="gs-tabular" style={{ fontSize: 20, color: "var(--brand-primary)" }}>
-                    S/ {((Number(saleQty) || 0) * (Number(salePrice) || 0)).toFixed(2)}
-                  </strong>
-                </div>
-                <div style={{ display: "flex", justifyContent: "flex-end", gap: 10 }}>
-                  <button type="button" onClick={() => setShowSaleModal(false)} className="gs-btn gs-btn-secondary">
-                    Cancelar
-                  </button>
-                  <button type="submit" disabled={submitting} className="gs-btn gs-btn-primary">
-                    {submitting ? <Loader2 size={15} className="gs-spin" /> : <ShoppingCart size={15} />}
-                    Confirmar venta
-                  </button>
-                </div>
-              </form>
+              </div>
             )}
-          </div>
-        </div>
-      )}
-
-      {showReceiptModal && comunArea && (
-        <div
-          className="gs-modal-backdrop"
-          role="dialog"
-          aria-modal="true"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setShowReceiptModal(false);
-          }}
-        >
-          <div className="gs-modal">
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
-              <h2 style={{ margin: 0, fontSize: 20 }}>Registrar Entrada / Lote</h2>
-              <button type="button" onClick={() => setShowReceiptModal(false)} className="gs-btn gs-btn-ghost gs-btn-sm">
-                <X size={18} />
+            <div className="gs-field">
+              <label className="gs-label">Cliente / Detalle</label>
+              <input value={saleDetalle} onChange={(e) => setSaleDetalle(e.target.value)} placeholder="Nota opcional" className="gs-input" />
+            </div>
+            <div
+              style={{
+                padding: "14px 16px",
+                borderRadius: 14,
+                background: "var(--brand-soft)",
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+              }}
+            >
+              <span style={{ fontSize: 13, fontWeight: 700 }}>Total venta</span>
+              <strong className="gs-tabular" style={{ fontSize: 22, color: "var(--brand-primary)" }}>
+                S/ {((Number(saleQty) || 0) * (Number(salePrice) || 0)).toFixed(2)}
+              </strong>
+            </div>
+            <div style={{ display: "flex", gap: 10, marginTop: 6 }}>
+              <button type="button" onClick={() => setShowSaleDrawer(false)} className="gs-btn gs-btn-secondary" style={{ flex: 1 }}>Cancelar</button>
+              <button type="submit" disabled={submitting} className="gs-btn gs-btn-primary" style={{ flex: 1.5 }}>
+                {submitting ? <Loader2 size={15} className="gs-spin" /> : <ShoppingCart size={15} />}
+                Confirmar venta
               </button>
             </div>
-            <p style={{ margin: "0 0 14px", fontSize: 13, color: "var(--text-muted)" }}>
-              Proveedor por defecto: <strong>{comunArea.proveedorDefecto}</strong> · Interés crédito:{" "}
-              <strong>{(comunArea.interesCreditoBps / 100).toFixed(2)} %</strong>
-            </p>
-            <form onSubmit={handleRegisterReceipt} style={{ display: "grid", gap: 14 }}>
-              <div className="gs-field">
-                <label className="gs-label">Producto *</label>
-                <select required value={recProductId} onChange={(e) => setRecProductId(e.target.value)} className="gs-select">
-                  <option value="">Selecciona un producto...</option>
-                  {products.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.codigo} — {p.nombre} (Compra: {p.precioCompraPen ? `S/ ${(Number(p.precioCompraPen) / 100).toFixed(2)}` : "Sin costo"})
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
-                <div className="gs-field">
-                  <label className="gs-label">Cantidad a ingresar *</label>
-                  <input type="number" min="1" required value={recQty} onChange={(e) => setRecQty(e.target.value)} className="gs-input gs-tabular" />
-                </div>
-                <div className="gs-field">
-                  <label className="gs-label">Modalidad</label>
-                  <select value={recModalidad} onChange={(e) => setRecModalidad(e.target.value as "CONTADO" | "CREDITO")} className="gs-select">
-                    <option value="CREDITO">Crédito ({(comunArea.interesCreditoBps / 100).toFixed(2)} %)</option>
-                    <option value="CONTADO">Contado (0 %)</option>
-                  </select>
-                </div>
-              </div>
-              {recModalidad === "CREDITO" && (
-                <div className="gs-field">
-                  <label className="gs-label">Abono inicial opcional (S/)</label>
-                  <input type="number" step="0.01" min="0" value={recPagoInicial} onChange={(e) => setRecPagoInicial(e.target.value)} className="gs-input gs-tabular" />
-                </div>
-              )}
-              <div style={{ display: "flex", justifyContent: "flex-end", gap: 10 }}>
-                <button type="button" onClick={() => setShowReceiptModal(false)} className="gs-btn gs-btn-secondary">
-                  Cancelar
-                </button>
-                <button type="submit" disabled={submitting} className="gs-btn gs-btn-primary">
-                  Registrar lote
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+          </form>
+        )}
+      </SlideOverDrawer>
 
-      {/* Toast Stack */}
+      <SlideOverDrawer
+        open={showReceiptDrawer}
+        onClose={() => setShowReceiptDrawer(false)}
+        title="Registrar Entrada / Lote"
+        subtitle={
+          comunArea
+            ? `Proveedor: ${comunArea.proveedorDefecto} · Interés crédito: ${(comunArea.interesCreditoBps / 100).toFixed(2)} %`
+            : undefined
+        }
+      >
+        <form onSubmit={handleRegisterReceipt} style={{ display: "grid", gap: 14 }}>
+          <div className="gs-field">
+            <label className="gs-label">Producto *</label>
+            <select required value={recProductId} onChange={(e) => setRecProductId(e.target.value)} className="gs-select">
+              <option value="">Selecciona un producto...</option>
+              {products.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.codigo} — {p.nombre}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+            <div className="gs-field">
+              <label className="gs-label">Cantidad *</label>
+              <input type="number" min="1" required value={recQty} onChange={(e) => setRecQty(e.target.value)} className="gs-input gs-tabular" />
+            </div>
+            <div className="gs-field">
+              <label className="gs-label">Modalidad</label>
+              <select value={recModalidad} onChange={(e) => setRecModalidad(e.target.value as "CONTADO" | "CREDITO")} className="gs-select">
+                <option value="CREDITO">Crédito ({((comunArea?.interesCreditoBps ?? 200) / 100).toFixed(2)} %)</option>
+                <option value="CONTADO">Contado (0 %)</option>
+              </select>
+            </div>
+          </div>
+          {recModalidad === "CREDITO" && (
+            <div className="gs-field">
+              <label className="gs-label">Abono inicial (S/)</label>
+              <input type="number" step="0.01" min="0" value={recPagoInicial} onChange={(e) => setRecPagoInicial(e.target.value)} className="gs-input gs-tabular" />
+            </div>
+          )}
+          <div style={{ display: "flex", gap: 10, marginTop: 10 }}>
+            <button type="button" onClick={() => setShowReceiptDrawer(false)} className="gs-btn gs-btn-secondary" style={{ flex: 1 }}>Cancelar</button>
+            <button type="submit" disabled={submitting} className="gs-btn gs-btn-primary" style={{ flex: 1.5 }}>Registrar lote</button>
+          </div>
+        </form>
+      </SlideOverDrawer>
+
+      {/* Paleta de Comandos Global (Ctrl+K / ⌘K) */}
+      <CommandPalette open={cmdOpen} onClose={() => setCmdOpen(false)} actions={commandActions} />
+
+      {/* Animated Toast Stack */}
       <div className="gs-toast-stack" aria-live="polite">
-        {toasts.map((t) => (
-          <div key={t.id} className="gs-toast">
-            {t.kind === "success" ? (
-              <CheckCircle2 size={18} style={{ color: "#10b981", flexShrink: 0 }} />
-            ) : (
-              <AlertCircle size={18} style={{ color: "#ef4444", flexShrink: 0 }} />
-            )}
-            <span>{t.message}</span>
-          </div>
-        ))}
+        <AnimatePresence>
+          {toasts.map((t) => (
+            <motion.div
+              key={t.id}
+              initial={{ opacity: 0, x: 40, scale: 0.95 }}
+              animate={{ opacity: 1, x: 0, scale: 1 }}
+              exit={{ opacity: 0, x: 30, scale: 0.95 }}
+              transition={SPRING_SNAPPY}
+              className="gs-toast"
+            >
+              {t.kind === "success" ? (
+                <CheckCircle2 size={18} style={{ color: "#10b981", flexShrink: 0 }} />
+              ) : (
+                <AlertCircle size={18} style={{ color: "#ef4444", flexShrink: 0 }} />
+              )}
+              <span>{t.message}</span>
+            </motion.div>
+          ))}
+        </AnimatePresence>
       </div>
     </div>
   );
