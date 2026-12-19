@@ -29,7 +29,8 @@ docs/
 │   ├── 05-historias-de-usuario.md
 │   ├── 06-casos-de-uso.md
 │   ├── 07-reglas-de-negocio-y-formulas.md
-│   └── 08-glosario-y-matriz-trazabilidad.md
+│   ├── 08-glosario-y-matriz-trazabilidad.md
+│   └── 09-criterios-de-calidad.md
 └── fase-2-diseno-sistema/                     # Arquitectura, patrones, seguridad, BD, VPS y SDD
     ├── README.md
     ├── 01-estilo-arquitectonico-monolito-modular.md
@@ -46,6 +47,6 @@ docs/
 
 | Fase | Estado | Resumen |
 |---|---|---|
-| **Fase 1 — Análisis de Requisitos** | ✅ Completada | 8 documentos + índice: visión, actores, 64 RF, 28 RNF, 36 HU, 10 CU, 30 RN con fórmulas exactas y matriz de trazabilidad. |
+| **Fase 1 — Análisis de Requisitos** | ✅ Completada | 9 documentos + índice: visión, actores, 64 RF, 28 RNF, 36 HU, 10 CU, 30 RN con fórmulas exactas, matriz de trazabilidad y criterios de calidad (ISO 25010, Quality Gates, DoR/DoD). |
 | **Fase 2 — Diseño del Sistema** | ✅ Completada | 8 documentos + índice + 3 diagramas Archify (HTML + SVG): Monolito Modular, Clean Architecture, SOLID, 10 patrones, RLS, ERD, Marca Blanca/Caddy, VPS y SDD/ADRs. |
 | **Fase 3 — Implementación SDD (Spec Kit)** | 🔜 Siguiente | Inicialización de Spec Kit (`000-bootstrap-constitution`) y desarrollo iterativo por especificaciones (`001` a `008`). |
