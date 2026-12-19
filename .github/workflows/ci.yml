@@ -1,0 +1,35 @@
+name: CI — Quality Gates
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  quality-gates:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Gate 2 — Typecheck estricto
+        run: npm run typecheck
+
+      - name: Gate 2 — Fronteras Monolito Modular y Clean Architecture (MQ-15)
+        run: npm run arch:check
+
+      - name: Gate 2 — Auditoría de dependencias de producción (MQ-04)
+        run: npm audit --omit=dev --audit-level=high
+
+      - name: Gate 3 — Pruebas unitarias y cobertura de dominio (MQ-06, MQ-08)
+        run: npm test
+
+      - name: Gate 2 — Build de producción Next.js
+        run: npm run build

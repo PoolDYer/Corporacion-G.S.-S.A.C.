@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: corporacion_gs_pg_dev
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: corporacion_gs
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: dev_only_change_me
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - pg_dev_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d corporacion_gs"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  pg_dev_data:
