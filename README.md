@@ -47,6 +47,12 @@ La documentación completa se encuentra organizada por fases en [`docs/README.md
 - [07 — Arquitectura de Despliegue VPS y Operaciones](./docs/fase-2-diseno-sistema/07-arquitectura-despliegue-vps-y-operaciones.md)
 - [08 — Metodología SDD con Spec Kit y ADRs](./docs/fase-2-diseno-sistema/08-metodologia-sdd-spec-kit-y-adrs.md)
 
+### [Fase 3 — Desarrollo Completo (SCRUM + SDD por Sprints)](./docs/fase-3-desarrollo/README.md)
+- Planificación por Sprints (`Sprint 1` a `Sprint 7`) trazada a GitHub Spec Kit (`specs/000` a `specs/008`).
+
+### [Fase 4 — Pruebas Completas (SCRUM + SDD por Sprints)](./docs/fase-4-pruebas/README.md)
+- Evidencia de pruebas unitarias, arquitectura, aislamiento RLS, concurrencia, seguridad OWASP, PWA/WCAG, E2E, carga y recuperación ante desastres por Sprint.
+
 ### Diagramas Interactivos y SVG (`docs/diagramas/`)
 - **Arquitectura del Sistema:** [SVG](./docs/diagramas/arquitectura-sistema.svg) · [Interactivo HTML](./docs/diagramas/arquitectura-sistema.html)
 - **Despliegue en VPS:** [SVG](./docs/diagramas/arquitectura-despliegue-vps.svg) · [Interactivo HTML](./docs/diagramas/arquitectura-despliegue-vps.html)
