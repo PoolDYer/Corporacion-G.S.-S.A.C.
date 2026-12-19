@@ -1,17 +1,24 @@
 // Service Worker PWA Multi-Socio — Corporación G.S. S.A.C.
 // Política obligatoria (RF-066, RF-067, RNF-029, MQ-14):
-// - Activos estáticos /_next/static/* -> Cache-First
+// - Activos estáticos /_next/static/* -> Cache-First solo en producción (nunca en localhost dev)
 // - Todos los endpoints /api/* y datos financieros -> Network-Only estricto (NUNCA cachear)
 // - Navegación sin red -> pantalla /offline
 // - Mensaje PURGE_CACHES (logout o suspensión) -> borra todos los cachés del origen
 
-const SW_VERSION = "gs-pwa-v1";
+const SW_VERSION = "gs-pwa-v2";
 const STATIC_CACHE = `${SW_VERSION}-static`;
 const OFFLINE_URL = "/offline";
+const IS_LOCAL_DEV =
+  self.location.hostname === "localhost" ||
+  self.location.hostname === "127.0.0.1" ||
+  self.location.hostname.endsWith(".localhost");
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(STATIC_CACHE).then((cache) => cache.addAll([OFFLINE_URL])).then(() => self.skipWaiting()),
+    (IS_LOCAL_DEV
+      ? Promise.resolve()
+      : caches.open(STATIC_CACHE).then((cache) => cache.addAll([OFFLINE_URL]))
+    ).then(() => self.skipWaiting()),
   );
 });
 
@@ -20,7 +27,11 @@ self.addEventListener("activate", (event) => {
     caches
       .keys()
       .then((keys) =>
-        Promise.all(keys.filter((k) => !k.startsWith(SW_VERSION)).map((k) => caches.delete(k))),
+        Promise.all(
+          keys
+            .filter((k) => IS_LOCAL_DEV || !k.startsWith(SW_VERSION))
+            .map((k) => caches.delete(k)),
+        ),
       )
       .then(() => self.clients.claim()),
   );
@@ -42,7 +53,12 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Activos estáticos inmutables -> Cache-First
+  // En desarrollo local (Turbopack) nunca interceptar ni cachear chunks
+  if (IS_LOCAL_DEV) {
+    return;
+  }
+
+  // Activos estáticos inmutables en producción -> Cache-First
   if (url.pathname.startsWith("/_next/static/")) {
     event.respondWith(
       caches.match(request).then(
