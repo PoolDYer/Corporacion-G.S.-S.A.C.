@@ -1,0 +1,51 @@
+# Índice Maestro de Documentación — Corporación G.S. S.A.C.
+
+Bienvenido a la documentación oficial de ingeniería de la **Plataforma Multi-Socio de Corporación G.S. S.A.C.**
+
+## Mapa de lectura recomendado
+
+```mermaid
+flowchart LR
+    F1["Fase 1: Análisis de Requisitos\n(Qué construimos y bajo qué reglas)"] --> F2["Fase 2: Diseño del Sistema\n(Cómo se estructura, protege y despliega)"]
+    F2 --> DIAG["Diagramas Archify\n(Vistas interactivas HTML y SVG)"]
+    F2 --> SDD["Fase 3: Implementación SDD\n(GitHub Spec Kit: Specs 000–008)"]
+```
+
+## Estructura de carpetas
+
+```text
+docs/
+├── README.md                                  # Este índice maestro
+├── diagramas/                                 # Diagramas interactivos Archify (.html) y estáticos (.svg)
+│   ├── arquitectura-sistema.svg / .html
+│   ├── arquitectura-despliegue-vps.svg / .html
+│   └── modelo-datos-erd.svg / .html
+├── fase-1-analisis-requisitos/                # Especificación completa de negocio y requisitos
+│   ├── README.md
+│   ├── 01-vision-y-alcance.md
+│   ├── 02-actores-roles-y-permisos.md
+│   ├── 03-requisitos-funcionales.md
+│   ├── 04-requisitos-no-funcionales.md
+│   ├── 05-historias-de-usuario.md
+│   ├── 06-casos-de-uso.md
+│   ├── 07-reglas-de-negocio-y-formulas.md
+│   └── 08-glosario-y-matriz-trazabilidad.md
+└── fase-2-diseno-sistema/                     # Arquitectura, patrones, seguridad, BD, VPS y SDD
+    ├── README.md
+    ├── 01-estilo-arquitectonico-monolito-modular.md
+    ├── 02-clean-architecture-y-solid.md
+    ├── 03-patrones-arquitectonicos-y-diseno.md
+    ├── 04-arquitectura-multitenant-y-seguridad.md
+    ├── 05-diseno-base-de-datos.md
+    ├── 06-diseno-marca-blanca-y-dominios.md
+    ├── 07-arquitectura-despliegue-vps-y-operaciones.md
+    └── 08-metodologia-sdd-spec-kit-y-adrs.md
+```
+
+## Estado actual por fase
+
+| Fase | Estado | Resumen |
+|---|---|---|
+| **Fase 1 — Análisis de Requisitos** | ✅ Completada | 8 documentos + índice: visión, actores, 64 RF, 28 RNF, 36 HU, 10 CU, 30 RN con fórmulas exactas y matriz de trazabilidad. |
+| **Fase 2 — Diseño del Sistema** | ✅ Completada | 8 documentos + índice + 3 diagramas Archify (HTML + SVG): Monolito Modular, Clean Architecture, SOLID, 10 patrones, RLS, ERD, Marca Blanca/Caddy, VPS y SDD/ADRs. |
+| **Fase 3 — Implementación SDD (Spec Kit)** | 🔜 Siguiente | Inicialización de Spec Kit (`000-bootstrap-constitution`) y desarrollo iterativo por especificaciones (`001` a `008`). |
