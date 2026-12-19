@@ -22,7 +22,7 @@ flowchart TB
 | Sprint | Tipos de prueba ejecutados | Métricas verificadas | Estado | Evidencia |
 |---|---|---|---|---|
 | **Sprint 1** | Estáticas (`arch:check`, `typecheck`, `build`), Unitarias `shared-kernel` (Value Objects, `MoneyCents`, WCAG, `Result`, `EventBus`) | `MQ-04`, `MQ-06`, `MQ-08`, `MQ-13`, `MQ-15`, `MQ-18` | ✅ Aprobado | [sprint-1.md](./sprint-1.md) |
-| **Sprint 2** | Integración PostgreSQL 17 real, Aislamiento RLS (`app_user` vs `platform_admin_db`), Suspensión/Reactivación atómica | `MQ-01`, `MQ-02`, `MQ-03`, `MQ-15` | ⏳ Pendiente | `sprint-2.md` |
+| **Sprint 2** | Integración PostgreSQL real, Aislamiento RLS (`app_user` vs `platform_admin_db`), Suspensión/Reactivación atómica, Unitarias `platform-admin` | `MQ-01`, `MQ-02`, `MQ-03`, `MQ-08`, `MQ-15` | ✅ Aprobado | [sprint-2.md](./sprint-2.md) |
 | **Sprint 3** | Seguridad Auth/CSRF/RateLimit, Contraste WCAG AA, Validación `sharp`, PWA (`manifest`, `sw.js`, `Network-Only`), Caddy `/api/caddy/ask` *fail-closed* | `MQ-05`, `MQ-13`, `MQ-14` | ⏳ Pendiente | `sprint-3.md` |
 | **Sprint 4** | Unitarias e Integración de catálogo vacío, parámetros independientes entre socios, ajuste optimista de stock, BCRP + PEN/USD congelado | `MQ-01`, `MQ-06`, `MQ-08` | ⏳ Pendiente | `sprint-4.md` |
 | **Sprint 5** | Regresión de fórmulas comerciales, Concurrencia masiva (10+ ventas/entregas simultáneas), Idempotencia, Aislamiento de locks entre socios | `MQ-06`, `MQ-07`, `MQ-08` | ⏳ Pendiente | `sprint-5.md` |
