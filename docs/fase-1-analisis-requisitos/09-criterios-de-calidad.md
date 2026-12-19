@@ -34,7 +34,56 @@ Antes de aprobar una especificación (`spec.md`) o pasar a diseño/código, cada
 
 ---
 
-## 3. Pipeline de Quality Gates (Compuertas Go / No-Go)
+## 3. Catálogo de Métricas de Calidad y Cómo se Miden (`MQ-01` a `MQ-18`)
+
+Cada criterio de calidad tiene una **métrica cuantitativa**, una **fórmula exacta**, una **herramienta/procedimiento de medición** y **umbrales de decisión** (*Objetivo / Alerta / Rechazo*).
+
+### 3.1 Métricas de Seguridad y Aislamiento Multi-Tenant
+
+| ID | Métrica | Fórmula / Definición | Cómo se mide (Instrumento) | Frecuencia | Objetivo | Alerta | Rechazo |
+|---|---|---|---|---|---|---|---|
+| **MQ-01** | Fugas cross-tenant | $\text{filas\_leídas\_de\_otro\_socio}$ | Suite automatizada `tests/rls/` ejecutada contra PostgreSQL 17 real con rol `app_user` (`NOBYPASSRLS`) intentando leer/escribir filas del Socio B usando contexto del Socio A y sin `SET LOCAL`. | Cada PR / commit | `0` | — | `≥ 1` |
+| **MQ-02** | Exposición financiera al Admin | $\text{tablas\_financieras\_legibles\_por\_platform\_admin\_db}$ | Test SQL automático que recorre `information_schema.tables` con `platform_admin_db` y valida `permission denied` en todas las tablas de negocio. | Cada migración / PR | `0` | — | `≥ 1` |
+| **MQ-03** | Tiempo de corte por suspensión | $t_{\text{rechazo\_HTTP\_403}} - t_{\text{commit\_suspensión}}$ | Prueba de integración: suspende socio con sesiones activas y dispara petición inmediata con cookie previa del dueño y colaboradores. | Cada PR (Spec 001/002) | `≤ 1 s` (inmediato) | `> 1 s` | `> 2 s` o acceso permitido |
+| **MQ-04** | Vulnerabilidades en dependencias | Conteo de CVEs `critical` y `high` en producción | `npm audit --omit=dev --json` en GitHub Actions. | Cada PR y semanal | `0 critical / 0 high` | `1–2 moderate` | `≥ 1 high/critical` |
+| **MQ-05** | Rechazo TLS a dominios no verificados | $\frac{\text{dominios\_inválidos\_rechazados}}{\text{dominios\_inválidos\_probados}} \times 100$ | Pruebas sobre `/api/caddy/ask` con dominios ajenos, no verificados y con simulación de caída de BD (*fail-closed*). | Cada PR (Spec 003) | `100 %` | — | `< 100 %` |
+
+### 3.2 Métricas Funcionales y de Precisión Financiera
+
+| ID | Métrica | Fórmula / Definición | Cómo se mide (Instrumento) | Frecuencia | Objetivo | Alerta | Rechazo |
+|---|---|---|---|---|---|---|---|
+| **MQ-06** | Exactitud aritmética financiera | $\sum \|\text{calculado\_centimos} - \text{esperado\_centimos}\|$ | Suite unitaria `tests/finance/` con casos de ventas, pérdidas, crédito `2 %`, caja, Yape, cuenta corriente, kárdex y PEN/USD. | Cada PR / commit | `0 céntimos` | — | `≥ 1 céntimo` |
+| **MQ-07** | Integridad de stock y caja bajo concurrencia | Conteo de stock negativo o entregas > saldo tras $N$ peticiones paralelas | Prueba concurrente con `Promise.all` (≥ 10 ventas/entregas simultáneas sobre stock y saldo acotados) contra PostgreSQL real. | Cada PR (Spec 005) | `0 anomalías` | — | `≥ 1 anomalía` |
+| **MQ-08** | Cobertura de pruebas de Dominio | $\frac{\text{líneas\_cubiertas\_en\_domain/}}{\text{líneas\_totales\_en\_domain/}} \times 100$ | `node --test --experimental-test-coverage` (o `c8`) filtrado sobre `src/modules/*/domain/` y `src/shared-kernel/`. | Cada PR / commit | `≥ 90 %` | `85–89 %` | `< 85 %` |
+
+### 3.3 Métricas de Rendimiento y Escalabilidad
+
+| ID | Métrica | Fórmula / Definición | Cómo se mide (Instrumento) | Frecuencia | Objetivo | Alerta | Rechazo |
+|---|---|---|---|---|---|---|---|
+| **MQ-09** | Latencia P95 de lectura (dashboards/listados) | Percentil 95 del tiempo de respuesta HTTP en `GET` | Script `scripts/load-test.mjs` simulando 21 usuarios concurrentes (7 socios × 3) durante 10 rondas contra el VPS. | Pre-release / mensual | `≤ 350 ms` | `351–500 ms` | `> 500 ms` |
+| **MQ-10** | Latencia P95 de escritura (ventas/entradas/caja) | Percentil 95 del tiempo de respuesta HTTP en `POST/PUT` | Script `scripts/load-test.mjs` ejecutando operaciones concurrentes distribuidas entre 7 socios. | Pre-release / mensual | `≤ 500 ms` | `501–750 ms` | `> 750 ms` |
+| **MQ-11** | Tasa de errores 5xx bajo carga | $\frac{\text{respuestas\_HTTP\_5xx}}{\text{total\_peticiones}} \times 100$ | Reporte de `scripts/load-test.mjs` + logs de Caddy. | Pre-release / continuo | `0 %` | `0.01–0.1 %` | `> 0.1 %` |
+| **MQ-12** | Uso de recursos del VPS (KVM 2) | % CPU sostenido, % RAM y % disco NVMe ocupados | Monitoreo Docker (`docker stats`) + alertas de disco en consola técnica / Uptime Kuma. | Continuo | `< 65 %` | `65–80 %` | `> 80 %` |
+
+### 3.4 Métricas de Usabilidad, Marca Blanca y PWA
+
+| ID | Métrica | Fórmula / Definición | Cómo se mide (Instrumento) | Frecuencia | Objetivo | Alerta | Rechazo |
+|---|---|---|---|---|---|---|---|
+| **MQ-13** | Contraste accesible WCAG AA | $\text{Ratio} = \frac{L_{\max} + 0.05}{L_{\min} + 0.05}$ | `WcagContrastPolicy` en dominio + auditoría automatizada Playwright (`axe-core`) sobre las 6+ plantillas y colores extremos. | Cada PR (Spec 003) | `≥ 4.5:1` texto / `≥ 3.0:1` UI | — | `< 4.5:1` texto |
+| **MQ-14** | Cumplimiento de instalabilidad PWA | Checklist PWA: HTTPS + `manifest.webmanifest` dinámico + íconos `180/192/512/maskable` + `sw.js` registrado + pantalla `/offline` | Auditoría automatizada con **Lighthouse CLI** (`--only-categories=pwa,accessibility`) + prueba E2E Playwright verificando `display: standalone` y `Network-Only` en `/api/*`. | Cada PR (Spec 003) y pre-release | `100 %` checks PWA y Accesibilidad `≥ 90` | Accesibilidad `85–89` | Falla algún check de instalabilidad o se cachea `/api/*` |
+
+### 3.5 Métricas de Arquitectura, Mantenibilidad y Operación
+
+| ID | Métrica | Fórmula / Definición | Cómo se mide (Instrumento) | Frecuencia | Objetivo | Alerta | Rechazo |
+|---|---|---|---|---|---|---|---|
+| **MQ-15** | Violaciones de fronteras arquitectónicas | Conteo de imports ilegales entre módulos o capas | `npm run arch:check` (`dependency-cruiser` sobre `.dependency-cruiser.cjs`). | Cada PR / commit | `0` | — | `≥ 1` |
+| **MQ-16** | Disponibilidad mensual (Uptime) | $\frac{\text{minutos\_disponibles}}{\text{minutos\_totales\_mes}} \times 100$ | **Uptime Kuma** con sondas HTTPS cada 60 s sobre `admin.dominio` y subdominios de prueba. | Continuo (cada 60 s) | `≥ 99.5 %` | `99.0–99.49 %` | `< 99.0 %` |
+| **MQ-17** | Cumplimiento de RPO y RTO de backups | Antigüedad del último backup externo (`RPO`) y tiempo cronometrado de restauración completa (`RTO`) | Verificación automática de timestamp en Cloudflare R2/Drive (`rclone`) + simulacro mensual cronometrado de `pg_restore` en contenedor limpio. | Diario (RPO) / Mensual (RTO) | `RPO ≤ 24 h` y `RTO ≤ 60 min` | `RTO 45–60 min` | `RPO > 24 h` o fallo en `pg_restore` |
+| **MQ-18** | Trazabilidad SDD | $\frac{\text{RF\_implementados\_con\_Spec\_y\_Test}}{\text{RF\_implementados\_totales}} \times 100$ | Auditoría `/speckit.analyze` y revisión de [08-glosario-y-matriz-trazabilidad.md](./08-glosario-y-matriz-trazabilidad.md) al cerrar cada Spec. | Al cierre de cada Spec | `100 %` | — | `< 100 %` |
+
+---
+
+## 4. Pipeline de Quality Gates (Compuertas Go / No-Go)
 
 Ninguna especificación, módulo ni versión pasa a la siguiente etapa si falla cualquiera de las **5 compuertas automáticas**:
 
@@ -59,16 +108,16 @@ flowchart LR
 
 ---
 
-## 4. Definition of Ready (DoR) y Definition of Done (DoD)
+## 5. Definition of Ready (DoR) y Definition of Done (DoD)
 
-### 4.1 Definition of Ready (DoR) — Antes de implementar una Spec / Historia
+### 5.1 Definition of Ready (DoR) — Antes de implementar una Spec / Historia
 Una historia o Spec está **lista para desarrollo** únicamente cuando:
 - [ ] Tiene criterios de aceptación verificables (`Given / When / Then`) sin dudas abiertas.
 - [ ] Se han identificado el módulo dueño, sus tablas/políticas RLS y los eventos de dominio afectados.
 - [ ] Las reglas matemáticas y casos borde (moneda USD, stock 0, socio suspendido, concurrencia) están documentados.
 - [ ] No depende de ningún recurso externo pago ni de datos de `TRIUNFO ENSIDER GROUP`.
 
-### 4.2 Definition of Done (DoD) — Para considerar terminada una Spec / Historia
+### 5.2 Definition of Done (DoD) — Para considerar terminada una Spec / Historia
 Una historia o Spec está **terminada** únicamente cuando:
 - [ ] El código respeta las 4 capas de Clean Architecture y pasa `npm run arch:check` con 0 violaciones.
 - [ ] Toda nueva tabla de negocio incluye `socio_id NOT NULL`, `FORCE ROW LEVEL SECURITY` y políticas para `app_user` (y cero `GRANT` para `platform_admin_db`).
@@ -78,7 +127,7 @@ Una historia o Spec está **terminada** únicamente cuando:
 
 ---
 
-## 5. Clasificación de defectos y criterios de salida de fase
+## 6. Clasificación de defectos y criterios de salida de fase
 
 ### Severidad de defectos
 | Nivel | Definición | Política de liberación |
