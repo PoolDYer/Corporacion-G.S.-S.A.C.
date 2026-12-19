@@ -17,5 +17,6 @@ coverage/
 
 # Artefactos temporales de herramientas
 .archify/
+*.tsbuildinfo
 .DS_Store
 Thumbs.db
