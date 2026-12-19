@@ -779,8 +779,43 @@ code, pre, .gs-mono {
   flex-shrink: 0;
 }
 
+/* Hero & Responsive Layout Helpers (0 overflow garantizado en 375px–1440px) */
+.gs-hero-grid {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
+  gap: 36px;
+  align-items: center;
+}
+
+.gs-demo-pills-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  max-width: 460px;
+}
+
+.gs-cta-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.gs-hide-sm {
+  display: inline-flex;
+}
+
 .gs-mobile-only {
   display: none;
+}
+
+@media (max-width: 980px) {
+  .gs-hero-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+  }
 }
 
 @media (max-width: 1024px) {
@@ -802,6 +837,22 @@ code, pre, .gs-mono {
 
   .gs-auth-hero {
     display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .gs-hide-sm {
+    display: none !important;
+  }
+
+  .gs-demo-pills-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-width: 100%;
+  }
+
+  .gs-cta-row {
+    display: grid;
+    grid-template-columns: 1fr;
   }
 }
 

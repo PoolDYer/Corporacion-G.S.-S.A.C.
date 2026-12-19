@@ -1,20 +1,18 @@
 "use client";
 
+import { motion } from "motion/react";
 import { RefreshCw, ShieldAlert, WifiOff } from "lucide-react";
 
 export default function OfflinePage() {
   return (
     <main
       id="main-content"
-      style={{
-        minHeight: "100dvh",
-        display: "grid",
-        placeItems: "center",
-        padding: 24,
-      }}
+      style={{ minHeight: "100dvh", display: "grid", placeItems: "center", padding: 24 }}
     >
-      <section
-        className="gs-card gs-animate-in"
+      <motion.section
+        initial={{ opacity: 0, y: 18, scale: 0.97 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        className="gs-card"
         style={{
           maxWidth: 480,
           width: "100%",
@@ -64,7 +62,7 @@ export default function OfflinePage() {
         >
           <RefreshCw size={16} /> Reintentar conexión
         </button>
-      </section>
+      </motion.section>
     </main>
   );
 }

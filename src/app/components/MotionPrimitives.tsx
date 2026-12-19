@@ -5,7 +5,7 @@ import {
   motion,
   useMotionTemplate,
   useMotionValue,
-} from "framer-motion";
+} from "motion/react";
 import { Command, CornerDownLeft, Search, X } from "lucide-react";
 import {
   useEffect,

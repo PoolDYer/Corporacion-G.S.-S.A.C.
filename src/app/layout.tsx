@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { createSocioAccessServices } from "../composition/socio-platform.factory";
 import { PwaServiceWorkerRegistrar } from "../modules/branding-domains/interface/components/PwaRegistrar";
 import { buildBrandCssVariables } from "../modules/branding-domains/public-api";
+import { MotionProvider } from "./components/MotionProvider";
 import "./globals.css";
 
 const inter = Inter({
@@ -83,8 +84,10 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <a href="#main-content" className="gs-skip-link">
           Saltar al contenido principal
         </a>
-        <PwaServiceWorkerRegistrar />
-        {children}
+        <MotionProvider>
+          <PwaServiceWorkerRegistrar />
+          {children}
+        </MotionProvider>
       </body>
     </html>
   );

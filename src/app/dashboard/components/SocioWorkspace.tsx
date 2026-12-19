@@ -1,6 +1,6 @@
 "use client";
 
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion } from "motion/react";
 import {
   AlertCircle,
   AlertTriangle,
@@ -224,6 +224,8 @@ export function SocioWorkspace() {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [unrecognizedHost, setUnrecognizedHost] = useState(false);
+  const [jumpSlug, setJumpSlug] = useState("");
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [cmdOpen, setCmdOpen] = useState(false);
 
@@ -346,6 +348,10 @@ export function SocioWorkspace() {
         code?: string;
       };
       if (!consRes.ok) {
+        if (consRes.status === 404) {
+          setUnrecognizedHost(true);
+          return;
+        }
         if (consJson.code === "SOCIO_SUSPENDED") {
           window.location.href = "/suspendido";
           return;
@@ -858,6 +864,79 @@ export function SocioWorkspace() {
     );
   }
 
+  if (unrecognizedHost) {
+    return (
+      <main
+        id="main-content"
+        style={{ minHeight: "100dvh", display: "grid", placeItems: "center", padding: 24 }}
+      >
+        <SpotlightCard interactive={false} style={{ maxWidth: 480, width: "100%", padding: 32 }}>
+          <div style={{ display: "grid", gap: 18 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+              <div
+                style={{
+                  width: 48,
+                  height: 48,
+                  borderRadius: 14,
+                  background: "var(--brand-soft)",
+                  color: "var(--brand-primary)",
+                  display: "grid",
+                  placeItems: "center",
+                }}
+              >
+                <Globe size={23} />
+              </div>
+              <div>
+                <h1 style={{ margin: 0, fontSize: 22 }}>Selecciona tu espacio de socio</h1>
+                <span className="gs-mono" style={{ fontSize: 12, color: "var(--text-muted)" }}>
+                  Host actual: {hostLabel}
+                </span>
+              </div>
+            </div>
+            <p style={{ margin: 0, fontSize: 14, color: "var(--text-muted)" }}>
+              Cada socio accede desde su propio subdominio o dominio personalizado. Escribe el slug
+              de tu socio para abrir su panel privado, o crea uno nuevo desde la Consola de
+              Administrador.
+            </p>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                const clean = jumpSlug.trim().toLowerCase().replace(/[^a-z0-9-]/g, "");
+                if (!clean) return;
+                const port = window.location.port ? `:${window.location.port}` : "";
+                window.location.href = `${window.location.protocol}//${clean}.localhost${port}/login`;
+              }}
+              style={{ display: "grid", gap: 12 }}
+            >
+              <div className="gs-field">
+                <label htmlFor="jump-socio-slug" className="gs-label">
+                  <span>Slug del socio</span>
+                  <span className="gs-helper gs-mono">{jumpSlug || "norte"}.localhost:3000</span>
+                </label>
+                <input
+                  id="jump-socio-slug"
+                  required
+                  value={jumpSlug}
+                  onChange={(e) => setJumpSlug(e.target.value)}
+                  placeholder="ej. norte"
+                  className="gs-input gs-mono"
+                />
+              </div>
+              <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+                <button type="submit" className="gs-btn gs-btn-primary" style={{ flex: 1 }}>
+                  Ir al portal del socio
+                </button>
+                <a href="/admin" className="gs-btn gs-btn-secondary">
+                  Ir a /admin
+                </a>
+              </div>
+            </form>
+          </div>
+        </SpotlightCard>
+      </main>
+    );
+  }
+
   return (
     <div className="gs-app-shell">
       {/* Persistent Linear-Style Glass Sidebar */}
@@ -1092,13 +1171,13 @@ export function SocioWorkspace() {
                 className="gs-btn gs-btn-secondary gs-btn-sm"
                 aria-label="Abrir paleta de comandos"
               >
-                <Command size={14} /> ⌘K
+                <Command size={14} /> K
               </button>
 
               <button
                 type="button"
                 onClick={() => void loadAll()}
-                className="gs-btn gs-btn-secondary gs-btn-sm"
+                className="gs-btn gs-btn-secondary gs-btn-sm gs-hide-sm"
                 aria-label="Refrescar"
               >
                 <RefreshCw size={15} />
@@ -1137,7 +1216,7 @@ export function SocioWorkspace() {
                 <section
                   style={{
                     display: "grid",
-                    gridTemplateColumns: "repeat(auto-fit, minmax(230px, 1fr))",
+                    gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))",
                     gap: 16,
                   }}
                 >
@@ -1223,7 +1302,7 @@ export function SocioWorkspace() {
                 <section
                   style={{
                     display: "grid",
-                    gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))",
+                    gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 300px), 1fr))",
                     gap: 18,
                   }}
                 >
@@ -1366,7 +1445,7 @@ export function SocioWorkspace() {
                 </div>
 
                 {commerceSummary && (
-                  <section style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 16 }}>
+                  <section style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 210px), 1fr))", gap: 16 }}>
                     {[
                       {
                         label: "Ventas Totales",
@@ -1627,7 +1706,7 @@ export function SocioWorkspace() {
                 transition={SPRING_SMOOTH}
                 style={{ display: "grid", gap: 22 }}
               >
-                <section style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 16 }}>
+                <section style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 210px), 1fr))", gap: 16 }}>
                   <SpotlightCard style={{ padding: 20 }}>
                     <span style={{ fontSize: 13, color: "var(--text-muted)", fontWeight: 600 }}>Ingresos Propios</span>
                     <strong className="gs-tabular" style={{ display: "block", fontSize: 25, marginTop: 8 }}>
@@ -1714,7 +1793,13 @@ export function SocioWorkspace() {
                       )}
                     </div>
 
-                    <div className="gs-rail">
+                    <div
+                      style={{
+                        display: "grid",
+                        gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 230px), 1fr))",
+                        gap: 14,
+                      }}
+                    >
                       {presets.map((preset) => {
                         const isSelected =
                           brand.colorPrimario.toLowerCase() === preset.colorPrimario.toLowerCase() &&
@@ -1727,7 +1812,7 @@ export function SocioWorkspace() {
                           <motion.button
                             key={preset.id}
                             type="button"
-                            whileHover={{ scale: 1.035, y: -4 }}
+                            whileHover={{ scale: 1.025, y: -4 }}
                             whileTap={{ scale: 0.98 }}
                             transition={SPRING_SNAPPY}
                             onClick={() => {
@@ -1742,7 +1827,7 @@ export function SocioWorkspace() {
                               applyLiveBrandToDocument(next);
                             }}
                             style={{
-                              width: 236,
+                              width: "100%",
                               padding: 14,
                               borderRadius: 18,
                               border: isSelected ? `2px solid ${preset.colorPrimario}` : "1px solid var(--border-line)",

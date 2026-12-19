@@ -1,6 +1,6 @@
 "use client";
 
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion } from "motion/react";
 import {
   ArrowRight,
   Building2,
@@ -12,7 +12,6 @@ import {
   Lock,
   Palette,
   ShieldCheck,
-  Smartphone,
   Sparkles,
   TrendingUp,
 } from "lucide-react";
@@ -73,10 +72,10 @@ const DEMO_BRANDS: readonly DemoSocioBrand[] = [
   {
     id: "violeta",
     name: "Atelier Pacífico",
-    host: "gestion.atelierpacifico.com",
+    host: "gestion.atelier.pe",
     primary: "#8b5cf6",
     accent: "#ec4899",
-    comunLabel: "Comercializadora Pacífico",
+    comunLabel: "Comercializadora",
     propioLabel: "Estudio Creativo",
     ingresos: 54190,
     ganancia: 18740,
@@ -102,7 +101,7 @@ export function LandingExperience({
 
   return (
     <div style={{ minHeight: "100dvh", display: "flex", flexDirection: "column" }}>
-      {/* Floating Apple/Linear Frosted Top Navbar */}
+      {/* Frosted Single-Row Top Navbar */}
       <header
         className="gs-glass"
         style={{
@@ -118,46 +117,58 @@ export function LandingExperience({
           style={{
             maxWidth: 1220,
             margin: "0 auto",
-            padding: "13px 24px",
+            padding: "12px clamp(14px, 3vw, 24px)",
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
-            flexWrap: "wrap",
-            gap: 14,
+            gap: 12,
           }}
         >
-          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 11, minWidth: 0 }}>
             <div
               style={{
-                width: 40,
-                height: 40,
-                borderRadius: 12,
+                width: 38,
+                height: 38,
+                borderRadius: 11,
                 background: `linear-gradient(135deg, ${activeDemo.primary}, ${activeDemo.accent})`,
                 color: "#ffffff",
                 display: "grid",
                 placeItems: "center",
                 boxShadow: `0 10px 24px -6px ${activeDemo.primary}80`,
                 transition: "background 350ms ease, box-shadow 350ms ease",
+                flexShrink: 0,
               }}
             >
-              <Building2 size={20} strokeWidth={1.85} />
+              <Building2 size={19} strokeWidth={1.85} />
             </div>
-            <div>
-              <strong style={{ display: "block", fontSize: 15, fontFamily: "var(--font-display)" }}>
+            <div style={{ minWidth: 0 }}>
+              <strong
+                style={{
+                  display: "block",
+                  fontSize: 15,
+                  fontFamily: "var(--font-display)",
+                  whiteSpace: "nowrap",
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                }}
+              >
                 Corporación G.S. S.A.C.
               </strong>
-              <span style={{ fontSize: 12, color: "var(--text-muted)" }}>
+              <span
+                className="gs-hide-sm"
+                style={{ fontSize: 12, color: "var(--text-muted)" }}
+              >
                 Enterprise Multi-Socio Suite · Lima {limaDate}
               </span>
             </div>
           </div>
 
-          <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-            <span className="gs-badge gs-badge-success">
+          <div style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
+            <span className="gs-badge gs-badge-success gs-hide-sm">
               <span className="gs-pulse-dot" />
-              PostgreSQL FORCE RLS activo
+              FORCE RLS activo
             </span>
-            <Link href="/login" className="gs-btn gs-btn-secondary gs-btn-sm">
+            <Link href="/login" className="gs-btn gs-btn-secondary gs-btn-sm gs-hide-sm">
               Acceso Socio
             </Link>
             <Link href="/admin" className="gs-btn gs-btn-primary gs-btn-sm">
@@ -173,23 +184,22 @@ export function LandingExperience({
           maxWidth: 1220,
           width: "100%",
           margin: "0 auto",
-          padding: "28px 24px 80px",
+          padding: "clamp(16px, 3vw, 28px) clamp(14px, 3vw, 24px) 72px",
           display: "grid",
-          gap: 32,
+          gap: 28,
         }}
       >
-        {/* ==================== CINEMATIC DARK STAGE HERO (STRIPE / LINEAR / APPLE) ==================== */}
+        {/* ==================== CINEMATIC DARK STAGE HERO ==================== */}
         <motion.section
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 18 }}
           animate={{ opacity: 1, y: 0 }}
           transition={SPRING_SMOOTH}
           className="gs-dark-stage"
           style={{
-            borderRadius: 30,
-            padding: "clamp(26px, 4vw, 52px)",
+            borderRadius: "clamp(20px, 3vw, 30px)",
+            padding: "clamp(20px, 4vw, 48px)",
           }}
         >
-          {/* Animated Ambient Orbs synced with activeDemo */}
           <div
             className="gs-aurora-orb"
             style={{
@@ -214,28 +224,22 @@ export function LandingExperience({
             }}
           />
 
-          <div
-            style={{
-              position: "relative",
-              zIndex: 2,
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(310px, 1fr))",
-              gap: 36,
-              alignItems: "center",
-            }}
-          >
+          <div className="gs-hero-grid">
             {/* Left Copy & CTAs */}
-            <div style={{ display: "grid", gap: 20 }}>
+            <div style={{ display: "grid", gap: 18, minWidth: 0 }}>
               <span
                 className="gs-badge"
                 style={{
                   width: "fit-content",
+                  maxWidth: "100%",
                   background: "rgba(255,255,255,0.08)",
                   borderColor: "rgba(255,255,255,0.16)",
                   color: "#e2e8f0",
+                  whiteSpace: "normal",
+                  lineHeight: 1.35,
                 }}
               >
-                <Sparkles size={13} style={{ color: activeDemo.accent }} />
+                <Sparkles size={13} style={{ color: activeDemo.accent, flexShrink: 0 }} />
                 Un solo despliegue · Marca blanca real + Privacidad absoluta
               </span>
 
@@ -243,7 +247,7 @@ export function LandingExperience({
                 className="gs-gradient-text"
                 style={{
                   margin: 0,
-                  fontSize: "clamp(32px, 4.4vw, 50px)",
+                  fontSize: "clamp(28px, 4.1vw, 48px)",
                   fontWeight: 800,
                   letterSpacing: "-0.035em",
                 }}
@@ -254,9 +258,9 @@ export function LandingExperience({
               <p
                 style={{
                   margin: 0,
-                  fontSize: 16,
-                  color: "rgba(226, 232, 240, 0.82)",
-                  maxWidth: 540,
+                  fontSize: "clamp(14px, 1.5vw, 16px)",
+                  color: "rgba(226, 232, 240, 0.84)",
+                  maxWidth: 560,
                 }}
               >
                 Unifica el <strong>Negocio Común</strong> y el <strong>Negocio Propio</strong> de
@@ -265,7 +269,7 @@ export function LandingExperience({
                 <strong>PostgreSQL FORCE RLS</strong>.
               </p>
 
-              <div style={{ display: "flex", gap: 12, flexWrap: "wrap", paddingTop: 4 }}>
+              <div className="gs-cta-row" style={{ paddingTop: 4 }}>
                 <Link
                   href="/admin"
                   className="gs-btn"
@@ -275,30 +279,37 @@ export function LandingExperience({
                     boxShadow: "0 16px 34px -8px rgba(0, 0, 0, 0.55)",
                   }}
                 >
-                  <ShieldCheck size={18} />
-                  Abrir Consola Administrador
-                  <ArrowRight size={16} />
+                  <ShieldCheck size={17} />
+                  Consola Administrador
+                  <ArrowRight size={15} />
                 </Link>
                 <Link
-                  href="/dashboard"
+                  href="/login"
                   className="gs-btn"
                   style={{
-                    background: "rgba(255,255,255,0.09)",
+                    background: "rgba(255,255,255,0.1)",
                     color: "#f8fafc",
-                    borderColor: "rgba(255,255,255,0.2)",
+                    borderColor: "rgba(255,255,255,0.22)",
                   }}
                 >
-                  <LayoutDashboard size={18} />
-                  Explorar Suite del Socio
+                  <LayoutDashboard size={17} />
+                  Acceso de Socio
                 </Link>
               </div>
 
-              {/* Interactive White-Label Theme Switcher Pills */}
-              <div style={{ display: "grid", gap: 10, paddingTop: 8 }}>
-                <span style={{ fontSize: 12, color: "rgba(203, 213, 225, 0.72)", fontWeight: 600 }}>
-                  PREVISUALIZA MARCA BLANCA EN VIVO (haz clic en cualquier socio):
+              {/* Symmetrical 2x2 White-Label Switcher */}
+              <div style={{ display: "grid", gap: 10, paddingTop: 6 }}>
+                <span
+                  style={{
+                    fontSize: 11,
+                    letterSpacing: "0.06em",
+                    color: "rgba(203, 213, 225, 0.75)",
+                    fontWeight: 700,
+                  }}
+                >
+                  SIMULADOR DE MARCA BLANCA EN VIVO:
                 </span>
-                <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                <div className="gs-demo-pills-grid">
                   {DEMO_BRANDS.map((b) => {
                     const active = b.id === activeDemo.id;
                     return (
@@ -308,9 +319,9 @@ export function LandingExperience({
                         onClick={() => setActiveDemo(b)}
                         style={{
                           position: "relative",
-                          padding: "8px 14px",
-                          borderRadius: 999,
-                          border: "1px solid rgba(255,255,255,0.16)",
+                          padding: "9px 12px",
+                          borderRadius: 12,
+                          border: "1px solid rgba(255,255,255,0.14)",
                           background: "transparent",
                           color: active ? "#ffffff" : "rgba(226,232,240,0.75)",
                           fontSize: 13,
@@ -319,6 +330,7 @@ export function LandingExperience({
                           display: "inline-flex",
                           alignItems: "center",
                           gap: 8,
+                          minWidth: 0,
                         }}
                       >
                         {active && (
@@ -328,8 +340,8 @@ export function LandingExperience({
                             style={{
                               position: "absolute",
                               inset: 0,
-                              borderRadius: 999,
-                              background: "rgba(255,255,255,0.14)",
+                              borderRadius: 12,
+                              background: "rgba(255,255,255,0.13)",
                               border: `1px solid ${b.primary}`,
                               zIndex: 0,
                             }}
@@ -339,14 +351,25 @@ export function LandingExperience({
                           style={{
                             position: "relative",
                             zIndex: 1,
-                            width: 10,
-                            height: 10,
+                            width: 9,
+                            height: 9,
                             borderRadius: 99,
                             background: b.primary,
                             boxShadow: `0 0 12px ${b.primary}`,
+                            flexShrink: 0,
                           }}
                         />
-                        <span style={{ position: "relative", zIndex: 1 }}>{b.name}</span>
+                        <span
+                          style={{
+                            position: "relative",
+                            zIndex: 1,
+                            whiteSpace: "nowrap",
+                            overflow: "hidden",
+                            textOverflow: "ellipsis",
+                          }}
+                        >
+                          {b.name}
+                        </span>
                       </button>
                     );
                   })}
@@ -354,15 +377,16 @@ export function LandingExperience({
               </div>
             </div>
 
-            {/* Right Interactive Live Mini-App Preview (Apple/Stripe Window) */}
+            {/* Right Live Mini-App Preview Window */}
             <div
               className="gs-float-slow"
               style={{
+                minWidth: 0,
                 borderRadius: 22,
-                background: "rgba(15, 23, 42, 0.76)",
+                background: "rgba(15, 23, 42, 0.8)",
                 border: "1px solid rgba(255,255,255,0.14)",
                 backdropFilter: "blur(24px)",
-                boxShadow: `0 28px 60px -16px rgba(0,0,0,0.75), 0 0 0 1px ${activeDemo.primary}30`,
+                boxShadow: `0 28px 60px -16px rgba(0,0,0,0.75), 0 0 0 1px ${activeDemo.primary}34`,
                 overflow: "hidden",
                 transition: "box-shadow 400ms ease",
               }}
@@ -370,48 +394,55 @@ export function LandingExperience({
               {/* Browser Chrome */}
               <div
                 style={{
-                  padding: "12px 16px",
+                  padding: "11px 14px",
                   borderBottom: "1px solid rgba(255,255,255,0.09)",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "space-between",
-                  gap: 10,
+                  gap: 8,
                 }}
               >
-                <div style={{ display: "flex", gap: 6 }}>
-                  <span style={{ width: 10, height: 10, borderRadius: 99, background: "#fb7185" }} />
-                  <span style={{ width: 10, height: 10, borderRadius: 99, background: "#fbbf24" }} />
-                  <span style={{ width: 10, height: 10, borderRadius: 99, background: "#34d399" }} />
+                <div style={{ display: "flex", gap: 5, flexShrink: 0 }}>
+                  <span style={{ width: 9, height: 9, borderRadius: 99, background: "#fb7185" }} />
+                  <span style={{ width: 9, height: 9, borderRadius: 99, background: "#fbbf24" }} />
+                  <span style={{ width: 9, height: 9, borderRadius: 99, background: "#34d399" }} />
                 </div>
                 <div
                   className="gs-mono"
                   style={{
                     fontSize: 11,
-                    padding: "4px 12px",
+                    padding: "4px 10px",
                     borderRadius: 99,
                     background: "rgba(255,255,255,0.07)",
                     color: "#cbd5e1",
                     display: "inline-flex",
                     alignItems: "center",
-                    gap: 6,
+                    gap: 5,
+                    minWidth: 0,
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                    whiteSpace: "nowrap",
                   }}
                 >
-                  <Lock size={11} style={{ color: "#34d399" }} />
-                  https://{activeDemo.host}
+                  <Lock size={10} style={{ color: "#34d399", flexShrink: 0 }} />
+                  <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>
+                    {activeDemo.host}
+                  </span>
                 </div>
-                <div style={{ display: "inline-flex", gap: 4 }}>
+                <div style={{ display: "inline-flex", gap: 4, flexShrink: 0 }}>
                   {(["PEN", "USD"] as const).map((c) => (
                     <button
                       key={c}
                       type="button"
                       onClick={() => setDemoCurrency(c)}
                       style={{
-                        padding: "3px 8px",
+                        padding: "3px 7px",
                         borderRadius: 6,
                         border: "none",
-                        background: demoCurrency === c ? activeDemo.primary : "rgba(255,255,255,0.08)",
+                        background:
+                          demoCurrency === c ? activeDemo.primary : "rgba(255,255,255,0.08)",
                         color: "#ffffff",
-                        fontSize: 11,
+                        fontSize: 10,
                         fontWeight: 700,
                         cursor: "pointer",
                       }}
@@ -423,9 +454,9 @@ export function LandingExperience({
               </div>
 
               {/* Dynamic Preview Body */}
-              <div style={{ padding: 22, display: "grid", gap: 18 }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                  <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              <div style={{ padding: 20, display: "grid", gap: 16 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
                     <motion.div
                       key={activeDemo.id}
                       initial={{ scale: 0.85, opacity: 0 }}
@@ -441,81 +472,117 @@ export function LandingExperience({
                         fontSize: 13,
                         display: "grid",
                         placeItems: "center",
+                        flexShrink: 0,
                       }}
                     >
                       {activeDemo.name.slice(0, 2).toUpperCase()}
                     </motion.div>
-                    <div>
-                      <strong style={{ display: "block", fontSize: 15, color: "#ffffff" }}>
+                    <div style={{ minWidth: 0 }}>
+                      <strong
+                        style={{
+                          display: "block",
+                          fontSize: 15,
+                          color: "#ffffff",
+                          whiteSpace: "nowrap",
+                          overflow: "hidden",
+                          textOverflow: "ellipsis",
+                        }}
+                      >
                         {activeDemo.name}
                       </strong>
                       <span style={{ fontSize: 12, color: "#94a3b8" }}>
-                        Consolidado Privado · 2 Áreas Activas
+                        Consolidado Privado · 2 Áreas
                       </span>
                     </div>
                   </div>
                   <span
                     className="gs-badge"
                     style={{
-                      background: `${activeDemo.primary}22`,
+                      background: `${activeDemo.primary}24`,
                       color: "#f8fafc",
                       borderColor: `${activeDemo.primary}55`,
+                      flexShrink: 0,
                     }}
                   >
                     WCAG AA
                   </span>
                 </div>
 
-                {/* Live Interpolated KPIs */}
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 10 }}>
                   <div
                     style={{
-                      padding: 14,
+                      padding: 13,
                       borderRadius: 14,
                       background: "rgba(255,255,255,0.05)",
                       border: "1px solid rgba(255,255,255,0.08)",
                     }}
                   >
-                    <small style={{ color: "#94a3b8", display: "block" }}>Ingresos consolidados</small>
+                    <small style={{ color: "#94a3b8", display: "block", fontSize: 11 }}>
+                      Ingresos totales
+                    </small>
                     <AnimatedMetric
                       value={activeDemo.ingresos}
                       formatter={fmtDemo}
-                      style={{ fontSize: 22, fontWeight: 800, color: "#ffffff", display: "block", marginTop: 4 }}
+                      style={{
+                        fontSize: "clamp(17px, 2vw, 22px)",
+                        fontWeight: 800,
+                        color: "#ffffff",
+                        display: "block",
+                        marginTop: 4,
+                      }}
                     />
                   </div>
                   <div
                     style={{
-                      padding: 14,
+                      padding: 13,
                       borderRadius: 14,
                       background: "rgba(255,255,255,0.05)",
                       border: "1px solid rgba(255,255,255,0.08)",
                     }}
                   >
-                    <small style={{ color: "#94a3b8", display: "block" }}>Ganancia neta</small>
+                    <small style={{ color: "#94a3b8", display: "block", fontSize: 11 }}>
+                      Ganancia neta
+                    </small>
                     <AnimatedMetric
                       value={activeDemo.ganancia}
                       formatter={fmtDemo}
-                      style={{ fontSize: 22, fontWeight: 800, color: activeDemo.accent, display: "block", marginTop: 4 }}
+                      style={{
+                        fontSize: "clamp(17px, 2vw, 22px)",
+                        fontWeight: 800,
+                        color: activeDemo.accent,
+                        display: "block",
+                        marginTop: 4,
+                      }}
                     />
                   </div>
                 </div>
 
-                {/* Animated Spline Area Chart */}
                 <div
                   style={{
-                    padding: "14px 12px 8px",
+                    padding: "13px 12px 8px",
                     borderRadius: 14,
                     background: "rgba(2, 6, 23, 0.45)",
                     border: "1px solid rgba(255,255,255,0.08)",
                   }}
                 >
-                  <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, color: "#94a3b8", marginBottom: 6 }}>
-                    <span>{activeDemo.comunLabel} + {activeDemo.propioLabel}</span>
-                    <span style={{ color: "#34d399", display: "inline-flex", alignItems: "center", gap: 4 }}>
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      gap: 8,
+                      fontSize: 11,
+                      color: "#94a3b8",
+                      marginBottom: 6,
+                    }}
+                  >
+                    <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                      {activeDemo.comunLabel} + {activeDemo.propioLabel}
+                    </span>
+                    <span style={{ color: "#34d399", display: "inline-flex", alignItems: "center", gap: 4, flexShrink: 0 }}>
                       <TrendingUp size={12} /> +18.4 %
                     </span>
                   </div>
-                  <svg viewBox="0 0 380 100" width="100%" height="94" style={{ display: "block", overflow: "visible" }}>
+                  <svg viewBox="0 0 380 100" width="100%" height="90" style={{ display: "block", overflow: "visible" }}>
                     <defs>
                       <linearGradient id="heroChartGrad" x1="0" y1="0" x2="0" y2="1">
                         <stop offset="0%" stopColor={activeDemo.primary} stopOpacity="0.45" />
@@ -557,8 +624,8 @@ export function LandingExperience({
           aria-label="Accesos directos de la plataforma"
           style={{
             display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(290px, 1fr))",
-            gap: 20,
+            gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 280px), 1fr))",
+            gap: 18,
           }}
         >
           {[
@@ -595,27 +662,27 @@ export function LandingExperience({
           ].map((card, i) => {
             const Icon = card.icon;
             return (
-              <Link key={card.href} href={card.href} style={{ textDecoration: "none", color: "inherit" }}>
-                <SpotlightCard delay={i * 0.06} style={{ padding: 26, height: "100%" }}>
-                  <div style={{ display: "grid", gap: 15 }}>
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <Link key={card.href} href={card.href} style={{ textDecoration: "none", color: "inherit", minWidth: 0 }}>
+                <SpotlightCard delay={i * 0.06} style={{ padding: 24, height: "100%" }}>
+                  <div style={{ display: "grid", gap: 14 }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
                       <div
                         style={{
-                          width: 48,
-                          height: 48,
-                          borderRadius: 14,
+                          width: 46,
+                          height: 46,
+                          borderRadius: 13,
                           background: card.tint,
                           color: card.ink,
                           display: "grid",
                           placeItems: "center",
                         }}
                       >
-                        <Icon size={23} strokeWidth={1.85} />
+                        <Icon size={22} strokeWidth={1.85} />
                       </div>
                       <span className="gs-badge gs-badge-neutral">{card.step}</span>
                     </div>
                     <div>
-                      <h2 style={{ margin: "0 0 6px", fontSize: 20 }}>{card.title}</h2>
+                      <h2 style={{ margin: "0 0 6px", fontSize: 19 }}>{card.title}</h2>
                       <p style={{ margin: 0, fontSize: 14, color: "var(--text-muted)" }}>{card.desc}</p>
                     </div>
                     <span
@@ -642,8 +709,8 @@ export function LandingExperience({
           aria-label="Capacidades empresariales verificadas"
           style={{
             display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
-            gap: 18,
+            gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 240px), 1fr))",
+            gap: 16,
           }}
         >
           {[
@@ -674,8 +741,8 @@ export function LandingExperience({
           ].map((item, idx) => {
             const Icon = item.icon;
             return (
-              <SpotlightCard key={item.title} delay={0.12 + idx * 0.05} style={{ padding: 22 }}>
-                <div style={{ display: "grid", gap: 12 }}>
+              <SpotlightCard key={item.title} delay={0.1 + idx * 0.04} style={{ padding: 20 }}>
+                <div style={{ display: "grid", gap: 11 }}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                     <Icon size={20} style={{ color: "var(--brand-primary)" }} />
                     <span className="gs-badge gs-badge-brand">{item.badge}</span>
@@ -688,8 +755,8 @@ export function LandingExperience({
           })}
         </section>
 
-        {/* Architectural Footer Pill */}
-        <SpotlightCard interactive={false} delay={0.2} style={{ padding: "18px 24px" }}>
+        {/* Architectural Footer */}
+        <SpotlightCard interactive={false} delay={0.18} style={{ padding: "18px 22px" }}>
           <div
             style={{
               display: "flex",
@@ -699,7 +766,7 @@ export function LandingExperience({
               gap: 14,
             }}
           >
-            <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
               <span
                 style={{
                   display: "inline-flex",

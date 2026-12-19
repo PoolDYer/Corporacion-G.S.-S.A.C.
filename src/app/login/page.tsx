@@ -1,6 +1,6 @@
 "use client";
 
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion } from "motion/react";
 import {
   AlertCircle,
   ArrowRight,
@@ -8,6 +8,7 @@ import {
   CheckCircle2,
   Eye,
   EyeOff,
+  Globe,
   KeyRound,
   Loader2,
   Lock,
@@ -22,6 +23,8 @@ import { SPRING_SNAPPY, SPRING_SMOOTH } from "../components/MotionPrimitives";
 
 export default function SocioLoginPage() {
   const [hostLabel, setHostLabel] = useState("espacio-privado");
+  const [isRootHost, setIsRootHost] = useState(false);
+  const [jumpSlug, setJumpSlug] = useState("");
   const [step, setStep] = useState<"LOGIN" | "CHANGE_PASSWORD">("LOGIN");
 
   const [email, setEmail] = useState("");
@@ -37,7 +40,20 @@ export default function SocioLoginPage() {
 
   useEffect(() => {
     setHostLabel(window.location.host);
+    const hn = window.location.hostname.toLowerCase();
+    setIsRootHost(hn === "localhost" || hn === "127.0.0.1");
   }, []);
+
+  function handleJumpToSocio(e: FormEvent) {
+    e.preventDefault();
+    const clean = jumpSlug
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9-]/g, "");
+    if (!clean) return;
+    const port = window.location.port ? `:${window.location.port}` : "";
+    window.location.href = `${window.location.protocol}//${clean}.localhost${port}/login`;
+  }
 
   const passwordStrength =
     newPassword.length === 0
@@ -274,6 +290,40 @@ export default function SocioLoginPage() {
                   </p>
                 </div>
 
+                {isRootHost && (
+                  <form
+                    onSubmit={handleJumpToSocio}
+                    style={{
+                      padding: 14,
+                      borderRadius: 14,
+                      background: "var(--brand-soft)",
+                      border: "1px solid color-mix(in srgb, var(--brand-primary) 24%, transparent)",
+                      display: "grid",
+                      gap: 10,
+                    }}
+                  >
+                    <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, fontWeight: 700, color: "var(--brand-primary)" }}>
+                      <Globe size={15} /> Ingresa primero el subdominio de tu socio
+                    </div>
+                    <div style={{ display: "flex", gap: 8 }}>
+                      <input
+                        value={jumpSlug}
+                        onChange={(e) => setJumpSlug(e.target.value)}
+                        placeholder="ej. norte"
+                        aria-label="Slug del socio"
+                        className="gs-input gs-mono"
+                        style={{ minHeight: 38, fontSize: 13 }}
+                      />
+                      <button type="submit" className="gs-btn gs-btn-primary gs-btn-sm">
+                        Ir <ArrowRight size={14} />
+                      </button>
+                    </div>
+                    <span style={{ fontSize: 12, color: "var(--text-muted)" }}>
+                      Te redirigirá a <code className="gs-mono">{jumpSlug || "slug"}.localhost:3000/login</code>
+                    </span>
+                  </form>
+                )}
+
                 {error && (
                   <motion.div
                     initial={{ opacity: 0, y: -6 }}
@@ -419,6 +469,40 @@ export default function SocioLoginPage() {
                     Reemplaza la clave temporal para proteger tu espacio financiero privado.
                   </p>
                 </div>
+
+                {isRootHost && (
+                  <form
+                    onSubmit={handleJumpToSocio}
+                    style={{
+                      padding: 14,
+                      borderRadius: 14,
+                      background: "var(--brand-soft)",
+                      border: "1px solid color-mix(in srgb, var(--brand-primary) 24%, transparent)",
+                      display: "grid",
+                      gap: 10,
+                    }}
+                  >
+                    <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, fontWeight: 700, color: "var(--brand-primary)" }}>
+                      <Globe size={15} /> Ingresa primero el subdominio de tu socio
+                    </div>
+                    <div style={{ display: "flex", gap: 8 }}>
+                      <input
+                        value={jumpSlug}
+                        onChange={(e) => setJumpSlug(e.target.value)}
+                        placeholder="ej. norte"
+                        aria-label="Slug del socio"
+                        className="gs-input gs-mono"
+                        style={{ minHeight: 38, fontSize: 13 }}
+                      />
+                      <button type="submit" className="gs-btn gs-btn-primary gs-btn-sm">
+                        Ir <ArrowRight size={14} />
+                      </button>
+                    </div>
+                    <span style={{ fontSize: 12, color: "var(--text-muted)" }}>
+                      Te redirigirá a <code className="gs-mono">{jumpSlug || "slug"}.localhost:3000/login</code>
+                    </span>
+                  </form>
+                )}
 
                 {error && (
                   <div role="alert" className="gs-alert gs-alert-danger">

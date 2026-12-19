@@ -1,6 +1,6 @@
 "use client";
 
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion } from "motion/react";
 import {
   AlertCircle,
   Building2,
@@ -628,7 +628,7 @@ export function PlatformAdminConsole() {
           </div>
 
           <div style={{ display: "flex", alignItems: "center", gap: 9, flexWrap: "wrap" }}>
-            <span className={health?.dbOk ? "gs-badge gs-badge-success" : "gs-badge gs-badge-danger"}>
+            <span className={health?.dbOk ? "gs-badge gs-badge-success gs-hide-sm" : "gs-badge gs-badge-danger gs-hide-sm"}>
               <span className="gs-pulse-dot" />
               {health?.dbOk ? "PostgreSQL operativo" : "Error BD"}
             </span>
@@ -645,7 +645,7 @@ export function PlatformAdminConsole() {
             <button
               type="button"
               onClick={() => void refreshSession()}
-              className="gs-btn gs-btn-secondary gs-btn-sm"
+              className="gs-btn gs-btn-secondary gs-btn-sm gs-hide-sm"
               aria-label="Actualizar"
             >
               <RefreshCw size={15} />
@@ -673,7 +673,7 @@ export function PlatformAdminConsole() {
           aria-label="Indicadores de plataforma"
           style={{
             display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+            gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 210px), 1fr))",
             gap: 16,
           }}
         >
@@ -791,7 +791,7 @@ export function PlatformAdminConsole() {
               <div
                 style={{
                   display: "grid",
-                  gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+                  gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 210px), 1fr))",
                   gap: 12,
                 }}
               >
@@ -1051,7 +1051,7 @@ export function PlatformAdminConsole() {
             <div
               style={{
                 display: "grid",
-                gridTemplateColumns: "repeat(auto-fill, minmax(310px, 1fr))",
+                gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 300px), 1fr))",
                 gap: 16,
               }}
             >
