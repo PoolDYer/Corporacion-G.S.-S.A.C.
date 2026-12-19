@@ -11,6 +11,8 @@
     "start": "next start --hostname 127.0.0.1",
     "typecheck": "next typegen && tsc --noEmit",
     "arch:check": "depcruise src --config .dependency-cruiser.cjs",
+    "db:migrate": "tsx scripts/db-migrate.ts",
+    "db:seed-admin": "tsx scripts/db-seed-admin.ts",
     "test": "tsx --test tests/**/*.test.ts",
     "test:coverage": "node --import tsx --test --experimental-test-coverage tests/**/*.test.ts"
   },
@@ -23,6 +25,7 @@
     "zod": "^4.1.12"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3",
     "@types/node": "^24.10.0",
     "@types/pg": "^8.15.6",
     "@types/react": "^19.2.0",

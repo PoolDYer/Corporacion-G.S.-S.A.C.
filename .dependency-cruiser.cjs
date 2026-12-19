@@ -14,7 +14,7 @@ module.exports = {
       severity: "error",
       from: { path: "^src/shared-kernel" },
       to: {
-        path: "^src/(modules|app|composition)|^node:(fs|http|https|net|dns)|^(next|pg|react|zod)",
+        path: "^src/(modules|app|composition|infrastructure)|^node:(fs|http|https|net|dns)|^(next|pg|react|zod)",
       },
     },
     {
@@ -23,7 +23,7 @@ module.exports = {
       severity: "error",
       from: { path: "^src/modules/([^/]+)/domain" },
       to: {
-        path: "^src/modules/[^/]+/(application|infrastructure|interface)|^src/(app|composition)|^node:(fs|http|https|net|dns)|^(next|pg|react|zod)",
+        path: "^src/modules/[^/]+/(application|infrastructure|interface)|^src/(app|composition|infrastructure)|^node:(fs|http|https|net|dns)|^(next|pg|react|zod)",
       },
     },
     {
@@ -32,7 +32,7 @@ module.exports = {
       severity: "error",
       from: { path: "^src/modules/([^/]+)/application" },
       to: {
-        path: "^src/modules/[^/]+/(infrastructure|interface)|^src/(app|composition)|^(next|pg|react)",
+        path: "^src/modules/[^/]+/(infrastructure|interface)|^src/(app|composition|infrastructure)|^(next|pg|react)",
       },
     },
     {

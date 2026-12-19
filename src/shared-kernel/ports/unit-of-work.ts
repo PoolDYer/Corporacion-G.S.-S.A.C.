@@ -6,12 +6,10 @@ export interface SocioExecutionContext {
   readonly role: "SOCIO_OWNER" | "SOCIO_COLLABORATOR";
 }
 
-export interface QueryResultRow {
-  readonly [column: string]: unknown;
-}
+export type QueryResultRow = object;
 
 export interface ITransactionContext {
-  query<T extends QueryResultRow = QueryResultRow>(
+  query<T extends QueryResultRow = Record<string, unknown>>(
     sql: string,
     params?: readonly unknown[],
   ): Promise<{ readonly rows: readonly T[]; readonly rowCount: number }>;
