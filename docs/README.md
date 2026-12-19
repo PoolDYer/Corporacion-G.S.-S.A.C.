@@ -47,6 +47,6 @@ docs/
 
 | Fase | Estado | Resumen |
 |---|---|---|
-| **Fase 1 — Análisis de Requisitos** | ✅ Completada | 9 documentos + índice: visión, actores, 64 RF, 28 RNF, 36 HU, 10 CU, 30 RN con fórmulas exactas, matriz de trazabilidad y criterios de calidad (ISO 25010, Quality Gates, DoR/DoD). |
+| **Fase 1 — Análisis de Requisitos** | ✅ Completada | 9 documentos + índice: visión, actores, 67 RF (con PWA), 29 RNF, 36 HU, 10 CU, 30 RN con fórmulas exactas, matriz de trazabilidad y criterios de calidad (ISO 25010, Quality Gates, DoR/DoD). |
 | **Fase 2 — Diseño del Sistema** | ✅ Completada | 8 documentos + índice + 3 diagramas Archify (HTML + SVG): Monolito Modular, Clean Architecture, SOLID, 10 patrones, RLS, ERD, Marca Blanca/Caddy, VPS y SDD/ADRs. |
 | **Fase 3 — Implementación SDD (Spec Kit)** | 🔜 Siguiente | Inicialización de Spec Kit (`000-bootstrap-constitution`) y desarrollo iterativo por especificaciones (`001` a `008`). |
