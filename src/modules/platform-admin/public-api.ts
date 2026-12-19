@@ -5,3 +5,17 @@
  */
 export const MODULE_NAME = "platform-admin" as const;
 
+export const PLATFORM_ADMIN_EVENTS = {
+  SOCIO_CREATED: "SocioCreated",
+  SOCIO_SUSPENDED: "SocioSuspended",
+  SOCIO_REACTIVATED: "SocioReactivated",
+  SOCIO_OWNER_PASSWORD_RESET: "SocioOwnerPasswordReset",
+} as const;
+
+export type {
+  PlatformAdminUser,
+  SocioEventAction,
+  SocioEventRecord,
+  SocioStatus,
+  SocioSummary,
+} from "./domain/entities/socio";
