@@ -49,13 +49,29 @@ $$\text{Ratio} = \frac{L_{\max} + 0.05}{L_{\min} + 0.05}$$
   2. Procesamiento con `sharp`: redimensiona a tamaños estándar (header logo, login logo, PWA `192×192`, `512×512`, `180×180` Apple Touch), elimina EXIF/metadatos y guarda en `/data/uploads/<socio_id>/branding/`.
   3. Se sirve mediante ruta controlada con caché HTTP `Cache-Control: public, max-age=31536000, immutable` usando hash en el nombre de archivo.
 
-### 1.4 PWA Dinámica por Socio
-El archivo `src/app/manifest.ts` lee el encabezado `Host` de la solicitud, resuelve la `marca` del socio y devuelve dinámicamente:
-- `name` y `short_name`: `marca.nombre_panel`
-- `theme_color` y `background_color`: `marca.color_primario` y color de fondo del modo elegido
-- `icons`: rutas hacia los íconos generados para ese socio
+### 1.4 Arquitectura de PWA Dinámica por Socio
 
-Así cada socio y sus colaboradores instalan la aplicación en Android/iOS/PC viendo únicamente su propia marca.
+Cada subdominio (`socio.dominio.com`) y dominio propio (`panel.miempresa.com`) es un **origen web independiente** para el navegador, lo que permite que cada socio instale su propia Aplicación Web Progresiva aislada con nombre, ícono, colores y Service Worker propios.
+
+```mermaid
+flowchart LR
+    NAV["Navegador Móvil / PC\nAndroid · iOS · Desktop"] -->|"GET /manifest.webmanifest"| MAN["src/app/manifest.ts\nResuelve Host → marca"]
+    NAV -->|"Registra /sw.js"| SW["Service Worker por Origen"]
+    SW -->|"Assets estáticos / íconos"| CACHE[("Cache Storage\nApp Shell")]
+    SW -->|"/api/* y rutas autenticadas\nNetwork-Only"| NET["Servidor Next.js\nDatos en tiempo real"]
+    SW -->|"Sin red"| OFF["Pantalla Offline\nSin operaciones parciales"]
+```
+
+1. **Manifiesto dinámico (`src/app/manifest.ts`):**
+   - Lee el encabezado `Host` y entrega en JSON: `name` y `short_name` (`marca.nombre_panel`), `start_url: "/dashboard"`, `scope: "/"`, `display: "standalone"`, `theme_color: marca.color_primario`, `background_color` (según modo claro/oscuro) e `icons` (`192×192`, `512×512` `purpose: "any"`, `512×512` `purpose: "maskable"`).
+2. **Compatibilidad iOS (Safari):**
+   - El `RootLayout` SSR inyecta `<link rel="apple-touch-icon" href="/api/branding/icon-180.png">`, `<meta name="apple-mobile-web-app-capable" content="yes">`, `<meta name="apple-mobile-web-app-title" content="...">` y `theme-color` dinámico.
+3. **Estrategia de caché segura del Service Worker (`/sw.js`):**
+   - **Activos inmutables (`/_next/static/*`, fuentes, íconos de marca con hash):** estrategia `Cache-First` con invalidación automática por versión de despliegue.
+   - **Endpoints de negocio (`/api/*`, Server Actions, páginas financieras):** estrategia estricta **`Network-Only`** (nunca se almacenan saldos, ventas ni stock en `Cache Storage` o `IndexedDB`), evitando datos obsoletos o filtraciones en celulares compartidos.
+   - **Modo sin conexión:** ante fallo de red en navegación, responde con una pantalla ligera `/offline` con la marca del socio indicando reconectar antes de registrar movimientos.
+   - **Cierre de sesión y suspensión:** al ejecutar logout o recibir `403 SUSPENDIDO`, el cliente envía un mensaje al Service Worker para purgar cachés dinámicos y refrescar el estado.
+   - **Actualización transparente:** cuando se despliega una nueva versión, el nuevo Service Worker avisa con un banner discreto ("Nueva versión disponible — Actualizar").
 
 ---
 
