@@ -11,6 +11,7 @@ export {
   THEME_PRESETS,
   WcagContrastPolicy,
   buildBrandCssVariables,
+  validateBrandLogoAsset,
   validateImageMagicBytes,
 } from "./domain/entities/branding";
 

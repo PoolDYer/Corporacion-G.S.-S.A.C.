@@ -34,7 +34,9 @@ import {
   Sparkles,
   Store,
   Sun,
+  Trash2,
   TrendingUp,
+  Upload,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import {
@@ -141,6 +143,9 @@ interface CommerceSummaryDto {
 
 interface BrandingDto {
   readonly nombrePanel: string;
+  readonly logoClaroUrl?: string | null;
+  readonly logoOscuroUrl?: string | null;
+  readonly iconoPwaUrl?: string | null;
   readonly colorPrimario: string;
   readonly colorSecundario: string;
   readonly colorAcento: string;
@@ -252,12 +257,16 @@ export function SocioWorkspace() {
   // Branding State
   const [brand, setBrand] = useState<BrandingDto>({
     nombrePanel: "Mi Panel Empresarial",
+    logoClaroUrl: null,
+    logoOscuroUrl: null,
+    iconoPwaUrl: null,
     colorPrimario: "#2563eb",
     colorSecundario: "#0b1120",
     colorAcento: "#06b6d4",
     tipografia: "Plus Jakarta Sans",
     modo: "light",
   });
+  const [uploadingSlot, setUploadingSlot] = useState<"claro" | "oscuro" | null>(null);
   const [presets, setPresets] = useState<PresetDto[]>([]);
   const [lastContrast, setLastContrast] = useState<number | null>(null);
 
@@ -452,6 +461,57 @@ export function SocioWorkspace() {
     }
     window.location.href = "/login";
   }
+
+  async function handleLogoUpload(slot: "claro" | "oscuro", file: File | null) {
+    if (!file) return;
+    setUploadingSlot(slot);
+    try {
+      const form = new FormData();
+      form.append("file", file);
+      form.append("slot", slot);
+      const res = await fetch("/api/branding/logo", {
+        method: "POST",
+        body: form,
+      });
+      const json = (await res.json().catch(() => ({}))) as {
+        error?: string;
+        brand?: BrandingDto;
+        format?: string;
+      };
+      if (!res.ok || !json.brand) {
+        pushToast("danger", json.error ?? "No se pudo subir el logotipo.");
+        return;
+      }
+      setBrand(json.brand);
+      pushToast(
+        "success",
+        `Logotipo (${json.format?.toUpperCase() ?? "imagen"}) actualizado en tu panel.`,
+      );
+    } finally {
+      setUploadingSlot(null);
+    }
+  }
+
+  async function handleRemoveLogo(slot: "claro" | "oscuro") {
+    setUploadingSlot(slot);
+    try {
+      const res = await fetch(`/api/branding/logo?slot=${slot}`, { method: "DELETE" });
+      const json = (await res.json().catch(() => ({}))) as { error?: string; brand?: BrandingDto };
+      if (!res.ok || !json.brand) {
+        pushToast("danger", json.error ?? "No se pudo quitar el logotipo.");
+        return;
+      }
+      setBrand(json.brand);
+      pushToast("success", "Logotipo removido; se restauraron las iniciales.");
+    } finally {
+      setUploadingSlot(null);
+    }
+  }
+
+  const activeLogoUrl =
+    brand.modo === "dark"
+      ? (brand.logoOscuroUrl ?? brand.logoClaroUrl ?? null)
+      : (brand.logoClaroUrl ?? brand.logoOscuroUrl ?? null);
 
   async function handleSaveBranding(e: FormEvent) {
     e.preventDefault();
@@ -971,20 +1031,34 @@ export function SocioWorkspace() {
         <div style={{ display: "flex", alignItems: "center", gap: 11, padding: "4px 6px 20px" }}>
           <div
             style={{
-              width: 42,
-              height: 42,
+              width: 44,
+              height: 44,
               borderRadius: 13,
-              background: "linear-gradient(135deg, var(--brand-primary), var(--brand-accent))",
+              background: activeLogoUrl
+                ? "var(--surface-bg)"
+                : "linear-gradient(135deg, var(--brand-primary), var(--brand-accent))",
+              border: activeLogoUrl ? "1px solid var(--border-line)" : "none",
               color: "var(--brand-on-primary)",
               fontWeight: 800,
               fontSize: 15,
               display: "grid",
               placeItems: "center",
-              boxShadow: "var(--shadow-brand)",
+              boxShadow: activeLogoUrl ? "var(--shadow-xs)" : "var(--shadow-brand)",
+              overflow: "hidden",
+              padding: activeLogoUrl ? 4 : 0,
               flexShrink: 0,
             }}
           >
-            {brand.nombrePanel.slice(0, 2).toUpperCase()}
+            {activeLogoUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={activeLogoUrl}
+                alt={`Logo ${brand.nombrePanel}`}
+                style={{ width: "100%", height: "100%", objectFit: "contain" }}
+              />
+            ) : (
+              brand.nombrePanel.slice(0, 2).toUpperCase()
+            )}
           </div>
           <div style={{ minWidth: 0 }}>
             <strong
@@ -1803,6 +1877,129 @@ export function SocioWorkspace() {
                 transition={SPRING_SMOOTH}
                 style={{ display: "grid", gap: 22 }}
               >
+                {/* Logotipo de Marca (PNG, JPG, WebP, SVG) */}
+                <SpotlightCard interactive={false} style={{ padding: 24 }}>
+                  <div style={{ display: "grid", gap: 18 }}>
+                    <div>
+                      <h2 style={{ margin: 0, fontSize: 20 }}>Logotipo de tu Organización</h2>
+                      <p style={{ margin: "4px 0 0", fontSize: 13, color: "var(--text-muted)" }}>
+                        Sube tu logo en <strong>PNG, JPG, WebP o SVG</strong> (máx. 5 MB). Se mostrará
+                        en tu barra lateral, reportes PDF e ícono de app PWA.
+                      </p>
+                    </div>
+
+                    <div
+                      style={{
+                        display: "grid",
+                        gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 290px), 1fr))",
+                        gap: 16,
+                      }}
+                    >
+                      {(
+                        [
+                          {
+                            slot: "claro" as const,
+                            title: "Logo Principal",
+                            desc: "Usado en tu panel y reportes (recomendado fondo transparente).",
+                            url: brand.logoClaroUrl ?? null,
+                            previewBg: "#ffffff",
+                          },
+                          {
+                            slot: "oscuro" as const,
+                            title: "Logo Modo Oscuro (opcional)",
+                            desc: "Si tu logo es oscuro, sube una versión clara para el modo oscuro.",
+                            url: brand.logoOscuroUrl ?? null,
+                            previewBg: "#0b1120",
+                          },
+                        ]
+                      ).map((box) => {
+                        const busy = uploadingSlot === box.slot;
+                        return (
+                          <div
+                            key={box.slot}
+                            style={{
+                              padding: 16,
+                              borderRadius: 16,
+                              background: "var(--surface-bg)",
+                              border: "1px solid var(--border-line)",
+                              display: "flex",
+                              alignItems: "center",
+                              gap: 16,
+                              flexWrap: "wrap",
+                            }}
+                          >
+                            <div
+                              style={{
+                                width: 68,
+                                height: 68,
+                                borderRadius: 16,
+                                background: box.url
+                                  ? box.previewBg
+                                  : "linear-gradient(135deg, var(--brand-primary), var(--brand-accent))",
+                                border: "1px solid var(--border-line)",
+                                display: "grid",
+                                placeItems: "center",
+                                overflow: "hidden",
+                                padding: box.url ? 8 : 0,
+                                color: "var(--brand-on-primary)",
+                                fontWeight: 800,
+                                fontSize: 20,
+                                flexShrink: 0,
+                              }}
+                            >
+                              {box.url ? (
+                                // eslint-disable-next-line @next/next/no-img-element
+                                <img
+                                  src={box.url}
+                                  alt={box.title}
+                                  style={{ width: "100%", height: "100%", objectFit: "contain" }}
+                                />
+                              ) : (
+                                brand.nombrePanel.slice(0, 2).toUpperCase()
+                              )}
+                            </div>
+
+                            <div style={{ flex: "1 1 170px", display: "grid", gap: 6 }}>
+                              <strong style={{ fontSize: 15 }}>{box.title}</strong>
+                              <span style={{ fontSize: 12, color: "var(--text-muted)" }}>{box.desc}</span>
+                              <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 4 }}>
+                                <label
+                                  className="gs-btn gs-btn-primary gs-btn-sm"
+                                  style={{ cursor: busy ? "wait" : "pointer" }}
+                                >
+                                  {busy ? <Loader2 size={14} className="gs-spin" /> : <Upload size={14} />}
+                                  {box.url ? "Cambiar" : "Subir logo"}
+                                  <input
+                                    type="file"
+                                    accept=".png,.jpg,.jpeg,.webp,.svg,image/png,image/jpeg,image/webp,image/svg+xml"
+                                    disabled={busy}
+                                    style={{ display: "none" }}
+                                    onChange={(e) => {
+                                      const f = e.target.files?.[0] ?? null;
+                                      e.target.value = "";
+                                      void handleLogoUpload(box.slot, f);
+                                    }}
+                                  />
+                                </label>
+                                {box.url && (
+                                  <button
+                                    type="button"
+                                    disabled={busy}
+                                    onClick={() => void handleRemoveLogo(box.slot)}
+                                    className="gs-btn gs-btn-danger gs-btn-sm"
+                                  >
+                                    <Trash2 size={14} /> Quitar
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </SpotlightCard>
+
                 {/* Netflix-Style Interactive Theme Rail */}
                 <SpotlightCard interactive={false} style={{ padding: 24 }}>
                   <div style={{ display: "grid", gap: 18 }}>
@@ -2194,16 +2391,30 @@ export function SocioWorkspace() {
                           width: 58,
                           height: 58,
                           borderRadius: 15,
-                          background: "linear-gradient(135deg, var(--brand-primary), var(--brand-accent))",
-                          color: "#ffffff",
+                          background: activeLogoUrl
+                            ? "var(--surface-card)"
+                            : "linear-gradient(135deg, var(--brand-primary), var(--brand-accent))",
+                          border: activeLogoUrl ? "1px solid var(--border-line)" : "none",
+                          color: "var(--brand-on-primary)",
                           fontWeight: 800,
                           fontSize: 20,
                           display: "grid",
                           placeItems: "center",
-                          boxShadow: "var(--shadow-brand)",
+                          overflow: "hidden",
+                          padding: activeLogoUrl ? 6 : 0,
+                          boxShadow: activeLogoUrl ? "var(--shadow-sm)" : "var(--shadow-brand)",
                         }}
                       >
-                        {brand.nombrePanel.slice(0, 2).toUpperCase()}
+                        {activeLogoUrl ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={activeLogoUrl}
+                            alt={`Ícono PWA ${brand.nombrePanel}`}
+                            style={{ width: "100%", height: "100%", objectFit: "contain" }}
+                          />
+                        ) : (
+                          brand.nombrePanel.slice(0, 2).toUpperCase()
+                        )}
                       </div>
                       <span style={{ fontSize: 10, fontWeight: 600, maxWidth: 74, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                         {brand.nombrePanel}

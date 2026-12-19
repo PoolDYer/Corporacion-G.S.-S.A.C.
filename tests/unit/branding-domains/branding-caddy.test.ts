@@ -6,6 +6,7 @@ import {
   THEME_PRESETS,
   WcagContrastPolicy,
   buildBrandCssVariables,
+  validateBrandLogoAsset,
   validateImageMagicBytes,
 } from "../../../src/modules/branding-domains/public-api";
 import {
@@ -95,6 +96,26 @@ describe("Marca Blanca WCAG AA, Magic Bytes, Permisos y Service Worker PWA (MQ-1
     assert.ok(isOk(validateImageMagicBytes(webp)));
     assert.ok(isErr(validateImageMagicBytes(svgScript)));
     assert.ok(isErr(validateImageMagicBytes(new Uint8Array(0))));
+  });
+
+  it("validateBrandLogoAsset acepta PNG, JPG, WebP y SVG estático limpio, pero bloquea SVG con XSS", () => {
+    const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    const jpg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0]);
+    const cleanSvg = new TextEncoder().encode(
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><circle cx="32" cy="32" r="28" fill="#1d4ed8"/></svg>',
+    );
+    const xssSvg1 = new TextEncoder().encode('<svg onload="alert(1)"><rect width="10" height="10"/></svg>');
+    const xssSvg2 = new TextEncoder().encode('<svg><script>alert(1)</script></svg>');
+
+    const rPng = validateBrandLogoAsset(png);
+    const rJpg = validateBrandLogoAsset(jpg);
+    const rSvg = validateBrandLogoAsset(cleanSvg);
+    assert.ok(isOk(rPng) && rPng.value.format === "png");
+    assert.ok(isOk(rJpg) && rJpg.value.format === "jpg");
+    assert.ok(isOk(rSvg) && rSvg.value.format === "svg");
+
+    assert.ok(isErr(validateBrandLogoAsset(xssSvg1)));
+    assert.ok(isErr(validateBrandLogoAsset(xssSvg2)));
   });
 
   it("ModulePermissionPolicy da acceso total a SOCIO_OWNER y granular a SOCIO_COLLABORATOR", () => {

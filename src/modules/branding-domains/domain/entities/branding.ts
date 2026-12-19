@@ -278,6 +278,44 @@ export function validateImageMagicBytes(
   );
 }
 
+const DANGEROUS_SVG_PATTERN =
+  /<\s*(?:script|foreignobject|iframe|object|embed|applet|meta|link)\b|\bon[a-z]+\s*=|javascript\s*:|vbscript\s*:|data\s*:\s*text\/html/i;
+
+/**
+ * Valida activos de logotipo de marca blanca: PNG, JPEG, WebP (magic bytes) y SVG seguro
+ * (rechazando estrictamente cualquier vector XSS como <script>, event handlers o foreignObject).
+ */
+export function validateBrandLogoAsset(
+  buffer: Uint8Array,
+): Result<{ readonly format: "png" | "jpg" | "webp" | "svg"; readonly mimeType: string }, ValidationError> {
+  if (buffer.byteLength === 0 || buffer.byteLength > MAX_UPLOAD_BYTES) {
+    return err(new ValidationError("El logotipo debe pesar entre 1 byte y 5 MB."));
+  }
+
+  const raster = validateImageMagicBytes(buffer);
+  if (raster.ok) {
+    if (raster.value.format === "png") return ok({ format: "png", mimeType: "image/png" });
+    if (raster.value.format === "jpeg") return ok({ format: "jpg", mimeType: "image/jpeg" });
+    return ok({ format: "webp", mimeType: "image/webp" });
+  }
+
+  // Verificar si es un SVG XML estático seguro
+  const text = new TextDecoder("utf-8", { fatal: false }).decode(buffer).trim();
+  const startsAsSvg = /^(?:<\?xml[\s\S]*?\?>\s*)?(?:<!DOCTYPE\s+svg[\s\S]*?>\s*)?<svg[\s>]/i.test(text);
+  const closesSvg = /<\/svg\s*>$/i.test(text);
+  if (!startsAsSvg || !closesSvg) {
+    return err(
+      new ValidationError("Formato no soportado. Sube un logotipo válido en formato PNG, JPG, WebP o SVG."),
+    );
+  }
+  if (DANGEROUS_SVG_PATTERN.test(text)) {
+    return err(
+      new ValidationError("El archivo SVG contiene scripts o atributos activos no permitidos por seguridad."),
+    );
+  }
+  return ok({ format: "svg", mimeType: "image/svg+xml" });
+}
+
 export function buildBrandCssVariables(brand: SocioBranding): string {
   const surface = SURFACE_COLORS[brand.modo];
   const primaryHex = HexColor.create(brand.colorPrimario);

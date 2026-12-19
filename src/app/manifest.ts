@@ -15,7 +15,10 @@ export default async function manifest(): Promise<MetadataRoute.Manifest> {
   let iconUrl = "/icons/default-512.png";
 
   try {
-    if (process.env.DATABASE_PLATFORM_ADMIN_URL && process.env.DATABASE_APP_URL) {
+    const dbReady =
+      (process.env.DATABASE_PLATFORM_ADMIN_URL && process.env.DATABASE_APP_URL) ||
+      Boolean(process.env.LOCAL_PGLITE_DIR);
+    if (dbReady) {
       const services = createSocioAccessServices();
       const tenant = await services.resolveTenant.execute(host);
       if (tenant && tenant.estado === "ACTIVO") {
@@ -23,6 +26,7 @@ export default async function manifest(): Promise<MetadataRoute.Manifest> {
         themeColor = tenant.brand.colorPrimario;
         backgroundColor = SURFACE_COLORS[tenant.brand.modo].bg;
         if (tenant.brand.iconoPwaUrl) iconUrl = tenant.brand.iconoPwaUrl;
+        else if (tenant.brand.logoClaroUrl) iconUrl = tenant.brand.logoClaroUrl;
       }
     }
   } catch {
