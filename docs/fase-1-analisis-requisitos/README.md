@@ -14,6 +14,7 @@ Esta fase define de forma completa, verificable y trazable **qué** debe constru
 | 06 | [Casos de Uso](./06-casos-de-uso.md) | Especificación detallada de los casos de uso críticos (`CU-01` a `CU-10`) con flujos principales, alternos, excepciones y diagramas de secuencia. |
 | 07 | [Reglas de Negocio y Fórmulas](./07-reglas-de-negocio-y-formulas.md) | Reglas de negocio (`RN-001` a `RN-030`) y formulación matemática exacta en céntimos enteros para inventario, ventas, caja, financiamiento, cuenta corriente, ganancias y PEN/USD. |
 | 08 | [Glosario y Matriz de Trazabilidad](./08-glosario-y-matriz-trazabilidad.md) | Lenguaje ubicuo (DDD) y matriz de trazabilidad `RF ↔ HU ↔ RN ↔ Módulo ↔ Spec SDD`. |
+| 09 | [Criterios de Calidad](./09-criterios-de-calidad.md) | Estándares ISO 25010 / IEEE 29148, Quality Gates (Go/No-Go), DoR, DoD, severidad de defectos y criterios de salida de fase. |
 
 ## Mapa de flujo de Fase 1
 
@@ -28,6 +29,7 @@ flowchart LR
     HU --> MT["08 Glosario y Matriz de Trazabilidad"]
     CU --> MT
     RN --> MT
-    RNF --> MT
-    MT --> F2["Fase 2: Diseño del Sistema"]
+    MT --> CAL["09 Criterios de Calidad y Quality Gates"]
+    RNF --> CAL
+    CAL --> F2["Fase 2: Diseño del Sistema"]
 ```
