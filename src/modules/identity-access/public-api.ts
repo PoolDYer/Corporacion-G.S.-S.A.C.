@@ -1,7 +1,14 @@
 ﻿/**
  * Frontera pública del módulo `identity-access`.
  * Autenticación scrypt, sesiones revocables, rate limit y permisos por módulo.
- * Ningún otro módulo puede importar archivos internos fuera de este public-api.
  */
 export const MODULE_NAME = "identity-access" as const;
 
+export { ModulePermissionPolicy } from "./domain/policies/module-permission.policy";
+export type {
+  AppModuleKey,
+  AuthenticatedSocioUser,
+  BusinessAreaType,
+  ModulePermission,
+  SocioRole,
+} from "./domain/entities/socio-user";
