@@ -48,6 +48,7 @@ import {
   SpotlightCard,
   type CommandAction,
 } from "../../components/MotionPrimitives";
+import { WcagContrastPolicy } from "../../../modules/branding-domains/public-api";
 
 type SectionKey =
   | "CONSOLIDADO"
@@ -198,8 +199,10 @@ function fmtCents(
 function applyLiveBrandToDocument(brand: BrandingDto) {
   if (typeof document === "undefined") return;
   const root = document.documentElement;
+  const evalRes = WcagContrastPolicy.evaluateColorForMode(brand.colorPrimario, brand.modo);
   root.setAttribute("data-theme", brand.modo);
   root.style.setProperty("--brand-primary", brand.colorPrimario);
+  root.style.setProperty("--brand-on-primary", evalRes?.onPrimary ?? "#ffffff");
   root.style.setProperty("--brand-secondary", brand.colorSecundario);
   root.style.setProperty("--brand-accent", brand.colorAcento);
   root.style.setProperty("--surface-bg", brand.modo === "dark" ? "#050811" : "#f6f8fc");
@@ -770,6 +773,34 @@ export function SocioWorkspace() {
     [comunArea, propioArea],
   );
 
+  // Evaluación en vivo WCAG AA + sugerencia inteligente preservando el matiz del socio
+  const liveContrast = useMemo(
+    () => WcagContrastPolicy.evaluateColorForMode(brand.colorPrimario, brand.modo),
+    [brand.colorPrimario, brand.modo],
+  );
+  const smartAdaptation = useMemo(
+    () => WcagContrastPolicy.adaptColorForMode(brand.colorPrimario, brand.modo),
+    [brand.colorPrimario, brand.modo],
+  );
+
+  function switchBrandMode(targetMode: "light" | "dark") {
+    const adapted = WcagContrastPolicy.adaptColorForMode(brand.colorPrimario, targetMode);
+    const nextPrimary = adapted?.passesWcagAA ? adapted.adapted : brand.colorPrimario;
+    const next: BrandingDto = {
+      ...brand,
+      modo: targetMode,
+      colorPrimario: nextPrimary,
+    };
+    setBrand(next);
+    applyLiveBrandToDocument(next);
+    if (adapted?.changed) {
+      pushToast(
+        "success",
+        `Adecuamos tu tono (${brand.colorPrimario} → ${nextPrimary}) al modo ${targetMode === "dark" ? "oscuro" : "claro"} conservando tu matiz (WCAG AA ${adapted.surfaceRatio.toFixed(1)}:1).`,
+      );
+    }
+  }
+
   // Acciones de la Paleta de Comandos (Ctrl+K / ⌘K)
   const commandActions: readonly CommandAction[] = useMemo(
     () => [
@@ -803,14 +834,10 @@ export function SocioWorkspace() {
       {
         id: "act-theme",
         label: `Previsualizar modo ${brand.modo === "dark" ? "Claro" : "Oscuro"}`,
-        hint: "Cambia la atmósfera visual al instante",
+        hint: "Adecua tu color automáticamente conservando el mismo matiz",
         group: "Marca",
         icon: brand.modo === "dark" ? <Sun size={16} /> : <Moon size={16} />,
-        onSelect: () => {
-          const next: BrandingDto = { ...brand, modo: brand.modo === "dark" ? "light" : "dark" };
-          setBrand(next);
-          applyLiveBrandToDocument(next);
-        },
+        onSelect: () => switchBrandMode(brand.modo === "dark" ? "light" : "dark"),
       },
       ...navItems.map((n) => ({
         id: `nav-${n.id}`,
@@ -1906,11 +1933,7 @@ export function SocioWorkspace() {
                                 <button
                                   key={m.id}
                                   type="button"
-                                  onClick={() => {
-                                    const next = { ...brand, modo: m.id };
-                                    setBrand(next);
-                                    applyLiveBrandToDocument(next);
-                                  }}
+                                  onClick={() => switchBrandMode(m.id)}
                                   className={brand.modo === m.id ? "gs-btn gs-btn-primary gs-btn-sm" : "gs-btn gs-btn-secondary gs-btn-sm"}
                                 >
                                   <Icon size={15} /> {m.label}
@@ -1960,6 +1983,84 @@ export function SocioWorkspace() {
                           </div>
                         ))}
                       </div>
+
+                      {/* Monitor en vivo de contraste WCAG AA + Adecuación inteligente por matiz */}
+                      {liveContrast && (
+                        <div
+                          className={
+                            liveContrast.passesWcagAA
+                              ? "gs-alert gs-alert-success"
+                              : "gs-alert gs-alert-warning"
+                          }
+                          style={{
+                            alignItems: "center",
+                            justifyContent: "space-between",
+                            flexWrap: "wrap",
+                            gap: 14,
+                          }}
+                        >
+                          <div style={{ display: "flex", alignItems: "center", gap: 12, flex: "1 1 260px" }}>
+                            {liveContrast.passesWcagAA ? (
+                              <CheckCircle2 size={20} style={{ flexShrink: 0 }} />
+                            ) : (
+                              <AlertTriangle size={20} style={{ flexShrink: 0 }} />
+                            )}
+                            <div style={{ fontSize: 13 }}>
+                              {liveContrast.passesWcagAA ? (
+                                <>
+                                  <strong>Contraste WCAG AA aprobado</strong> · Fondo:{" "}
+                                  <span className="gs-tabular">{liveContrast.surfaceRatio.toFixed(2)}:1</span> (mín. 3.0:1) · Botón:{" "}
+                                  <span className="gs-tabular">{liveContrast.buttonRatio.toFixed(2)}:1</span> (mín. 4.5:1).
+                                </>
+                              ) : (
+                                <>
+                                  <strong>Contraste bajo en modo {brand.modo === "dark" ? "oscuro" : "claro"}</strong>{" "}
+                                  (<span className="gs-tabular">{liveContrast.surfaceRatio.toFixed(2)}:1</span>; se requiere ≥ 3.0:1).
+                                  {smartAdaptation?.changed && (
+                                    <span>
+                                      {" "}
+                                      Sugerencia conservando tu matiz:{" "}
+                                      <code className="gs-mono">{smartAdaptation.adapted}</code> (
+                                      <span className="gs-tabular">{smartAdaptation.surfaceRatio.toFixed(2)}:1</span>).
+                                    </span>
+                                  )}
+                                </>
+                              )}
+                            </div>
+                          </div>
+
+                          {!liveContrast.passesWcagAA && smartAdaptation?.changed && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const next: BrandingDto = {
+                                  ...brand,
+                                  colorPrimario: smartAdaptation.adapted,
+                                };
+                                setBrand(next);
+                                applyLiveBrandToDocument(next);
+                                pushToast(
+                                  "success",
+                                  `Tono adecuado a ${smartAdaptation.adapted} conservando tu matiz elegido.`,
+                                );
+                              }}
+                              className="gs-btn gs-btn-primary gs-btn-sm"
+                              style={{ display: "inline-flex", alignItems: "center", gap: 8 }}
+                            >
+                              <span
+                                style={{
+                                  width: 14,
+                                  height: 14,
+                                  borderRadius: 4,
+                                  background: smartAdaptation.adapted,
+                                  border: "1px solid rgba(255,255,255,0.5)",
+                                }}
+                              />
+                              Adecuar tono ({smartAdaptation.adapted})
+                            </button>
+                          )}
+                        </div>
+                      )}
 
                       <div style={{ display: "flex", justifyContent: "flex-end" }}>
                         <button type="submit" disabled={submitting} className="gs-btn gs-btn-primary">

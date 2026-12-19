@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Frontera pública del módulo `branding-domains`.
  * Marca blanca CSS/WCAG AA, PWA dinámica, subdominios y dominios propios (Caddy).
  */
@@ -16,6 +16,7 @@ export {
 
 export type {
   BrandThemePreset,
+  ColorAdaptationResult,
   CustomDomainRecord,
   ResolvedTenantByHost,
   SocioBranding,

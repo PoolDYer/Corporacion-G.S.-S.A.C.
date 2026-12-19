@@ -63,7 +63,121 @@ export const SURFACE_COLORS = {
   dark: { bg: "#0b1120", card: "#111827", ink: "#f8fafc", muted: "#94a3b8", border: "#1f2937" },
 } as const;
 
+export interface ColorAdaptationResult {
+  readonly original: string;
+  readonly adapted: string;
+  readonly changed: boolean;
+  readonly surfaceRatio: number;
+  readonly buttonRatio: number;
+  readonly onPrimary: string;
+  readonly passesWcagAA: boolean;
+}
+
+function hexToHsl(hex: string): { h: number; s: number; l: number } {
+  const r = parseInt(hex.slice(1, 3), 16) / 255;
+  const g = parseInt(hex.slice(3, 5), 16) / 255;
+  const b = parseInt(hex.slice(5, 7), 16) / 255;
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const l = (max + min) / 2;
+  if (max === min) return { h: 0, s: 0, l };
+  const d = max - min;
+  const s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+  let h = 0;
+  if (max === r) h = (g - b) / d + (g < b ? 6 : 0);
+  else if (max === g) h = (b - r) / d + 2;
+  else h = (r - g) / d + 4;
+  return { h: h * 60, s, l };
+}
+
+function hslToHex(h: number, s: number, l: number): string {
+  const c = (1 - Math.abs(2 * l - 1)) * s;
+  const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+  const m = l - c / 2;
+  let r = 0, g = 0, b = 0;
+  if (h < 60) [r, g, b] = [c, x, 0];
+  else if (h < 120) [r, g, b] = [x, c, 0];
+  else if (h < 180) [r, g, b] = [0, c, x];
+  else if (h < 240) [r, g, b] = [0, x, c];
+  else if (h < 300) [r, g, b] = [x, 0, c];
+  else [r, g, b] = [c, 0, x];
+  const toHex = (v: number) =>
+    Math.round(Math.max(0, Math.min(255, (v + m) * 255)))
+      .toString(16)
+      .padStart(2, "0");
+  return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
+}
+
 export class WcagContrastPolicy {
+  /**
+   * Evalúa el contraste real del color primario frente al fondo del modo seleccionado
+   * y al texto del botón (blanco o tinta oscura).
+   */
+  static evaluateColorForMode(hexInput: string, modo: "light" | "dark"): ColorAdaptationResult | null {
+    const colorRes = HexColor.create(hexInput);
+    const surfaceRes = HexColor.create(SURFACE_COLORS[modo].card);
+    if (!colorRes.ok || !surfaceRes.ok) return null;
+
+    const surfaceRatio = colorRes.value.contrastRatio(surfaceRes.value);
+    const onPrimary = colorRes.value.pickReadableForeground();
+    const buttonRatio = colorRes.value.contrastRatio(onPrimary);
+    const passesWcagAA =
+      colorRes.value.meetsWcagAAUiComponent(surfaceRes.value) &&
+      colorRes.value.meetsWcagAANormalText(onPrimary);
+
+    return {
+      original: colorRes.value.value,
+      adapted: colorRes.value.value,
+      changed: false,
+      surfaceRatio,
+      buttonRatio,
+      onPrimary: onPrimary.value,
+      passesWcagAA,
+    };
+  }
+
+  /**
+   * Adapta automáticamente la luminosidad de un color conservando exactamente su matiz (hue)
+   * elegido por el socio hasta cumplir WCAG AA en el modo seleccionado (claro u oscuro).
+   */
+  static adaptColorForMode(hexInput: string, modo: "light" | "dark"): ColorAdaptationResult | null {
+    const current = this.evaluateColorForMode(hexInput, modo);
+    if (!current) return null;
+    if (current.passesWcagAA) return current;
+
+    const surfaceRes = HexColor.create(SURFACE_COLORS[modo].card);
+    if (!surfaceRes.ok) return current;
+
+    const { h, s, l } = hexToHsl(current.original);
+    const step = modo === "dark" ? 0.015 : -0.015;
+    let candidateL = l;
+
+    for (let i = 0; i < 60; i++) {
+      candidateL = Math.max(0.12, Math.min(0.88, candidateL + step));
+      const candidateHex = hslToHex(h, s, candidateL);
+      const candidateRes = HexColor.create(candidateHex);
+      if (!candidateRes.ok) continue;
+
+      const sRatio = candidateRes.value.contrastRatio(surfaceRes.value);
+      const onPrimary = candidateRes.value.pickReadableForeground();
+      const bRatio = candidateRes.value.contrastRatio(onPrimary);
+
+      if (sRatio >= 3.3 && bRatio >= 4.5) {
+        return {
+          original: current.original,
+          adapted: candidateRes.value.value,
+          changed: true,
+          surfaceRatio: sRatio,
+          buttonRatio: bRatio,
+          onPrimary: onPrimary.value,
+          passesWcagAA: true,
+        };
+      }
+    }
+
+    return current;
+  }
+
   static validatePalette(input: {
     readonly colorPrimario: string;
     readonly colorSecundario: string;

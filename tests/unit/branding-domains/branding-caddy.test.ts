@@ -38,6 +38,33 @@ describe("Marca Blanca WCAG AA, Magic Bytes, Permisos y Service Worker PWA (MQ-1
     assert.ok(isErr(bad));
   });
 
+  it("adaptColorForMode adecua #9f1239 a modo oscuro y #60a5fa a modo claro conservando el matiz (WCAG AA)", () => {
+    const darkAdapted = WcagContrastPolicy.adaptColorForMode("#9f1239", "dark");
+    assert.ok(darkAdapted);
+    assert.equal(darkAdapted.changed, true);
+    assert.equal(darkAdapted.passesWcagAA, true);
+    assert.ok(darkAdapted.surfaceRatio >= 3.0);
+    const checkDark = WcagContrastPolicy.validatePalette({
+      colorPrimario: darkAdapted.adapted,
+      colorSecundario: "#1f2937",
+      colorAcento: "#be123c",
+      modo: "dark",
+    });
+    assert.ok(isOk(checkDark), "El tono borgoña adaptado a modo oscuro debe aprobar validatePalette");
+
+    const lightAdapted = WcagContrastPolicy.adaptColorForMode("#60a5fa", "light");
+    assert.ok(lightAdapted);
+    assert.equal(lightAdapted.changed, true);
+    assert.equal(lightAdapted.passesWcagAA, true);
+    const checkLight = WcagContrastPolicy.validatePalette({
+      colorPrimario: lightAdapted.adapted,
+      colorSecundario: "#0f172a",
+      colorAcento: "#0284c7",
+      modo: "light",
+    });
+    assert.ok(isOk(checkLight), "El tono azul adaptado a modo claro debe aprobar validatePalette");
+  });
+
   it("buildBrandCssVariables genera variables CSS dinámicas válidas", () => {
     const tid = asTenantId("550e8400-e29b-41d4-a716-446655440000");
     assert.ok(isOk(tid));
