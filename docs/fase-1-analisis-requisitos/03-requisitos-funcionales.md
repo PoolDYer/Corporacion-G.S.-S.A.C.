@@ -43,10 +43,18 @@ Cada requisito posee un identificador único (`RF-XXX`), prioridad **MoSCoW** (`
 | **RF-019** | El sistema debe validar automáticamente la relación de contraste **WCAG AA** (≥ 4.5:1 para texto normal) sobre los colores elegidos y advertir o bloquear combinaciones ilegibles. | Must |
 | **RF-020** | El `SOCIO_OWNER` debe poder personalizar los nombres visibles de sus dos áreas de negocio (por ejemplo, renombrar "Negocio Común" y "Negocio Propio" en su menú y reportes). | Must |
 | **RF-021** | Los cambios de marca deben aplicarse dinámicamente mediante variables CSS en toda la interfaz, en la pantalla de login de su dominio y en las exportaciones PDF/Excel del socio, sin afectar a ningún otro socio. | Must |
-| **RF-022** | El sistema debe generar un `manifest.webmanifest` dinámico por dominio/socio para permitir instalar el panel como PWA en móviles y escritorios con el nombre, colores e ícono del socio. | Should |
+| **RF-022** | El sistema debe funcionar como **Aplicación Web Progresiva (PWA) instalable por socio**, generando dinámicamente `/manifest.webmanifest` por dominio/subdominio con el nombre del panel, color primario, color de fondo, modo `standalone` e íconos generados (`192×192`, `512×512` y `maskable-512`) propios del socio. | Must |
 | **RF-023** | Cada socio debe disponer automáticamente de un subdominio bajo el dominio principal (`<slug>.<dominio-principal>`). | Must |
 | **RF-024** | El `SOCIO_OWNER` debe poder registrar un **dominio propio** (ej. `panel.miempresa.com`), recibir instrucciones de registro `CNAME` y disparar una verificación DNS desde el panel. | Must |
 | **RF-025** | El sistema debe exponer un endpoint interno de autorización TLS (`/api/caddy/ask`) que autorice la emisión automática de certificados HTTPS únicamente para subdominios válidos o dominios propios verificados pertenecientes a socios activos. | Must |
+
+### 3.1 Requisitos específicos de la Aplicación Web Progresiva (PWA)
+
+| ID | Requisito Funcional | Prioridad |
+|---|---|---|
+| **RF-065** | La PWA debe ser instalable desde el navegador en **Android (Chrome/Edge)**, **iOS (Safari — "Agregar a pantalla de inicio" con `apple-touch-icon` 180×180 y metadatos `apple-mobile-web-app`)** y **Escritorio (Chrome/Edge)**, mostrando la identidad visual exclusiva del socio sin mencionar a otros socios. | Must |
+| **RF-066** | El sistema debe registrar un **Service Worker** por origen (subdominio o dominio propio) que cachee únicamente activos estáticos y el cascarón de interfaz (*App Shell*), y muestre una **pantalla amigable de "Sin conexión"** cuando no haya red, impidiendo operaciones financieras offline que puedan generar conflictos de stock o caja. | Must |
+| **RF-067** | La PWA debe notificar de forma no intrusiva cuando exista una nueva versión desplegada de la plataforma para recargar con seguridad, y **purgar cualquier caché local del navegador** al cerrar sesión o al suspenderse el socio. | Must |
 
 ---
 
