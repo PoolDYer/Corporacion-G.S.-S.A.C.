@@ -1,0 +1,21 @@
+# Dependencias y build
+node_modules/
+.next/
+out/
+dist/
+coverage/
+
+# Variables de entorno y secretos
+.env
+.env.*
+!.env.example
+
+# Bases locales y respaldos
+.local-db/
+.work/
+*.log
+
+# Artefactos temporales de herramientas
+.archify/
+.DS_Store
+Thumbs.db
