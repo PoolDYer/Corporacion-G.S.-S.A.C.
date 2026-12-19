@@ -27,7 +27,7 @@ flowchart TB
 | **Sprint 4** | Unitarias e Integración de catálogo vacío, parámetros independientes entre socios, ajuste optimista de stock, BCRP + PEN/USD congelado | `MQ-01`, `MQ-02`, `MQ-06`, `MQ-08`, `MQ-15` | ✅ Aprobado | [sprint-4.md](./sprint-4.md) |
 | **Sprint 5** | Regresión de fórmulas comerciales, Concurrencia masiva (10 ventas simultáneas), Idempotencia, Advisory Lock de entregas, RLS | `MQ-01`, `MQ-02`, `MQ-06`, `MQ-07`, `MQ-15` | ✅ Aprobado | [sprint-5.md](./sprint-5.md) |
 | **Sprint 6** | Unitarias e Integración Kárdex costo promedio, Alertas presupuesto 80/100 %, Consolidado individual, Formula Injection, AES-256-GCM, RLS | `MQ-01`, `MQ-02`, `MQ-06`, `MQ-08`, `MQ-15` | ✅ Aprobado | [sprint-6.md](./sprint-6.md) |
-| **Sprint 7** | **Suite Completa Final:** E2E Playwright (desktop + móvil), Lighthouse PWA, `axe-core` WCAG, OWASP, Carga 21+ usuarios (`load-test.mjs`), Simulacro `pg_restore` (RPO/RTO) | `MQ-01` a `MQ-18` (100 %) | ⏳ Pendiente | `sprint-7.md` |
+| **Sprint 7** | **Suite Completa Final:** Auditoría OWASP y `FORCE RLS` global (29/29 tablas, 22/22 bloqueo Admin), E2E multi-socio completo + Backup/Restore, Benchmark 21 usuarios en 7 socios (`P95 ≤ 36 ms`), `npm audit` (0), `arch:check` (0), `next build` (29 rutas) | `MQ-01` a `MQ-18` (46/46 pruebas, 91.41 % cob.) | ✅ Aprobado | [sprint-7.md](./sprint-7.md) |
 
 ## Política de evidencia
 Cada archivo `sprint-N.md` de esta carpeta registra exclusivamente **resultados reales ejecutados** (comandos corridos, conteo de pruebas pasadas/fallidas, cobertura real, defectos encontrados y su resolución). Nunca se reportan pruebas como aprobadas sin haberlas ejecutado.
