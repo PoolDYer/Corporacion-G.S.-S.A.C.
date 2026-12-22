@@ -1,0 +1,155 @@
+% ==============================================================================
+% FASE 2 — DISENO DEL SISTEMA Y ARQUITECTURA (PARTE 1)
+% Documentos fuente: 01-estilo-arquitectonico-monolito-modular,
+% 02-clean-architecture-y-solid, 03-patrones-arquitectonicos-y-diseno
+% ==============================================================================
+\section{Fase 2: Diseño del Sistema y Arquitectura}
+
+La Fase 2 traduce la totalidad de los requisitos, reglas de negocio y métricas de calidad de la Fase 1 en una arquitectura de software verificable, modular, segura y económicamente sostenible. A continuación se detallan el estilo arquitectónico de Monolito Modular, la aplicación de Clean Architecture y principios SOLID, el catálogo de patrones de diseño, la arquitectura multi-tenant con PostgreSQL RLS, el modelo de datos completo, el motor de marca blanca y PWA con Caddy On-Demand TLS, la topología de despliegue VPS y la metodología SDD con sus diez registros de decisiones arquitectónicas.
+
+\subsection{Estilo Arquitectónico: Monolito Modular Orientado al Dominio}
+
+Se adopta el estilo arquitectónico de \textbf{Monolito Modular orientado al Dominio (Modular Monolith + Domain-Driven Design)}, desplegado como una única aplicación Next.js 16 sobre TypeScript y respaldado por una sola instancia de PostgreSQL 17 con Row Level Security. La Tabla~\ref{tab:estilo-comp} compara las alternativas evaluadas y fundamenta la elección.
+
+\begin{singlespace}
+\fontsize{9.0}{11.0}\selectfont
+\begin{longtable}{@{}p{0.22\textwidth}p{0.23\textwidth}p{0.23\textwidth}p{0.26\textwidth}@{}}
+  \apatableheader{Comparativa de Estilos Arquitectónicos Evaluados}{tab:estilo-comp}{4}
+  \toprule
+  \textbf{Criterio} & \textbf{Monolito Clásico} & \textbf{Microservicios} & \textbf{Monolito Modular (Elegido)} \\
+  \midrule
+  \endfirsthead
+  \multicolumn{4}{@{}l}{\textit{Tabla \theapatab\ (continuación)}}\\
+  \toprule
+  \textbf{Criterio} & \textbf{Monolito Clásico} & \textbf{Microservicios} & \textbf{Monolito Modular (Elegido)} \\
+  \midrule
+  \endhead
+  \bottomrule
+  \endfoot
+  Costo en VPS (~US\$ 9/mes) & Bajo & Alto (múltiples runtimes, broker, mesh) & \textbf{Bajo} (1 contenedor App + Postgres) \\
+  Transacciones ACID & Simples & Complejas (Sagas, consistencia eventual) & \textbf{Simples y atómicas} en PostgreSQL \\
+  Mantenibilidad al crecer & Se degrada rápido & Alta complejidad operativa & \textbf{Alta}: fronteras verificadas en CI \\
+  Velocidad de entrega & Rápida al inicio, lenta luego & Muy lenta al inicio & \textbf{Rápida y sostenible} \\
+  Escalado futuro & Difícil de dividir & Nativo & \textbf{Natural}: extracción vía \texttt{public-api} \\
+\end{longtable}
+\end{singlespace}
+\apatablenote{Evaluación alineada con el objetivo de costo mínimo (\texttt{OBJ-05}) y evolución estructural (\texttt{OBJ-06}).}
+
+\subsubsection{Mapa de Ocho Contextos Delimitados y Contrato de Interacción}
+
+El sistema se particiona en ocho módulos de negocio con fronteras estrictas bajo \texttt{src/modules/} más un núcleo compartido mínimo y puro (\texttt{src/shared-kernel/} conteniendo \texttt{MoneyCents}, \texttt{TenantId}, \texttt{AreaId}, \texttt{Result}, \texttt{EventBus}, \texttt{UnitOfWork} y \texttt{LimaClock}), orquestados desde una raíz de composición explícita (\texttt{src/composition/}) y una capa delgada de enrutamiento HTTP/UI (\texttt{src/app/}). Cada módulo adopta una anatomía uniforme con cinco carpetas (\texttt{domain/}, \texttt{application/}, \texttt{infrastructure/}, \texttt{interface/}, \texttt{tests/}) y un único punto de entrada público (\texttt{public-api.ts}).
+
+La Tabla~\ref{tab:dep-modulos} define la matriz de dependencias permitidas entre módulos y su comunicación asíncrona mediante eventos de dominio. Una regla de seguridad inviolable prohíbe que \texttt{platform-admin} importe puertos de lectura financiera de \texttt{commerce-common}, \texttt{generic-business} o \texttt{budgets-analytics}.
+
+\begin{singlespace}
+\fontsize{8.5}{10.5}\selectfont
+\begin{longtable}{@{}p{0.20\textwidth}p{0.40\textwidth}p{0.34\textwidth}@{}}
+  \apatableheader{Matriz de Dependencias Permitidas (\texttt{public-api.ts}) y Eventos de Dominio}{tab:dep-modulos}{3}
+  \toprule
+  \textbf{Módulo Consumidor} & \textbf{Dependencias Permitidas vía \texttt{public-api.ts}} & \textbf{Eventos de Dominio} \\
+  \midrule
+  \endfirsthead
+  \multicolumn{3}{@{}l}{\textit{Tabla \theapatab\ (continuación)}}\\
+  \toprule
+  \textbf{Módulo Consumidor} & \textbf{Dependencias Permitidas vía \texttt{public-api.ts}} & \textbf{Eventos de Dominio} \\
+  \midrule
+  \endhead
+  \bottomrule
+  \endfoot
+  \texttt{platform-admin} & \texttt{branding-domains} (marca/subdominio inicial), \texttt{areas-catalog} (2 áreas), \texttt{identity-access} (dueño / revocar sesiones). & Publica \texttt{SocioCreated}, \texttt{SocioSuspended}, \texttt{SocioReactivated}. \\
+  \texttt{identity-access} & \texttt{platform-admin} (consultar estado \texttt{ACTIVO/SUSPENDIDO}). & Escucha \texttt{SocioSuspended} (revoca sesiones). \\
+  \texttt{branding-domains} & \texttt{platform-admin} (verificar estado para Caddy \texttt{ask}). & Escucha \texttt{SocioSuspended} (invalida caché). \\
+  \texttt{areas-catalog} & \texttt{currency} (conversión opcional para vistas). & Publica \texttt{StockChanged}, \texttt{StockDroppedBelowMin}. \\
+  \texttt{commerce-common} & \texttt{areas-catalog} (bloquear producto y leer parámetros), \texttt{currency} (congelar tipo de cambio). & Publica \texttt{SaleRegistered}, \texttt{ReceiptRegistered}, \texttt{ExpenseRecorded}, \texttt{CashHandoffRecorded}. \\
+  \texttt{generic-business} & \texttt{areas-catalog} (validar área), \texttt{currency} (congelar tipo de cambio). & Publica \texttt{ExpenseRecorded}, \texttt{GenericIncomeRecorded}, \texttt{KardexMoved}. \\
+  \texttt{budgets-analytics} & Solo puertos de lectura de \texttt{areas-catalog}, \texttt{commerce-common}, \texttt{generic-business}, \texttt{branding-domains}, \texttt{currency}. & Escucha \texttt{ExpenseRecorded} $\rightarrow$ evalúa umbrales 80 \% y 100 \%. \\
+  \texttt{currency} & Ninguno (módulo hoja sin dependencias internas). & Publica \texttt{ExchangeRateSynced}. \\
+\end{longtable}
+\end{singlespace}
+\apatablenote{Grafo dirigido acíclico (DAG) verificado automáticamente en cada commit mediante \texttt{dependency-cruiser}.}
+
+\subsubsection{Gobernanza Automática de Fronteras y Ruta de Evolución}
+
+La disciplina modular se verifica automáticamente en integración continua mediante cinco reglas ejecutables en \texttt{.dependency-cruiser.cjs} (\texttt{npm run arch:check}): \texttt{no-cross-module-internals} (solo se permite importar \texttt{public-api.ts} de módulos vecinos), \texttt{domain-is-pure} (cero imports hacia capas externas o librerías de I/O desde \texttt{domain/}), \texttt{application-no-infra} (prohíbe imports desde \texttt{application/} hacia \texttt{infrastructure/} o \texttt{interface/}), \texttt{no-platform-admin-finance} (bloquea cualquier referencia de \texttt{platform-admin} hacia módulos financieros) y \texttt{no-circular-modules} (prohíbe dependencias cíclicas).
+
+La arquitectura prevé tres etapas naturales de escalado sin reescritura de dominio: \textbf{Etapa 1 (7–50 socios)} operando como Monolito Modular en un único VPS Hostinger KVM 2; \textbf{Etapa 2 (50–200 socios)} escalando el VPS con réplica de lectura de PostgreSQL y caché Redis para resolución de marca; y \textbf{Etapa 3 (200+ socios)} extrayendo módulos analíticos o de exportación pesados hacia \textit{workers} independientes cambiando únicamente el adaptador de transporte en \texttt{infrastructure/}.
+
+\subsubsection{Documentación del Diagrama de Arquitectura del Sistema}
+
+La Figura~\ref{fig:arquitectura-sistema} ofrece la vista macro del Monolito Modular y sus interacciones con el entorno externo. Todo el tráfico entra a través de \textbf{Caddy Proxy} con HTTPS On-Demand, que consulta \texttt{/api/caddy/ask} al módulo \texttt{branding-domains} antes de emitir certificados y transfiere el encabezado \texttt{Host} original hacia la \textbf{Cadena de Guards}. A partir de allí, las rutas de plataforma se dirigen de manera estrictamente separada a \texttt{platform-admin} (conectado a PostgreSQL 17 mediante el rol \texttt{platform\_admin\_db} sin privilegios financieros), mientras que las operaciones de negocio fluyen hacia \texttt{commerce-common}, \texttt{generic-business} y \texttt{budgets-analytics} utilizando el rol \texttt{app\_user} bajo \textit{Row Level Security} forzado y bloqueos por área. El \textbf{EventBus de Dominio} desacopla las notificaciones de stock mínimo, las alertas presupuestarias del 80 \%/100 \% y la revocación de sesiones ante suspensiones, mientras un proceso diario sincroniza el tipo de cambio oficial desde la \textbf{API del BCRP}.
+
+\apafigure{figures/arquitectura-sistema.png}{Arquitectura del Sistema: Monolito Modular, Clean Architecture y Aislamiento en PostgreSQL 17}{Diagrama de arquitectura generado y validado con Archify (perfil \textit{showcase}, estilo \textit{signal-flow}). Muestra los módulos delimitados bajo \texttt{dependency-cruiser}, el flujo desde Caddy Proxy hacia la cadena de guards, la separación física de roles sobre PostgreSQL 17, el bus de eventos interno y la integración con la API del BCRP. Versión interactiva disponible en \codepath{docs/diagramas/arquitectura-sistema.html}.}{fig:arquitectura-sistema}{width=0.98\textwidth,height=0.52\textheight}
+
+% ------------------------------------------------------------------------------
+\subsection{Clean Architecture y Principios SOLID}
+
+Cada módulo implementa las cuatro capas concéntricas de Clean Architecture bajo la \textbf{Regla de Dependencia}: las dependencias de código fuente apuntan exclusivamente hacia adentro (hacia el dominio), de modo que las reglas financieras y políticas de negocio desconocen completamente el framework web, el motor SQL o los formatos de exportación. La Tabla~\ref{tab:clean-layers} sintetiza responsabilidades y prohibiciones por capa.
+
+\begin{singlespace}
+\fontsize{8.8}{10.8}\selectfont
+\begin{longtable}{@{}p{0.18\textwidth}p{0.42\textwidth}p{0.35\textwidth}@{}}
+  \apatableheader{Responsabilidades y Restricciones por Capa de Clean Architecture}{tab:clean-layers}{3}
+  \toprule
+  \textbf{Capa} & \textbf{Elementos Contenidos} & \textbf{Prohibido en esta Capa} \\
+  \midrule
+  \endfirsthead
+  \multicolumn{3}{@{}l}{\textit{Tabla \theapatab\ (continuación)}}\\
+  \toprule
+  \textbf{Capa} & \textbf{Elementos Contenidos} & \textbf{Prohibido en esta Capa} \\
+  \midrule
+  \endhead
+  \bottomrule
+  \endfoot
+  \textbf{1. Domain} & Entidades, Agregados, Value Objects (\texttt{MoneyCents}, \texttt{HexColor}), Servicios de Dominio (fórmulas exactas), Eventos y Errores de dominio. & \texttt{pg}, \texttt{next/*}, \texttt{react}, \texttt{zod}, \texttt{fetch}, \texttt{fs}, \texttt{process.env}, SQL. \\
+  \textbf{2. Application} & Casos de Uso (1 clase = 1 operación), DTOs de entrada/salida, Puertos (\texttt{IRepository}, \texttt{IUnitOfWork}, \texttt{IEventBus}). & Sentencias SQL directas, objetos \texttt{Request/Response} de Next.js, JSX. \\
+  \textbf{3. Infrastructure} & Repositorios PostgreSQL (\texttt{withSocio}), clientes HTTP (BCRP, Sheets), \texttt{DnsCnameVerifier}, \texttt{SharpLogoProcessor}, exportadores. & Reglas o fórmulas contables embebidas en SQL no reflejadas en dominio. \\
+  \textbf{4. Interface} & Esquemas Zod de borde HTTP, mapeo de \texttt{Result<T,E>} a códigos HTTP (200/201/400/403/409/422) y componentes React delgados. & Llamadas directas a \texttt{pg} o cálculos financieros dentro de la UI. \\
+\end{longtable}
+\end{singlespace}
+\apatablenote{El cableado concreto de puertos e implementaciones ocurre exclusivamente en el \textit{Composition Root} tipado (\texttt{src/composition/}), habilitando pruebas unitarias en memoria en menos de 5 ms.}
+
+\subsubsection{Aplicación Concreta de los Principios SOLID}
+
+Los cinco principios SOLID se materializan de manera verificable en el diseño:
+
+\begin{itemize}
+  \item \textbf{Responsabilidad Única (SRP):} cada clase responde a un único eje de cambio. \texttt{CashFormulaService} calcula únicamente fórmulas de caja; \texttt{PgSaleRepository} persiste exclusivamente ventas en PostgreSQL; \texttt{RegisterSaleUseCase}, \texttt{RecordCashHandoffUseCase} y \texttt{RecordCashOpeningUseCase} son casos de uso separados e independientes.
+  \item \textbf{Abierto/Cerrado (OCP):} nuevas capacidades se incorporan mediante extensiones sin alterar código probado. Así, \texttt{IReportExporter} admite \texttt{ExcelJsReportExporter}, \texttt{PdfReactReportExporter} y \texttt{GoogleSheetsReportExporter} sin modificar \texttt{GenerateReportUseCase}; igual principio rige para \texttt{IAreaEngine} e \texttt{IExchangeRateProvider}.
+  \item \textbf{Sustitución de Liskov (LSP):} toda implementación de repositorio (PostgreSQL 17 real en producción/CI o PGlite en desarrollo local) preserva estrictamente las mismas precondiciones, bloqueos atómicos y retornos tipados \texttt{Result<T, E>}; todo exportador neutraliza fórmulas peligrosas (\texttt{RNF-009}).
+  \item \textbf{Segregación de Interfaces (ISP):} constituye además un control estructural de seguridad. \texttt{ISocioLifecycleRepository} expone únicamente operaciones de ciclo de vida a \texttt{platform-admin}, mientras los módulos operativos segregan puertos de lectura (\texttt{IStockReader}) y escritura (\texttt{IStockWriter}).
+  \item \textbf{Inversión de Dependencias (DIP):} los casos de uso de \texttt{application/} dependen únicamente de interfaces como \texttt{IExchangeRateProvider}; los adaptadores concretos (\texttt{BcrpHttpExchangeRateProvider} o \texttt{StubExchangeRateProvider} en pruebas) implementan dichas interfaces desde \texttt{infrastructure/}.
+\end{itemize}
+
+% ------------------------------------------------------------------------------
+\subsection{Catálogo de Patrones Arquitectónicos y de Diseño}
+
+Se seleccionaron diez patrones probados que resuelven problemáticas reales del dominio sin introducir complejidad accidental, sintetizados en la Tabla~\ref{tab:patrones}.
+
+\begin{singlespace}
+\fontsize{8.5}{10.5}\selectfont
+\begin{longtable}{@{}p{0.16\textwidth}p{0.24\textwidth}p{0.22\textwidth}p{0.33\textwidth}@{}}
+  \apatableheader{Catálogo de Patrones Arquitectónicos y de Diseño Aplicados}{tab:patrones}{4}
+  \toprule
+  \textbf{Categoría} & \textbf{Patrón} & \textbf{Ubicación} & \textbf{Problema Concreto que Resuelve} \\
+  \midrule
+  \endfirsthead
+  \multicolumn{4}{@{}l}{\textit{Tabla \theapatab\ (continuación)}}\\
+  \toprule
+  \textbf{Categoría} & \textbf{Patrón} & \textbf{Ubicación} & \textbf{Problema Concreto que Resuelve} \\
+  \midrule
+  \endhead
+  \bottomrule
+  \endfoot
+  Dominio (DDD) & \textbf{Value Object} & \texttt{shared-kernel/value-objects/} & Elimina errores de punto flotante (\texttt{MoneyCents}), mezcla de monedas, tasas inválidas (\texttt{InterestBps}), colores ilegibles (\texttt{HexColor}), slugs reservados (\texttt{TenantSlug}) y hosts inválidos (\texttt{DomainHost}). \\
+  Dominio (DDD) & \textbf{Aggregate Root} & \texttt{domain/entities/} & Protege invariantes (\texttt{Sale}: total = efectivo + digital + deuda; \texttt{CreditReceipt}: abono $\le$ saldo). \\
+  Persistencia & \textbf{Repository + Unit of Work} & \texttt{application/ports/} + \texttt{infrastructure/pg/} & Garantiza transacciones ACID vinculadas obligatoriamente a \texttt{SET LOCAL app.socio\_id} y \texttt{pg\_advisory\_xact\_lock} por área. \\
+  Comportamiento & \textbf{Strategy} & \texttt{areas-catalog}, \texttt{budgets-analytics}, \texttt{currency} & Intercambia motores de área, exportadores (Excel/PDF/Sheets) y fuentes de tipo de cambio sin condicionales rígidos. \\
+  Creacional & \textbf{Factory / Provisioner} & \texttt{platform-admin/application/} & Aprovisiona atómicamente socio, marca, subdominio, 2 áreas y dueño temporal en una única transacción. \\
+  Eventos & \textbf{Domain Events + Event Bus} & \texttt{shared-kernel/events/} & Desacopla alertas de stock mínimo, umbrales presupuestarios 80/100 \%, revocación de sesiones, invalidación de caché y auditoría. \\
+  Flujo HTTP & \textbf{Chain of Responsibility} & \texttt{interface/http/guards/} & Ejecuta en orden estricto 6 guards: \texttt{OriginGuard} $\rightarrow$ \texttt{HostTenantResolver} $\rightarrow$ \texttt{SocioStatusGuard} $\rightarrow$ \texttt{SessionAuthGuard} $\rightarrow$ \texttt{PasswordChangeGuard} $\rightarrow$ \texttt{ModulePolicyGuard}. \\
+  Reglas & \textbf{Specification / Policy} & \texttt{identity-access}, \texttt{branding-domains} & Encapsula políticas combinables: \texttt{ModulePermissionPolicy} y \texttt{WcagContrastPolicy}. \\
+  Errores & \textbf{Result (\texttt{Ok / Err})} & \texttt{shared-kernel/result.ts} & Hace explícitos los errores de negocio en el sistema de tipos sin excepciones como control de flujo. \\
+  Integración & \textbf{Anti-Corruption Layer} & \texttt{currency/}, \texttt{budgets-analytics/} & Aísla el dominio de respuestas irregulares de la API BCRP (\texttt{"n.d."}) y de OAuth2/AES-256-GCM en Google Sheets. \\
+\end{longtable}
+\end{singlespace}
+\apatablenote{Todos los patrones son nativos en TypeScript estricto sin frameworks externos de inyección mágica.}

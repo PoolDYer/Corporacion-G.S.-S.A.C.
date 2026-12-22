@@ -1,0 +1,302 @@
+\documentclass[12pt,letterpaper]{article}
+
+% ==============================================================================
+% CONFIGURACION FORMAL APA 7MA EDICION (XELATEX)
+% ==============================================================================
+\usepackage{fontspec}
+\setmainfont{Times New Roman}
+\setsansfont{Arial}
+\setmonofont{Consolas}[Scale=0.84]
+
+\usepackage[spanish,es-tabla,es-nodecimaldot]{babel}
+\usepackage[letterpaper,top=1in,bottom=1in,left=1in,right=1in,headheight=15pt]{geometry}
+\usepackage{setspace}
+\usepackage{microtype}
+
+% Tablas profesionales APA 7 (solo lineas horizontales, sin lineas verticales)
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{ragged2e}
+
+% Matematicas y simbolos
+\usepackage{amsmath}
+\usepackage{amssymb}
+
+% Graficos, colores sutiles y recuadros limpios para figuras Archify
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{float}
+\usepackage{needspace}
+\usepackage{enumitem}
+\usepackage{listings}
+
+\definecolor{apaInk}{HTML}{111827}
+\definecolor{apaMuted}{HTML}{4B5563}
+\definecolor{apaBorder}{HTML}{D1D5DB}
+\definecolor{apaCodeBg}{HTML}{F8FAFC}
+\definecolor{apaAccent}{HTML}{1E3A8A}
+
+% Encabezado APA 7 profesional (Running Head a la izquierda, pagina a la derecha)
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\fontsize{10}{12}\selectfont\color{apaMuted}PLATAFORMA MULTI-SOCIO CORPORACIÓN G.S. S.A.C.}
+\fancyhead[R]{\fontsize{10}{12}\selectfont\thepage}
+\renewcommand{\headrulewidth}{0pt}
+
+% Estilo para la portada APA 7 (numero de pagina en esquina superior derecha)
+\fancypagestyle{apatitle}{
+  \fancyhf{}
+  \fancyhead[L]{\fontsize{10}{12}\selectfont\color{apaMuted}PLATAFORMA MULTI-SOCIO CORPORACIÓN G.S. S.A.C.}
+  \fancyhead[R]{\fontsize{10}{12}\selectfont\thepage}
+  \renewcommand{\headrulewidth}{0pt}
+}
+
+% Jerarquia estricta de encabezados APA 7ma Edicion (Niveles 1 a 4)
+\usepackage{titlesec}
+\setcounter{secnumdepth}{3}
+\setcounter{tocdepth}{2}
+
+% Nivel 1: Centrado, Negrita
+\titleformat{\section}
+  {\normalfont\fontsize{12}{14.4}\selectfont\bfseries\centering}
+  {\thesection. }{0pt}{}
+\titlespacing*{\section}{0pt}{18pt}{8pt}
+
+% Nivel 2: Alineado a la izquierda, Negrita
+\titleformat{\subsection}
+  {\normalfont\fontsize{12}{14.4}\selectfont\bfseries\raggedright}
+  {\thesubsection\quad}{0pt}{}
+\titlespacing*{\subsection}{0pt}{14pt}{6pt}
+
+% Nivel 3: Alineado a la izquierda, Negrita Cursiva
+\titleformat{\subsubsection}
+  {\normalfont\fontsize{12}{14.4}\selectfont\bfseries\itshape\raggedright}
+  {\thesubsubsection\quad}{0pt}{}
+\titlespacing*{\subsubsection}{0pt}{12pt}{4pt}
+
+% Nivel 4: Sangria 0.5in, Negrita, termina en punto, texto en la misma linea
+\titleformat{\paragraph}[runin]
+  {\normalfont\fontsize{12}{14.4}\selectfont\bfseries}
+  {}{0.5in}{}[.]
+\titlespacing*{\paragraph}{0pt}{8pt}{6pt}
+
+% Enlaces discretos y limpios (estilo academico formal)
+\usepackage[hidelinks,bookmarks=true,bookmarksnumbered=true,
+  pdftitle={Informe de Avance Tecnico (Fases 1 y 2) - Plataforma Multi-Socio Corporacion G.S. S.A.C.},
+  pdfauthor={Equipo de Ingenieria de Software - Corporacion G.S. S.A.C.}
+]{hyperref}
+\usepackage{xurl}
+\urlstyle{same}
+\setlength{\emergencystretch}{2.5em}
+
+% Comando seguro para rutas y codigo largo con salto de linea limpio
+\newcommand{\codepath}[1]{{\ttfamily\fontsize{9.5}{11.5}\selectfont\nolinkurl{#1}}}
+
+% Configuracion de bloques de codigo (interlineado sencillo permitido por APA 7)
+\lstset{
+  basicstyle=\ttfamily\fontsize{8.5}{10.5}\selectfont\color{apaInk},
+  backgroundcolor=\color{apaCodeBg},
+  frame=single,
+  rulecolor=\color{apaBorder},
+  breaklines=true,
+  breakatwhitespace=true,
+  columns=fullflexible,
+  keepspaces=true,
+  showstringspaces=false,
+  xleftmargin=6pt,
+  xrightmargin=6pt,
+  aboveskip=8pt,
+  belowskip=8pt,
+  literate={á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1
+           {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1
+           {ñ}{{\~n}}1 {Ñ}{{\~N}}1 {—}{{---}}1 {–}{{--}}1 {≤}{{<=}}1 {≥}{{>=}}1 {→}{{->}}1
+}
+
+% Formato de parrafos APA 7: sangria 0.5in, alineacion izquierda (raggedright)
+\setlength{\parindent}{0.5in}
+\setlength{\parskip}{0pt}
+\RaggedRight
+
+% Macros APA 7 para Figuras y Tablas (contadores propios en Listas)
+\newcounter{apafig}
+\newcommand{\apafigure}[5]{%
+  % #1 = archivo (ej. figures/ciclo-vida-socio.png)
+  % #2 = titulo en cursiva
+  % #3 = nota explicativa completa
+  % #4 = label
+  % #5 = ancho o alto maximo (ej. width=0.98\textwidth,height=0.58\textheight)
+  \par\vspace{10pt}%
+  \noindent\begin{minipage}{\textwidth}
+  \refstepcounter{apafig}%
+  \addcontentsline{lof}{figure}{\protect\numberline{\theapafig}#2}%
+  \label{#4}%
+  \begin{singlespace}
+  \noindent\textbf{Figura \theapafig}\par
+  \vspace{2pt}
+  \noindent\textit{#2}\par
+  \vspace{6pt}
+  \begin{center}
+    \setlength{\fboxsep}{4pt}%
+    \setlength{\fboxrule}{0.5pt}%
+    \fcolorbox{apaBorder}{white}{\includegraphics[#5,keepaspectratio]{#1}}
+  \end{center}
+  \vspace{4pt}
+  \noindent{\fontsize{10}{12}\selectfont\textit{Nota.} #3}\par
+  \end{singlespace}
+  \end{minipage}\par\vspace{12pt}%
+}
+
+% Macro para encabezados de longtable APA 7
+\newcounter{apatab}
+\newcommand{\apatableheader}[3]{%
+  % #1 = titulo en cursiva, #2 = label, #3 = numero de columnas
+  \multicolumn{#3}{@{}p{\textwidth}@{}}{\refstepcounter{apatab}\addcontentsline{lot}{table}{\protect\numberline{\theapatab}#1}\label{#2}\textbf{Tabla \theapatab}}\\[2pt]
+  \multicolumn{#3}{@{}p{\textwidth}@{}}{\textit{#1}}\\[6pt]
+}
+
+\newcommand{\apatablenote}[1]{%
+  \vspace{-4pt}
+  \begin{singlespace}
+  \noindent{\fontsize{10}{12}\selectfont\textit{Nota.} #1}\par
+  \end{singlespace}
+  \vspace{10pt}
+}
+
+% Estilo de listas compacto respetando sangria APA
+\setlist[itemize]{leftmargin=0.75in,itemsep=2pt,topsep=4pt,parsep=0pt}
+\setlist[enumerate]{leftmargin=0.75in,itemsep=2pt,topsep=4pt,parsep=0pt}
+
+% Macro para referencias con sangria francesa 0.5in (APA 7)
+\newcommand{\aparef}[1]{%
+  \noindent\hangindent=0.5in\hangafter=1 #1\par%
+}
+
+\begin{document}
+
+% ==============================================================================
+% PORTADA FORMAL APA 7MA EDICION (PAGINA 1)
+% ==============================================================================
+\thispagestyle{apatitle}
+\begin{doublespacing}
+\begin{center}
+  \vspace*{1.0in}
+  {\bfseries\fontsize{14}{18}\selectfont
+    Plataforma Web Multi-Socio de Marca Blanca para la Gestión Integral de Dos Áreas de Negocio en Corporación G.S. S.A.C.: Informe Técnico de Avance de Fase 1 (Análisis de Requisitos) y Fase 2 (Diseño del Sistema)
+  }
+
+  \vspace{0.6in}
+  Equipo de Arquitectura e Ingeniería de Software\\
+  Corporación G.S. S.A.C.\\
+  Proyecto de Ingeniería de Software: Sistema Multi-Tenant de Gestión Empresarial\\
+  Metodología: Spec-Driven Development (SDD) con GitHub Spec Kit\\
+  Diciembre de 2026
+\end{center}
+
+\vfill
+\begin{center}
+  \textbf{Nota de Autor}
+\end{center}
+\noindent Este documento consolida de manera formal el avance técnico correspondiente a la Fase 1 (Análisis de Requisitos) y la Fase 2 (Diseño del Sistema y Arquitectura) del proyecto \textit{Plataforma Multi-Socio de Corporación G.S. S.A.C.}, estructurado bajo los lineamientos de la séptima edición de las normas de la American Psychological Association (APA, 2020), los estándares ISO/IEC/IEEE 29148 e ISO/IEC 25010, e ilustrado mediante ocho diagramas vectoriales validados con Archify. Toda la documentación técnica fuente y las versiones interactivas de los diagramas se encuentran versionadas en el repositorio oficial del proyecto.
+\end{doublespacing}
+
+\clearpage
+
+% ==============================================================================
+% RESUMEN Y PALABRAS CLAVE (PAGINA 2)
+% ==============================================================================
+\begin{doublespacing}
+\begin{center}
+  \textbf{Resumen}
+\end{center}
+
+\noindent El presente informe técnico documenta de manera exhaustiva el avance de ingeniería hasta la culminación de la Fase 1 (Análisis de Requisitos) y la Fase 2 (Diseño del Sistema y Arquitectura) de la plataforma web multi-socio de marca blanca para Corporación G.S. S.A.C. El sistema resuelve la necesidad de unificar en una sola base de código y un único servidor privado virtual (VPS) económico a siete socios iniciales —con proyección de escalamiento a 15 o más socios y sus colaboradores— permitiéndoles personalizar integralmente su identidad visual (logotipo, paleta accesible WCAG AA, tipografía, aplicación web progresiva instalable y subdominio o dominio propio con HTTPS automático) y administrar en absoluta privacidad dos áreas de negocio independientes: un Negocio Común de rubro comercializadora y un Negocio Propio de rubro libre, operando en soles peruanos (PEN) y dólares estadounidenses (USD). En la Fase 1 se especifican visión, alcance, actores, 67 requisitos funcionales, 29 requisitos no funcionales, 36 historias de usuario agrupadas en 9 épicas, 10 casos de uso críticos, 30 reglas de negocio con formulación matemática exacta en céntimos enteros, matriz de trazabilidad y 18 métricas de calidad bajo ISO/IEC 25010. En la Fase 2 se formaliza la arquitectura de Monolito Modular en ocho contextos delimitados, Clean Architecture, principios SOLID, diez patrones de diseño, aislamiento multi-tenant en tres capas con PostgreSQL 17 \textit{Force Row Level Security} y roles segregados, modelo entidad-relación completo, motor de marca blanca con Caddy On-Demand TLS, topología Docker VPS, metodología Spec-Driven Development y diez registros de decisiones arquitectónicas, respaldados por ocho diagramas elaborados y validados con Archify.
+
+\vspace{6pt}
+\noindent\hspace*{0.5in}\textit{Palabras clave:} arquitectura multi-tenant, monolito modular, Clean Architecture, Row Level Security, marca blanca, aplicación web progresiva, análisis de requisitos, Spec-Driven Development.
+\end{doublespacing}
+
+\clearpage
+
+% ==============================================================================
+% TABLA DE CONTENIDOS, LISTA DE TABLAS Y LISTA DE FIGURAS
+% ==============================================================================
+\begin{singlespace}
+\tableofcontents
+\clearpage
+\listoftables
+\vspace{18pt}
+\listoffigures
+\end{singlespace}
+
+\clearpage
+
+% ==============================================================================
+% CUERPO DEL DOCUMENTO (APA 7: INTERLINEADO DOBLE EN PROSA)
+% ==============================================================================
+\begin{doublespacing}
+\begin{center}
+  {\bfseries\fontsize{13}{16}\selectfont
+    Plataforma Web Multi-Socio de Marca Blanca para la Gestión Integral de Dos Áreas de Negocio en Corporación G.S. S.A.C.
+  }
+\end{center}
+\vspace{4pt}
+
+El desarrollo de plataformas empresariales multi-organización demanda equilibrar cuatro objetivos tradicionalmente contrapuestos: personalización profunda de la identidad visual por cada empresa usuaria, aislamiento criptográfico y estructural de la información financiera, precisión contable verificable y contención estricta de los costos operativos de infraestructura. Corporación G.S. S.A.C. planteó el reto de construir un único sistema compartido capaz de atender inicialmente a siete socios (aproximadamente 21 usuarios contando dos colaboradores por socio) y escalar de forma natural hacia quince o más socios sin incurrir en licencias comerciales de software ni multiplicar instancias independientes de servidores.
+
+El presente informe presenta de forma íntegra y rigurosa los entregables completos de la Fase 1 (Análisis de Requisitos) y la Fase 2 (Diseño del Sistema y Arquitectura). Cada sección traslada con fidelidad total las decisiones de negocio, especificaciones funcionales y no funcionales, modelos matemáticos, políticas de calidad, decisiones arquitectónicas y ocho diagramas modernos diseñados con Archify que constituyen el plano maestro antes de la ejecución de los sprints de desarrollo y pruebas.
+
+\input{sections/fase1-parte1}
+\clearpage
+\input{sections/fase1-parte2}
+\clearpage
+\input{sections/fase2-parte1}
+\clearpage
+\input{sections/fase2-parte2}
+
+% ==============================================================================
+% CONCLUSIONES DEL AVANCE HASTA FASE 2
+% ==============================================================================
+\section{Conclusiones del Avance hasta la Fase 2}
+
+Al concluir formalmente la Fase 1 (Análisis de Requisitos) y la Fase 2 (Diseño del Sistema y Arquitectura), la Plataforma Multi-Socio de Corporación G.S. S.A.C. cuenta con una línea base de ingeniería completa, verificable y libre de ambigüedades bloqueantes. En el plano funcional y de negocio, se establecieron con precisión las fronteras del sistema, la separación irrevocable de roles entre el Administrador de la Plataforma y los socios, 67 requisitos funcionales (incluyendo la capacidad completa de Aplicación Web Progresiva por origen), 29 requisitos no funcionales cuantitativos, 36 historias de usuario con criterios verificables, 10 casos de uso críticos, 30 reglas de negocio con aritmética exacta en céntimos enteros (\texttt{MoneyCents}) y un marco de aseguramiento de calidad alineado con ISO/IEC/IEEE 29148 e ISO/IEC 25010 soportado por 18 métricas cuantitativas y cinco compuertas Go/No-Go.
+
+En el plano arquitectónico, la selección de un Monolito Modular estructurado en ocho contextos delimitados bajo Clean Architecture y principios SOLID permite operar la totalidad de la plataforma dentro de un único VPS económico (Hostinger KVM 2 en São Paulo, costo estimado inferior a US\$ 12 mensuales incluyendo dominio) empleando exclusivamente software de código abierto. La privacidad absoluta queda garantizada estructuralmente mediante tres capas de defensa en profundidad culminadas por PostgreSQL 17 con \textit{Force Row Level Security} y roles de mínimo privilegio (\texttt{app\_user}, \texttt{platform\_admin\_db} y \texttt{migrator\_user}). Asimismo, la arquitectura de marca blanca SSR con validación WCAG AA, Caddy 2 con On-Demand TLS bajo política \textit{fail-closed}, la gobernanza automática con \texttt{dependency-cruiser} y la metodología Spec-Driven Development con GitHub Spec Kit dejan el proyecto en condiciones óptimas para ejecutar las fases posteriores de implementación y pruebas integrales con trazabilidad al 100 \%.
+
+\clearpage
+
+% ==============================================================================
+% REFERENCIAS (FORMATO APA 7MA EDICION CON SANGRIA FRANCESA)
+% ==============================================================================
+\section*{Referencias}
+\addcontentsline{toc}{section}{Referencias}
+
+\aparef{American Psychological Association. (2020). \textit{Publication manual of the American Psychological Association} (7.ª ed.). \url{https://doi.org/10.1037/0000165-000}}
+
+\aparef{Banco Central de Reserva del Perú. (2026). \textit{API de estadísticas económicas: Series diarias de tipo de cambio interbancario compra y venta (PD04637PD / PD04638PD)}. \url{https://estadisticas.bcrp.gob.pe/estadisticas/series/ayuda/api}}
+
+\aparef{Caddy Web Server Project. (2026). \textit{Automatic HTTPS and On-Demand TLS documentation (Caddy 2)}. \url{https://caddyserver.com/docs/automatic-https}}
+
+\aparef{Evans, E. (2003). \textit{Domain-driven design: Tackling complexity in the heart of software}. Addison-Wesley Professional.}
+
+\aparef{GitHub. (2026). \textit{Spec Kit: Spec-Driven Development toolkit for software engineering}. \url{https://github.com/github/spec-kit}}
+
+\aparef{International Organization for Standardization. (2018). \textit{Systems and software engineering — Life cycle processes — Requirements engineering} (ISO/IEC/IEEE Standard No. 29148:2018). \url{https://www.iso.org/standard/72089.html}}
+
+\aparef{International Organization for Standardization. (2023). \textit{Systems and software engineering — Systems and software Quality Requirements and Evaluation (SQuaRE) — Product quality model} (ISO/IEC Standard No. 25010:2023). \url{https://www.iso.org/standard/78176.html}}
+
+\aparef{Martin, R. C. (2017). \textit{Clean architecture: A craftsman's guide to software structure and design}. Prentice Hall.}
+
+\aparef{Open Worldwide Application Security Project. (2025). \textit{OWASP Top 10: Web application security risks}. \url{https://owasp.org/www-project-top-ten/}}
+
+\aparef{PostgreSQL Global Development Group. (2025). \textit{PostgreSQL 17 documentation: Chapter 5.8 Row Security Policies and Chapter 13 Concurrency Control}. \url{https://www.postgresql.org/docs/17/}}
+
+\aparef{World Wide Web Consortium. (2018). \textit{Web Content Accessibility Guidelines (WCAG) 2.1}. \url{https://www.w3.org/TR/WCAG21/}}
+
+\aparef{World Wide Web Consortium. (2025). \textit{Web Application Manifest and Service Workers specification}. \url{https://www.w3.org/TR/appmanifest/}}
+
+\end{doublespacing}
+
+\end{document}

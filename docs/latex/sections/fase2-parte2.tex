@@ -1,0 +1,154 @@
+% ==============================================================================
+% FASE 2 — DISENO DEL SISTEMA Y ARQUITECTURA (PARTE 2)
+% Documentos fuente: 04-arquitectura-multitenant-y-seguridad,
+% 05-diseno-base-de-datos, 06-diseno-marca-blanca-y-dominios,
+% 07-arquitectura-despliegue-vps-y-operaciones, 08-metodologia-sdd-spec-kit-y-adrs
+% ==============================================================================
+\subsection{Arquitectura Multi-Tenant y Seguridad (Defensa en Profundidad)}
+
+Tras descartar las estrategias de base de datos física por socio (consumo excesivo de RAM y complejidad de respaldos al escalar a 50 socios) y esquema separado por socio (explosión de migraciones y gestión de pools), se adopta el modelo \textbf{Shared Database, Shared Schema con Aislamiento Fuerte mediante Row Level Security (RLS) Forzado y Roles Separados de PostgreSQL 17}.
+
+La privacidad se refuerza en \textbf{tres capas concéntricas de defensa en profundidad}, garantizando que ningún fallo aislado de aplicación pueda exponer datos entre socios ni hacia el Administrador de la Plataforma:
+
+\begin{enumerate}
+  \item \textbf{Capa 1 — Borde HTTP y Sesiones Separadas:} valida CSRF (\texttt{Origin} frente a \texttt{Host}), resuelve el \texttt{socio\_id} desde el encabezado \texttt{Host}, verifica \texttt{socio.estado = 'ACTIVO'} y separa físicamente las cookies \texttt{gs\_platform\_session} y \texttt{gs\_socio\_session} (\texttt{HttpOnly}, \texttt{SameSite=Lax}, \texttt{Secure}, 256 bits, hash SHA-256 en servidor, expiración de 8 horas).
+  \item \textbf{Capa 2 — Aplicación (Clean Architecture):} impone puertos segregados (\texttt{platform-admin} carece de puertos financieros), obliga el uso de \texttt{PostgresSocioUnitOfWork} con \texttt{SocioExecutionContext} y evalúa permisos granulares vía \texttt{ModulePermissionPolicy}.
+  \item \textbf{Capa 3 — Base de Datos (PostgreSQL 17):} prohíbe conectarse como superusuario en ejecución, separando tres roles de mínimo privilegio: \texttt{migrator\_user} (solo migraciones), \texttt{app\_user} (\texttt{NOBYPASSRLS}, sujeto a \texttt{FORCE ROW LEVEL SECURITY} en todas las tablas de negocio) y \texttt{platform\_admin\_db} (cero privilegios \texttt{GRANT} en las 22 tablas financieras; cualquier consulta retorna error nativo SQL \texttt{42501}).
+\end{enumerate}
+
+La autenticación utiliza correos internos sin dependencia SMTP (\texttt{usuario@slug}), hashing \texttt{crypto.scrypt} ($N=16384$, $r=8$, $p=1$, \texttt{keylen=64}) con salt aleatorio de 16 bytes y comparación \texttt{timingSafeEqual}, tabla persistente \texttt{login\_attempt} (10 intentos en 15 minutos) y cambio obligatorio de contraseña temporal. Asimismo, el diseño incorpora ocho controles OWASP explícitos: prevención de Broken Access Control (RLS + Host binding), inyección SQL (consultas 100 \% parametrizadas con \texttt{pg}), CSRF (validación \texttt{Origin/Host}), XSS (escapado React, CSP restrictiva y validación \texttt{HexColor}), cargas maliciosas (validación por \textit{magic bytes}, límite 5 MB y re-codificación \texttt{sharp}), \textit{Formula Injection} (escape de \texttt{=,+,-,@}), abuso de Let's Encrypt (\texttt{/api/caddy/ask} privado y \textit{fail-closed}) y fuga de secretos (\texttt{.env} fuera de Git con permisos \texttt{0600} y tokens OAuth cifrados con \texttt{AES-256-GCM}).
+
+\subsubsection{Documentación del Diagrama de Defensa en Profundidad Multi-Tenant}
+
+La Figura~\ref{fig:aislamiento-rls} visualiza los dos canales estrictamente disjuntos que atraviesan las tres capas de seguridad. En el flujo izquierdo, un socio o colaborador ingresa con su cookie de socio por el \textbf{Pipeline de 6 Guards}, obtiene un \texttt{SocioContext} verificado, abre una transacción en \texttt{SocioUnitOfWork} que fija \texttt{SET LOCAL app.socio\_id} y ejecuta consultas como \texttt{app\_user}, accediendo exclusivamente a sus filas en las 22 tablas de negocio. En el flujo derecho, el \texttt{PLATFORM\_ADMIN} ingresa por su consola dedicada con \texttt{gs\_platform\_session}, ejecuta únicamente casos de uso de ciclo de vida y se conecta con \texttt{platform\_admin\_db} sobre las 7 tablas núcleo (\texttt{socio}, \texttt{marca}, \texttt{dominio}, etc.), mostrando explícitamente el bloqueo nativo \texttt{DENEGADO 42501} hacia las 22 tablas financieras.
+
+\apafigure{figures/aislamiento-multitenant-rls.png}{Arquitectura Multi-Tenant de Defensa en Profundidad: Tres Capas y Roles Separados en PostgreSQL 17}{Diagrama de arquitectura generado y validado con Archify (perfil \textit{showcase}, estilo \textit{signal-flow}). Contrasta el flujo operativo aislado por \texttt{FORCE RLS} (\texttt{MQ-01}) frente al canal administrativo de mínimo privilegio con denegación nativa \texttt{42501} sobre datos de negocio (\texttt{MQ-02}). Versión interactiva en \codepath{docs/diagramas/aislamiento-multitenant-rls.html}.}{fig:aislamiento-rls}{width=0.80\textwidth,height=0.58\textheight}
+
+% ------------------------------------------------------------------------------
+\subsection{Diseño de Base de Datos y Modelo Entidad-Relación (ERD)}
+
+El esquema relacional sobre PostgreSQL 17 adopta cinco convenciones transversales: claves primarias \texttt{uuid} (UUIDv7 para localidad B-tree), presencia obligatoria de \texttt{socio\_id uuid NOT NULL} (y \texttt{area\_id} en entidades de área), representación monetaria exclusiva en \texttt{bigint} de céntimos con restricciones \texttt{CHECK}, congelamiento multi-moneda en todas las tablas transaccionales (\texttt{moneda\_original}, \texttt{monto\_original}, \texttt{tipo\_cambio numeric(10,4)}, \texttt{monto\_pen}) y fechas de negocio en \texttt{date} (\texttt{America/Lima}) acompañadas de \texttt{timestamptz}. La Tabla~\ref{tab:diccionario-bd} resume el diccionario completo de tablas agrupadas por dominio funcional.
+
+\begin{singlespace}
+\fontsize{8.2}{10.2}\selectfont
+\begin{longtable}{@{}p{0.20\textwidth}p{0.18\textwidth}p{0.57\textwidth}@{}}
+  \apatableheader{Diccionario Resumido de Tablas del Esquema Relacional Multi-Tenant}{tab:diccionario-bd}{3}
+  \toprule
+  \textbf{Dominio} & \textbf{Tabla} & \textbf{Columnas Clave y Restricciones Principales} \\
+  \midrule
+  \endfirsthead
+  \multicolumn{3}{@{}l}{\textit{Tabla \theapatab\ (continuación)}}\\
+  \toprule
+  \textbf{Dominio} & \textbf{Tabla} & \textbf{Columnas Clave y Restricciones Principales} \\
+  \midrule
+  \endhead
+  \bottomrule
+  \endfoot
+  Plataforma & \texttt{platform\_admin} & \texttt{id}, \texttt{name}, \texttt{email UNIQUE}, \texttt{password\_hash}, \texttt{active}, \texttt{created\_at}. \\
+  Plataforma & \texttt{socio} & \texttt{id}, \texttt{nombre\_comercial}, \texttt{slug UNIQUE}, \texttt{estado ('ACTIVO'|'SUSPENDIDO')}, \texttt{max\_colaboradores}, \texttt{suspendido\_en}. \\
+  Plataforma & \texttt{socio\_evento} & \texttt{id}, \texttt{socio\_id}, \texttt{platform\_admin\_id}, \texttt{accion}, \texttt{motivo}, \texttt{created\_at}. \\
+  Marca/Dom. & \texttt{marca} & \texttt{socio\_id PK}, \texttt{nombre\_panel}, \texttt{logo\_claro\_url}, \texttt{logo\_oscuro\_url}, \texttt{icono\_pwa\_url}, colores hex, \texttt{tipografia}, \texttt{modo}. \\
+  Marca/Dom. & \texttt{dominio} & \texttt{id}, \texttt{socio\_id}, \texttt{host UNIQUE}, \texttt{tipo ('SUBDOMINIO'|'PROPIO')}, \texttt{verificado}, \texttt{verificado\_en}. \\
+  Identidad & \texttt{usuario} & \texttt{id}, \texttt{socio\_id}, \texttt{email}, \texttt{password\_hash}, \texttt{role}, \texttt{active}, \texttt{must\_change\_password}, \texttt{deleted\_at}; único parcial por socio. \\
+  Identidad & \texttt{usuario\_permiso} & \texttt{PK(usuario\_id, area\_tipo, modulo)}, \texttt{puede\_leer}, \texttt{puede\_escribir}. \\
+  Identidad & \texttt{sesion}, \texttt{login\_attempt} & \texttt{token\_hash PK}, \texttt{usuario\_id}, \texttt{socio\_id}, \texttt{expires\_at}; \texttt{key PK}, \texttt{attempts}, \texttt{window\_start}. \\
+  Áreas/Stock & \texttt{area} & \texttt{id}, \texttt{socio\_id}, \texttt{tipo ('COMUN'|'PROPIO')}, \texttt{motor}, \texttt{nombre\_visible}, \texttt{rubro}, \texttt{proveedor\_defecto}, \texttt{interes\_credito\_bps}; \texttt{UNIQUE(socio\_id, tipo)}. \\
+  Áreas/Stock & \texttt{producto} & \texttt{id}, \texttt{socio\_id}, \texttt{area\_id}, \texttt{codigo}, \texttt{nombre}, \texttt{stock >=0}, \texttt{precio\_venta\_pen}, \texttt{precio\_compra\_pen}, \texttt{costo\_promedio\_pen}, \texttt{stock\_minimo}; \texttt{UNIQUE(area\_id, codigo)}. \\
+  Áreas/Stock & \texttt{stock\_ajuste}, \texttt{stock\_alerta} & Trazabilidad de ajustes manuales (\texttt{stock\_anterior}, \texttt{stock\_nuevo}, \texttt{motivo}) y alertas activas únicas por producto. \\
+  Moneda & \texttt{tipo\_cambio} & Tabla global: \texttt{fecha PK}, \texttt{compra}, \texttt{venta}, \texttt{fuente} (BCRP). \\
+  Común & \texttt{venta}, \texttt{venta\_item}, \texttt{venta\_perdida} & \texttt{idempotency\_key UNIQUE(area\_id)}, \texttt{CHECK(total\_pen = efectivo + digital + deuda)}, detalle histórico de precios/costos y mermas. \\
+  Común & \texttt{entrada}, \texttt{entrada\_item}, \texttt{pago\_financiamiento} & Lotes contado/crédito con \texttt{interes\_bps\_aplicado}, \texttt{deuda\_inicial\_pen}, abonos \texttt{>0} y campos multi-moneda. \\
+  Común & \texttt{gasto}, \texttt{tesoreria}, \texttt{apertura\_caja}, \texttt{entrega\_caja}, \texttt{mov\_banco} & Gastos \texttt{OPERATING/FIXED}, tesorería \texttt{DEBT/DEPOSIT/DELIVERY}, apertura única por \texttt{(area\_id, fecha)}, entregas vinculadas a \texttt{tesoreria\_id} y cuenta corriente \texttt{INCOME/WITHDRAWAL}. \\
+  Propio/Ctrl & \texttt{categoria}, \texttt{mov\_financiero}, \texttt{mov\_recurrente}, \texttt{kardex} & Categorías personalizadas \texttt{UNIQUE(area\_id, tipo, nombre)}, ingresos/gastos con comprobante, recurrentes (día 1–28) y kárdex CPP. \\
+  Control & \texttt{presupuesto}, \texttt{google\_conexion}, \texttt{audit\_log} & Presupuesto \texttt{UNIQUE(area\_id, categoria\_id, periodo)} con banderas 80/100 \%, token OAuth cifrado y auditoría \texttt{jsonb}. \\
+\end{longtable}
+\end{singlespace}
+\apatablenote{Las 29 tablas vinculadas a socios aplican \texttt{ENABLE ROW LEVEL SECURITY} y \texttt{FORCE ROW LEVEL SECURITY}.}
+
+\subsubsection{Plantilla RLS, Bloqueos Concurrentes e Índices de Rendimiento}
+
+Cada tabla de negocio incorpora de forma estandarizada políticas \texttt{FORCE ROW LEVEL SECURITY} dirigidas al rol \texttt{app\_user}:
+
+\begin{singlespace}
+\begin{lstlisting}[language=SQL]
+ALTER TABLE venta ENABLE ROW LEVEL SECURITY;
+ALTER TABLE venta FORCE ROW LEVEL SECURITY;
+
+CREATE POLICY venta_socio_isolation ON venta
+  FOR ALL TO app_user
+  USING (socio_id = NULLIF(current_setting('app.socio_id', true), '')::uuid)
+  WITH CHECK (socio_id = NULLIF(current_setting('app.socio_id', true), '')::uuid);
+\end{lstlisting}
+\end{singlespace}
+
+Para evitar contención entre socios sin comprometer consistencia, las ventas concurrentes bloquean los productos en orden determinista (\texttt{SELECT id, stock FROM producto WHERE area\_id = \$1 AND id = ANY(\$2) ORDER BY id FOR UPDATE}), mientras que las entregas y movimientos de caja aplican \texttt{pg\_advisory\_xact\_lock(hashtext(\$area\_id::text))}, serializando únicamente el área involucrada. El rendimiento de consultas ($\text{P95} \le 350\text{ ms}$) se sustenta en índices compuestos \texttt{(socio\_id, area\_id, fecha DESC)} en las tablas operativas y un índice único en \texttt{dominio(host)}.
+
+\subsubsection{Documentación del Diagrama Modelo Entidad-Relación (ERD)}
+
+La Figura~\ref{fig:erd} presenta el Modelo Entidad-Relación multi-tenant organizado en cuatro franjas funcionales verticales: \textbf{Plataforma} (\texttt{socio}, \texttt{marca}, \texttt{dominio}), \textbf{Acceso y Áreas} (\texttt{usuario}, \texttt{area}, \texttt{producto}), \textbf{Negocio Común} (\texttt{venta}, \texttt{entrada}, \texttt{entrega\_caja}) y \textbf{Propio y Control} (\texttt{categoria}, \texttt{mov\_financiero}, \texttt{presupuesto}). El diagrama hace explícita la propagación sistemática de la clave foránea \texttt{socio\_id} y \texttt{area\_id} en todas las entidades operativas, la representación de importes como enteros \texttt{bigint} en céntimos, la unicidad del par \texttt{(socio\_id, tipo)} para las dos áreas de cada socio y la independencia de parámetros comerciales (\texttt{proveedor\_defecto}, \texttt{interes\_credito\_bps}) a nivel de entidad \texttt{area}.
+
+\apafigure{figures/modelo-datos-erd.png}{Modelo Entidad-Relación (ERD) Multi-Tenant de la Plataforma Corporación G.S. S.A.C.}{Diagrama entidad-relación elaborado y validado con Archify (perfil \textit{showcase}). Agrupa las entidades clave en cuatro dominios funcionales mostrando claves primarias (\texttt{PK}), foráneas (\texttt{FK}), únicas (\texttt{UK}), tipos SQL exactos en céntimos \texttt{bigint} y cardinalidades. Versión interactiva disponible en \codepath{docs/diagramas/modelo-datos-erd.html}.}{fig:erd}{width=0.98\textwidth,height=0.54\textheight}
+
+% ------------------------------------------------------------------------------
+\subsection{Diseño de Marca Blanca, PWA Dinámica y Dominios Propios}
+
+El motor de marca blanca opera mediante resolución en servidor (\texttt{HostTenantResolver} con caché LRU e invalidación inmediata al guardar cambios o suspender un socio). Antes del primer pintado en el navegador, el \texttt{RootLayout} SSR (\texttt{src/app/layout.tsx}) inyecta las variables CSS personalizadas (\texttt{--brand-primary}, \texttt{--brand-on-primary}, \texttt{--brand-secondary}, \texttt{--brand-accent}, superficies, tintas y tipografía), eliminando cualquier parpadeo visual de marca ajena. La validación de accesibilidad en dominio (\texttt{WcagContrastPolicy}) aplica la ecuación de luminancia relativa $\text{Ratio} = (L_{\max} + 0.05) / (L_{\min} + 0.05)$, exigiendo $\ge 4.5:1$ para texto normal y $\ge 3.0:1$ para elementos de interfaz, complementada con seis plantillas certificadas. Las imágenes cargadas se validan por \textit{magic bytes}, se sanitizan y redimensionan con \texttt{sharp} (generando versiones de encabezado e íconos PWA \texttt{180$\times$180}, \texttt{192$\times$192} y \texttt{512$\times$512}) y se sirven con caché inmutable por hash.
+
+La arquitectura de \textbf{Aplicación Web Progresiva (PWA) dinámica} aprovecha que cada subdominio (\texttt{socio.dominio.com}) y dominio propio (\texttt{panel.miempresa.com}) constituye un origen web aislado. El endpoint dinámico \texttt{src/app/manifest.ts} responde \texttt{/manifest.webmanifest} con el nombre del panel, colores, \texttt{display: "standalone"} e íconos del socio, complementado con metaetiquetas iOS Safari (\texttt{apple-touch-icon}). El Service Worker (\texttt{/sw.js}) aplica estrategia \texttt{Cache-First} únicamente para activos estáticos versionados, impone política estricta \texttt{Network-Only} sobre \texttt{/api/*} y respuestas financieras (evitando saldos obsoletos o fugas en equipos compartidos), despliega una pantalla amigable \texttt{/offline} sin conexión y purga cachés locales al cerrar sesión o suspenderse al socio.
+
+Para conectividad web, un único registro DNS comodín (\texttt{A} para \texttt{*.dominio-principal.com}) en Cloudflare DNS habilita subdominios automáticos para todos los socios. Los dominios propios se soportan mediante \textbf{Caddy 2 con On-Demand TLS}, protegido por el endpoint interno \codepath{http://app:3000/api/caddy/ask} (nunca expuesto a Internet y bajo política \textit{fail-closed}), que responde HTTP 200 únicamente para la consola principal o dominios verificados registrados en PostgreSQL, persistiendo los certificados Let's Encrypt en el volumen \texttt{caddy\_data}.
+
+\subsubsection{Documentación del Diagrama de Marca Blanca, PWA y Caddy On-Demand TLS}
+
+La Figura~\ref{fig:marca-caddy} ilustra la secuencia integrada en tres bloques desde la primera visita HTTPS a un dominio propio hasta la instalación y ejecución segura de la PWA. En el primer segmento, Caddy intercepta la conexión TLS, consulta internamente \texttt{/api/caddy/ask} y —solo tras confirmar HTTP 200 con CNAME verificado— solicita y auto-renueva el certificado ante Let's Encrypt. En el segundo segmento, Next.js SSR recibe el encabezado \texttt{Host}, resuelve marca y estado del socio en PostgreSQL e inyecta los tokens CSS WCAG AA antes de entregar el HTML. En el tercer segmento, el navegador obtiene el \texttt{/manifest.webmanifest} personalizado y registra \texttt{/sw.js}, el cual sirve el \textit{App Shell} mientras fuerza tráfico directo \texttt{Network-Only} en todas las llamadas \texttt{/api/*}.
+
+\apafigure{figures/marca-blanca-pwa-caddy.png}{Secuencia de Marca Blanca SSR, PWA por Origen y Emisión Automática HTTPS con Caddy On-Demand TLS}{Diagrama de secuencia elaborado y validado con Archify (perfil \textit{showcase}, estilo \textit{signal-flow}). Documenta la autorización TLS \textit{fail-closed} (\texttt{CU-04}, \texttt{MQ-05}), la inyección SSR sin parpadeo de tokens CSS WCAG AA (\texttt{CU-03}, \texttt{MQ-13}) y el ciclo PWA con política \texttt{Network-Only} (\texttt{RF-022}, \texttt{RF-065} a \texttt{RF-067}, \texttt{MQ-14}). Versión interactiva en \codepath{docs/diagramas/marca-blanca-pwa-caddy.html}.}{fig:marca-caddy}{width=0.96\textwidth,height=0.52\textheight}
+
+% ------------------------------------------------------------------------------
+\subsection{Arquitectura de Despliegue VPS, CI/CD y Operaciones}
+
+Para garantizar costo operativo mínimo ($\le$ US\$ 12/mes totales) y 100 \% software de código abierto, la infraestructura productiva se despliega sobre un VPS \textbf{Hostinger KVM 2 en São Paulo} (2 vCPU, 8 GB RAM, 100 GB NVMe, 8 TB de tráfico, ~US\$ 8.99/mes), seleccionado por su baja latencia hacia Perú, soporte 24/7 en español y respaldo semanal base. La pila completa se orquesta con \textbf{Docker Compose} en seis servicios: \texttt{caddy:2-alpine} (único contenedor expuesto en puertos 80 y 443), \texttt{app} (imagen Next.js 16 en puerto interno 3000), \texttt{postgres:17-alpine} (con volumen persistente \texttt{pg\_data} y \textit{healthcheck}), \texttt{scheduler} (cron diario del BCRP y movimientos recurrentes), \texttt{backup} (\texttt{pg\_dump --format=custom} comprimido con \texttt{zstd} + \texttt{uploads} cifrados y sincronizados vía \texttt{rclone} a Cloudflare R2 o Google Drive a las 03:00 hora Lima, retención de 30 días diarios + 6 mensuales) y \texttt{uptime-kuma} (sondas cada 60 s con alertas por Telegram/correo). El firewall \texttt{UFW} restringe el tráfico únicamente a 80, 443 y SSH por llave pública.
+
+El pipeline CI/CD sobre \textbf{GitHub Actions + GHCR} ejecuta en cada cambio cinco etapas secuenciales: (1) Lint + Typecheck + \texttt{arch:check} (\texttt{dependency-cruiser}), (2) pruebas unitarias de dominio, (3) pruebas de integración y RLS sobre PostgreSQL 17 real, (4) compilación de imagen Docker y publicación en GHCR, y (5) despliegue SSH al VPS ejecutando migraciones y \texttt{docker compose up -d}. Ante un fallo catastrófico del servidor, el \textbf{Runbook de Recuperación} documenta cinco pasos reproducibles que restauran íntegramente el servicio en un VPS limpio en un tiempo objetivo $\text{RTO} \le 60\text{ minutos}$ (10 min aprovisionamiento + 5 min secretos + 15 min \texttt{rclone}/\texttt{pg\_restore} + 10 min despliegue y DNS + 5 min verificación).
+
+\subsubsection{Documentación del Diagrama de Topología de Despliegue VPS}
+
+La Figura~\ref{fig:despliegue-vps} representa el mapa físico y de red del despliegue en el VPS Hostinger KVM 2. Destaca la segmentación en dos redes Docker: la red perimetral (\texttt{edge}) donde opera únicamente \textbf{Caddy 2 Proxy} recibiendo tráfico HTTPS detrás de \textbf{Cloudflare DNS}, y la \textbf{Red Docker Privada (\texttt{internal})} sin puertos expuestos a Internet, que aloja \texttt{App Next.js 16}, \texttt{PostgreSQL 17}, \texttt{Volumen Uploads}, \texttt{Scheduler Cron}, \texttt{Backup Worker} y \texttt{Uptime Kuma}. Asimismo, muestra las dos conexiones salientes controladas: el consumo diario de la \textbf{API BCRP} desde el \texttt{Scheduler} y la replicación cifrada nocturna hacia \textbf{Cloudflare R2 / Drive} mediante \texttt{rclone}.
+
+\apafigure{figures/arquitectura-despliegue-vps.png}{Topología de Despliegue Autoalojado en VPS Hostinger KVM 2, Red Privada Docker y Respaldos}{Diagrama de infraestructura elaborado y validado con Archify (perfil \textit{showcase}). Detalla el endurecimiento de red con único punto de entrada HTTPS en Caddy 2, el aislamiento interno de PostgreSQL 17 y servicios auxiliares, el monitoreo continuo de Uptime Kuma y la estrategia de continuidad con RPO $\le$ 24 h y RTO $\le$ 60 min (\texttt{RNF-015} a \texttt{RNF-017}, \texttt{MQ-16}, \texttt{MQ-17}). Versión interactiva en \codepath{docs/diagramas/arquitectura-despliegue-vps.html}.}{fig:despliegue-vps}{width=0.96\textwidth,height=0.56\textheight}
+
+% ------------------------------------------------------------------------------
+\subsection{Metodología SDD con GitHub Spec Kit y Registro de Decisiones (ADRs)}
+
+Todo incremento de ingeniería se gobierna bajo \textbf{Spec-Driven Development (SDD)} mediante \textbf{GitHub Spec Kit} siguiendo el flujo obligatorio \texttt{specify init} $\rightarrow$ \texttt{/speckit.constitution} $\rightarrow$ \texttt{/speckit.specify} $\rightarrow$ \texttt{/speckit.clarify} $\rightarrow$ \texttt{/speckit.plan} $\rightarrow$ \texttt{/speckit.tasks} $\rightarrow$ \texttt{/speckit.analyze} $\rightarrow$ \texttt{/speckit.implement}. La Constitución del proyecto (\texttt{.specify/memory/constitution.md}) fija seis principios innegociables: Monolito Modular + Clean Architecture + SOLID verificado por \texttt{dependency-cruiser}, aislamiento RLS real con separación de roles, precisión financiera en céntimos enteros bajo zona \texttt{America/Lima}, independencia total de catálogos y parámetros sin tocar \texttt{TRIUNFO ENSIDER GROUP}, calidad verificable mediante pruebas reales en CI y software 100 \% gratuito.
+
+El plan maestro de especificaciones ordena la implementación en nueve especificaciones secuenciales: \codepath{000-bootstrap-constitution}, \codepath{001-platform-socios-rls}, \codepath{002-identity-access}, \codepath{003-branding-domains-pwa}, \codepath{004-areas-catalog-currency}, \codepath{005-commerce-common}, \codepath{006-generic-business-budgets}, \codepath{007-consolidated-reports} y \codepath{008-vps-hardening-launch}. Finalmente, la Tabla~\ref{tab:adrs} registra las diez Decisiones Arquitectónicas (\texttt{ADR-001} a \texttt{ADR-010}) adoptadas durante la Fase 2.
+
+\begin{singlespace}
+\fontsize{8.2}{10.2}\selectfont
+\begin{longtable}{@{}p{0.10\textwidth}p{0.27\textwidth}p{0.22\textwidth}p{0.36\textwidth}@{}}
+  \apatableheader{Registro Completo de Decisiones Arquitectónicas (ADR-001 a ADR-010)}{tab:adrs}{4}
+  \toprule
+  \textbf{ID} & \textbf{Decisión Adoptada} & \textbf{Alternativas Descartadas} & \textbf{Justificación Técnica y de Negocio} \\
+  \midrule
+  \endfirsthead
+  \multicolumn{4}{@{}l}{\textit{Tabla \theapatab\ (continuación)}}\\
+  \toprule
+  \textbf{ID} & \textbf{Decisión Adoptada} & \textbf{Alternativas Descartadas} & \textbf{Justificación Técnica y de Negocio} \\
+  \midrule
+  \endhead
+  \bottomrule
+  \endfoot
+  \textbf{ADR-001} & Monolito Modular + Clean Architecture en Next.js 16 + TypeScript. & Microservicios; monolito clásico acoplado. & Transacciones ACID simples, bajo costo en 1 VPS y fronteras verificables listas para escalar o extraer módulos. \\
+  \textbf{ADR-002} & PostgreSQL 17 autoalojado con RLS forzado y roles separados. & Supabase Free (pausa a 7 días); BD por socio. & Cero límites artificiales, aislamiento a nivel de motor BD incluso ante errores de código y privacidad absoluta frente al Admin. \\
+  \textbf{ADR-003} & SQL directo parametrizado (\texttt{pg}) + migraciones + \texttt{PGlite} local. & ORM pesado (Prisma / TypeORM). & Control exacto sobre \texttt{SET LOCAL}, \texttt{FOR UPDATE}, \texttt{pg\_advisory\_xact\_lock} y agregaciones en céntimos. \\
+  \textbf{ADR-004} & Autenticación propia (\texttt{scrypt}, sesiones revocables, correos \texttt{@slug}). & Auth0/Clerk (pagos); Better Auth + SMTP externo. & Cero dependencias externas, revocación instantánea al suspender socios y sin servidor SMTP. \\
+  \textbf{ADR-005} & Caddy 2 con On-Demand TLS (\texttt{/api/caddy/ask}) para dominios propios. & Nginx + Certbot manual; Cloudflare for SaaS. & Emisión y renovación HTTPS automática para dominios de socios sin reinicios ni costos adicionales. \\
+  \textbf{ADR-006} & Aritmética en céntimos enteros (\texttt{bigint}) y PEN base con TC congelado. & \texttt{float}/\texttt{double}; conversión dinámica histórica. & Precisión contable exacta sin errores de redondeo y reportes históricos inmutables ante fluctuaciones del dólar. \\
+  \textbf{ADR-007} & Parámetros independientes por socio (\texttt{proveedor}, \texttt{interes\_bps}) y catálogo vacío. & Catálogo compartido/precargado; parámetros globales. & Cada socio crea sus productos y ajusta sus condiciones comerciales sin afectar a ningún otro socio. \\
+  \textbf{ADR-008} & Bloqueos \texttt{pg\_advisory\_xact\_lock} por \texttt{area\_id}. & Tabla o fila única global de bloqueo. & Impide sobregiros concurrentes dentro de un negocio sin frenar a los demás socios. \\
+  \textbf{ADR-009} & VPS Hostinger KVM 2 (São Paulo) + Docker Compose + \texttt{rclone}. & Vercel Hobby (no comercial); AWS/GCP; Contabo. & Óptimo equilibrio entre costo (~US\$ 9/mes), latencia a Perú, soporte 24/7 en español y portabilidad total. \\
+  \textbf{ADR-010} & Desarrollo guiado por SDD (GitHub Spec Kit) + \texttt{dependency-cruiser}. & Desarrollo ad-hoc sin especificaciones. & Mantiene alineados requisitos, arquitectura, pruebas y código a medida que crece el sistema. \\
+\end{longtable}
+\end{singlespace}
+\apatablenote{Decisiones arquitectónicas aprobadas y congeladas como línea base al cierre de la Fase 2.}

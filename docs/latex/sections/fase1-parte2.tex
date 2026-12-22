@@ -1,0 +1,250 @@
+% ==============================================================================
+% FASE 1 — ANALISIS DE REQUISITOS (PARTE 2)
+% Documentos fuente: 05-historias-de-usuario, 06-casos-de-uso,
+% 07-reglas-de-negocio-y-formulas, 08-glosario-y-matriz-trazabilidad,
+% 09-criterios-de-calidad
+% ==============================================================================
+\subsection{Historias de Usuario (9 Épicas y 36 Historias)}
+
+Las 36 historias de usuario (\texttt{HU-001} a \texttt{HU-036}) se organizan en nueve épicas (\texttt{EP-01} a \texttt{EP-09}), redactadas bajo la estructura \textit{Como / Quiero / Para} y respaldadas por criterios de aceptación verificables en formato \textit{Dado / Cuando / Entonces (Given / When / Then)}. La Tabla~\ref{tab:hu} consolida la totalidad de las épicas, historias y criterios clave de aceptación.
+
+\begin{singlespace}
+\fontsize{8.5}{10.5}\selectfont
+\begin{longtable}{@{}p{0.09\textwidth}p{0.10\textwidth}p{0.34\textwidth}p{0.42\textwidth}@{}}
+  \apatableheader{Compendio Completo de Épicas e Historias de Usuario (HU-001 a HU-036)}{tab:hu}{4}
+  \toprule
+  \textbf{ID} & \textbf{Épica} & \textbf{Historia de Usuario} & \textbf{Criterios de Aceptación Verificables (GWT)} \\
+  \midrule
+  \endfirsthead
+  \multicolumn{4}{@{}l}{\textit{Tabla \theapatab\ (continuación)}}\\
+  \toprule
+  \textbf{ID} & \textbf{Épica} & \textbf{Historia de Usuario} & \textbf{Criterios de Aceptación Verificables (GWT)} \\
+  \midrule
+  \endhead
+  \bottomrule
+  \endfoot
+  \textbf{HU-001} & EP-01 & Crear nuevo socio desde consola de plataforma. & Alta atómica de socio \texttt{ACTIVO}, subdominio, marca, 2 áreas vacías (\texttt{CORP. G.S. S.A.} / 2 \%) y clave temporal; rechaza slugs duplicados sin registros parciales. \\
+  \textbf{HU-002} & EP-01 & Desactivar (suspender) socio y bloquear todo su espacio. & Exige motivo obligatorio; cierra sesiones del dueño y colaboradores al instante, muestra pantalla suspendida y conserva todos los datos intactos. \\
+  \textbf{HU-003} & EP-01 & Reactivar socio suspendido. & Cambia estado a \texttt{ACTIVO}, audita evento en \texttt{socio\_evento} y restaura el ingreso de dueño y colaboradores con credenciales previas. \\
+  \textbf{HU-004} & EP-01 & Restablecer contraseña del dueño del socio. & Revoca sesiones previas, exige cambio obligatorio al ingresar y audita evento sin mostrar datos financieros. \\
+  \textbf{HU-005} & EP-01 & Privacidad estricta frente al Administrador. & Cualquier intento del \texttt{PLATFORM\_ADMIN} sobre endpoints o tablas de negocio retorna HTTP 403 y denegación SQL nativa. \\
+  \textbf{HU-006} & EP-02 & Iniciar sesión en el subdominio o dominio del socio. & Impide login cruzado entre dominios sin revelar existencia de cuentas; fuerza cambio de clave temporal en el primer acceso. \\
+  \textbf{HU-007} & EP-02 & Protección contra fuerza bruta en login. & Al intento 11 fallido dentro de 15 minutos retorna HTTP 429 indicando el tiempo de espera restante. \\
+  \textbf{HU-008} & EP-02 & Administrar colaboradores y permisos por módulo. & El dueño crea y desactiva colaboradores con permisos granulares por módulo y área estrictamente dentro de su espacio. \\
+  \textbf{HU-009} & EP-03 & Personalizar colores, logotipo, nombre y tipografía con vista previa. & Valida contraste WCAG AA ($\ge$ 4.5:1) y archivos $\le$ 5 MB; bloquea combinaciones ilegibles y aplica cambios solo al socio. \\
+  \textbf{HU-010} & EP-03 & Personalizar nombres de 2 áreas y elegir plantillas de tema. & Renombra ambas áreas en menú, dashboard y PDF; permite aplicar al menos 6 plantillas accesibles predefinidas. \\
+  \textbf{HU-011} & EP-03 & Instalar y usar el panel como PWA con marca propia. & Sirve \texttt{/manifest.webmanifest} dinámico, íconos \texttt{180/192/512}, pantalla "Sin conexión" sin escritura offline y purga caché al salir o suspender. \\
+  \textbf{HU-012} & EP-03 & Conectar dominio propio con HTTPS automático. & Verifica registro \texttt{CNAME}, autoriza emisión TLS en \texttt{/api/caddy/ask} y rechaza con HTTP 404 dominios no verificados. \\
+  \textbf{HU-013} & EP-04 & Alternar entre Negocio Común, Negocio Propio y Consolidado. & El selector cambia dinámicamente módulos, catálogo, movimientos y métricas al área seleccionada sin cerrar sesión. \\
+  \textbf{HU-014} & EP-04 & Configurar proveedor e interés independientes en Negocio Común. & Editar proveedor o tasa (ej. 3 \%) afecta únicamente nuevas entradas a crédito del socio, preservando créditos históricos y demás socios. \\
+  \textbf{HU-015} & EP-04 & Crear y administrar catálogo propio desde cero. & El catálogo inicia vacío; editar precios no altera stock ni ventas pasadas y recalcula \texttt{CAPITAL}, \texttt{INVERSION} y \texttt{GANANCIA}. \\
+  \textbf{HU-016} & EP-04 & Realizar ajuste manual de stock con trazabilidad. & Exige motivo, valida concurrencia optimista (HTTP 409 ante modificación simultánea) y no altera caja ni costos históricos. \\
+  \textbf{HU-017} & EP-04 & Recibir alertas de stock mínimo. & Crea alerta activa cuando stock $\le$ mínimo y la resuelve automáticamente cuando una entrada restablece el nivel. \\
+  \textbf{HU-018} & EP-05 & Sincronizar tipo de cambio diario BCRP. & Cron diario almacena compra y venta en \texttt{tipo\_cambio}; en fines de semana o feriados usa último día hábil. \\
+  \textbf{HU-019} & EP-05 & Registrar operaciones en USD con tipo de cambio congelado. & Almacena \texttt{monto\_original}, \texttt{tipo\_cambio} y \texttt{monto\_pen} congelado para que fluctuaciones futuras no alteren históricos. \\
+  \textbf{HU-020} & EP-05 & Alternar visualización de dashboards entre PEN y USD. & Renderiza importes como \texttt{US\$ \#,\#\#0.00} indicando el tipo de cambio de referencia utilizado. \\
+  \textbf{HU-021} & EP-06 & Registrar venta multi-producto con pagos combinados y descuento atómico. & Bloquea filas, valida suma de medios de pago, usa idempotencia y revierte toda la venta si falta stock en algún ítem. \\
+  \textbf{HU-022} & EP-06 & Registrar pérdidas de productos junto a una venta. & Descuenta unidades perdidas del stock sin cobrarlas al cliente y resta su costo histórico una sola vez en Ganancias. \\
+  \textbf{HU-023} & EP-06 & Registrar control de entrada por lote al contado o a crédito. & Suma stock; en crédito aplica tasa del socio (ej. S/ 200 $\rightarrow$ S/ 204 al 2 \%); al contado fija saldo igual a 0. \\
+  \textbf{HU-024} & EP-06 & Registrar abonos en Financiamiento. & Impide abonos mayores al saldo o con fecha anterior al crédito; serializa abonos concurrentes con bloqueo de fila. \\
+  \textbf{HU-025} & EP-06 & Gestionar gastos operativos, fijos y apertura de caja. & Calcula \texttt{total de caja}, \texttt{Caja neta} y \texttt{Disponible en caja}; impide duplicar apertura para la misma fecha y área. \\
+  \textbf{HU-026} & EP-06 & Registrar entregas acumuladas de efectivo y Yape al dueño. & Valida límites acumulados hasta hoy (Lima); el efectivo crea salida vinculada en tesorería y el Yape entregado no resta caja ni ganancias. \\
+  \textbf{HU-027} & EP-06 & Controlar Cuenta Corriente semanal y acumulada. & Calcula \texttt{TOTAL SEMANAL} (ingresos $-$ retiros, lun–dom) y lo acumula progresivamente en \texttt{TOTAL ACUMULADO}. \\
+  \textbf{HU-028} & EP-06 & Consultar Ganancias detalladas del Negocio Común. & Desglosa ventas, costo vendido, gastos, pérdidas, márgenes bruto/neto y marca "pendiente" si algún producto carece de costo. \\
+  \textbf{HU-029} & EP-07 & Configurar rubro y categorías personalizadas en Negocio Propio. & Permite aplicar plantillas por rubro (restaurante, servicios, comercio, transporte) totalmente editables y aisladas por socio. \\
+  \textbf{HU-030} & EP-07 & Registrar ingresos, gastos, comprobantes y recurrentes. & Adjunta JPG/PNG/PDF $\le$ 5 MB en almacenamiento aislado accesible solo con sesión activa del socio. \\
+  \textbf{HU-031} & EP-07 & Llevar inventario general con kárdex y costo promedio ponderado. & Recalcula CPP exacto ante cada entrada (ej. 10@20 + 10@30 = 20@25) y permite vincular gasto o ingreso financiero. \\
+  \textbf{HU-032} & EP-08 & Crear presupuestos mensuales por categoría en ambas áreas. & Calcula ejecución porcentual en vivo y dispara alertas automáticas al cruzar 80 \% y 100 \% del presupuesto. \\
+  \textbf{HU-033} & EP-08 & Visualizar Dashboard Consolidado Individual. & Suma exclusivamente Negocio Común y Negocio Propio del socio autenticado, sin mezclar ni exponer datos de otros socios. \\
+  \textbf{HU-034} & EP-09 & Exportar reportes en Excel y PDF con marca blanca. & Incluye logo y color primario del socio, formato numérico exacto y neutralización contra inyección de fórmulas. \\
+  \textbf{HU-035} & EP-09 & Exportar reportes a Google Sheets propio (opcional). & Autoriza OAuth \texttt{drive.file} cifrado por socio y crea hojas exclusivamente en el Google Drive del socio conectado. \\
+  \textbf{HU-036} & EP-09 & Consultar trazabilidad de operaciones del espacio. & Filtra por fecha o usuario mostrando acción, entidad y marca temporal exacta en \texttt{America/Lima}. \\
+\end{longtable}
+\end{singlespace}
+\apatablenote{Épicas: EP-01 Plataforma, EP-02 Acceso/Colaboradores, EP-03 Marca/Dominios/PWA, EP-04 Áreas/Catálogo, EP-05 Multi-Moneda, EP-06 Negocio Común, EP-07 Negocio Propio, EP-08 Presupuestos/Consolidado y EP-09 Reportes/Auditoría.}
+
+% ------------------------------------------------------------------------------
+\subsection{Casos de Uso Críticos (CU-01 a CU-10)}
+
+Se especifican en detalle los diez casos de uso arquitectónicamente más sensibles del sistema, cubriendo flujos principales, flujos alternos, manejo de excepciones y garantías transaccionales:
+
+\begin{enumerate}
+  \item \textbf{CU-01 — Alta atómica de un nuevo socio (\texttt{PLATFORM\_ADMIN}):} valida formato y exclusividad de \texttt{slug} (bloqueando reservados como \texttt{admin}, \texttt{api}, \texttt{www}) y ejecuta en una sola transacción vía \texttt{SocioProvisionerFactory} la inserción de \texttt{socio} (\texttt{ACTIVO}), \texttt{marca} inicial, \texttt{dominio} subdominio verificado, \texttt{area} \texttt{COMUN} (\texttt{CORP. G.S. S.A.}, \texttt{200 bps}), \texttt{area} \texttt{PROPIO} (\texttt{GENERICO}), usuario \texttt{SOCIO\_OWNER} con contraseña temporal \texttt{scrypt} de cambio obligatorio y registro en \texttt{socio\_evento}. Cualquier fallo realiza \texttt{ROLLBACK} íntegro.
+  \item \textbf{CU-02 — Suspender y reactivar un socio (\texttt{PLATFORM\_ADMIN}):} en suspensión actualiza \texttt{socio.estado = 'SUSPENDIDO'}, elimina todas las sesiones activas de sus usuarios, registra auditoría con motivo obligatorio e invalida la caché de hosts; toda petición subsiguiente recibe HTTP 403 o pantalla de servicio suspendido. En reactivación restaura \texttt{ACTIVO} sin pérdida de datos.
+  \item \textbf{CU-03 — Personalizar marca blanca con validación de contraste (\texttt{SOCIO\_OWNER}):} edita nombre, logos, ícono PWA, colores, tipografía y nombres de áreas con vista previa en vivo. El backend revalida \texttt{WcagContrastPolicy} ($\ge$ 4.5:1), re-codifica imágenes con \texttt{sharp} eliminando metadatos e invalida la caché para actualizar interfaz y \texttt{manifest.webmanifest}.
+  \item \textbf{CU-04 — Configurar dominio propio con SSL automático (\texttt{SOCIO\_OWNER} + Caddy + Let's Encrypt):} el socio registra un dominio, configura su registro \texttt{CNAME} hacia el servidor y solicita verificación DNS. Al confirmarse, Caddy consulta \texttt{GET /api/caddy/ask} (HTTP 200 solo si verificado) y emite automáticamente un certificado Let's Encrypt auto-renovable.
+  \item \textbf{CU-05 — Registrar venta multi-producto con pérdidas y pagos combinados (\texttt{SOCIO\_OWNER} / Colaborador):} verifica idempotencia, bloquea productos ordenados por \texttt{id} con \texttt{FOR UPDATE}, valida stock para vendido + perdido, persiste \texttt{venta}, \texttt{venta\_item}, \texttt{venta\_perdida} y \texttt{audit\_log} atómicamente y publica eventos de alerta de stock mínimo.
+  \item \textbf{CU-06 — Control de entrada por lote a crédito y abonos de financiamiento (\texttt{SOCIO\_OWNER}):} prellena proveedor e interés del área, suma stock de todos los ítems y genera deuda única con interés aplicado una sola vez. Los abonos bloquean la entrada con \texttt{FOR UPDATE} validando $\text{fecha} \ge \text{fecha\_entrada}$ y $0 < \text{monto} \le \text{saldo}$.
+  \item \textbf{CU-07 — Entrega acumulada de efectivo y Yape al dueño (\texttt{SOCIO\_OWNER} / Colaborador):} serializa mediante \texttt{pg\_advisory\_xact\_lock(hashtext(area\_id))}, recalcula límites acumulados hasta la fecha actual de Lima y vincula exactamente una salida \texttt{DELIVERY} en \texttt{tesoreria} cuando \texttt{efectivo > 0}, dejando Yape fuera del descuento de caja física y ganancias.
+  \item \textbf{CU-08 — Registro de gasto en USD y evaluación automática de presupuesto (\texttt{SOCIO\_OWNER}):} precarga tipo de cambio BCRP, congela \texttt{monto\_pen\_centimos}, guarda el gasto dentro de \texttt{withSocio} y emite \texttt{ExpenseRecorded} para que \texttt{budgets-analytics} evalúe alertas al 80 \% y 100 \%.
+  \item \textbf{CU-09 — Ajuste manual de stock con bloqueo optimista (\texttt{SOCIO\_OWNER}):} ejecuta \texttt{UPDATE producto SET stock = \$new WHERE id = \$id AND stock = \$expected}; si \texttt{rowCount = 0} retorna HTTP 409 para evitar sobreescrituras silenciosas. Registra \texttt{stock\_ajuste} sin alterar ventas ni caja.
+  \item \textbf{CU-10 — Dashboard Consolidado y exportación con marca blanca (\texttt{SOCIO\_OWNER}):} agrega únicamente las dos áreas del mismo \texttt{socio\_id} en PEN o USD y delega la exportación al \textit{Strategy} correspondiente (\texttt{PdfExporter} o \texttt{ExcelExporter}) aplicando logotipo, colores y escape de fórmulas.
+\end{enumerate}
+
+\subsubsection{Documentación del Diagrama de Secuencia de Venta Atómica}
+
+La Figura~\ref{fig:secuencia-venta} detalla el flujo transaccional de \texttt{CU-05}, mostrando las tres fases críticas que garantizan integridad contable y cero sobregiros de inventario bajo concurrencia. En la primera fase, la cadena de \textit{Guards HTTP} verifica el encabezado \texttt{Origin} (protección CSRF), resuelve el socio del dominio y valida la sesión construyendo un \texttt{SocioExecutionContext} inmutable. En la segunda fase, \texttt{PostgresSocioUnitOfWork} abre la transacción fijando \texttt{SET LOCAL app.socio\_id} (activando el aislamiento RLS en PostgreSQL 17), bloquea en orden determinista por identificador las filas de \texttt{producto} mediante \texttt{SELECT ... FOR UPDATE} para prevenir \textit{deadlocks}, verifica que el inventario cubra tanto las unidades vendidas como las pérdidas registradas y confirma o revierte íntegramente (HTTP 409) la operación. Finalmente, en la tercera fase post-commit, el \texttt{EventBus} en proceso evalúa de forma desacoplada las alertas de stock mínimo sin retrasar la respuesta HTTP 201 al usuario.
+
+\apafigure{figures/secuencia-venta-atomica.png}{Secuencia Transaccional de Venta Multi-Producto, Descuento Atómico de Stock y Alertas}{Diagrama de secuencia elaborado y validado con Archify (perfil \textit{showcase}, estilo \textit{signal-flow}). Detalla la interacción entre la interfaz PWA, los guards de seguridad, \texttt{RegisterSaleUseCase}, \texttt{PostgresSocioUnitOfWork}, PostgreSQL 17 con \texttt{FORCE RLS} y el bus de eventos de dominio (\texttt{CU-05}, \texttt{RF-038} a \texttt{RF-040}, \texttt{MQ-06} y \texttt{MQ-07}). Versión interactiva en \codepath{docs/diagramas/secuencia-venta-atomica.html}.}{fig:secuencia-venta}{width=0.96\textwidth,height=0.52\textheight}
+
+% ------------------------------------------------------------------------------
+\subsection{Reglas de Negocio y Fórmulas Financieras Exactas (RN-001 a RN-030)}
+
+Las 30 reglas de negocio definen el contrato matemático determinista de la capa de dominio. Como reglas transversales fundamentales se establecen: aritmética exclusiva en céntimos enteros \texttt{bigint} (\textbf{RN-001}: $\text{céntimos} = \operatorname{round}(\text{monto} \times 100)$, prohibiendo punto flotante), zona horaria oficial \texttt{America/Lima} UTC-5 (\textbf{RN-002}), períodos exactos diario, semanal lunes–domingo y mes calendario (\textbf{RN-003}), privacidad absoluta sin sumas inter-socios (\textbf{RN-004}), catálogos inicialmente vacíos (\textbf{RN-005}), parámetros independientes por socio (\textbf{RN-006}: \texttt{CORP. G.S. S.A.} y \texttt{200 bps} editables sin alterar otros socios ni créditos previos) e inmutabilidad histórica de operaciones (\textbf{RN-007}).
+
+\subsubsection{Catálogo e Inventario (RN-008 a RN-013)}
+
+\begin{singlespace}
+{\fontsize{10}{12}\selectfont
+\begin{align}
+  \text{RN-008:}\quad & \text{STOCK}_{\text{nuevo}} = \text{STOCK}_{\text{actual}} + \text{cantidad\_ingresante} \\
+  \text{RN-009:}\quad & \text{STOCK}_{\text{nuevo}} = \text{STOCK}_{\text{actual}} - (\text{vendido} + \text{perdido}), \quad \text{con } \text{STOCK}_{\text{nuevo}} \ge 0 \\
+  \text{RN-010:}\quad & \text{CAPITAL}_i = \text{STOCK}_i \times \text{PRECIO\_VENTA}_i \\
+  \text{RN-011:}\quad & \text{INVERSION}_i = \text{STOCK}_i \times \text{PRECIO\_COMPRA}_i \quad (\text{si el costo es conocido}) \\
+  \text{RN-012:}\quad & \text{GANANCIA}_i = \text{CAPITAL}_i - \text{INVERSION}_i \\
+  \text{RN-013:}\quad & \begin{aligned}[t]
+    \text{CAPITAL\_TOTAL} &= \sum \text{CAPITAL}_i, \qquad \text{INVERSION\_TOTAL} = \sum \text{INVERSION}_i, \\
+    \text{GANANCIA\_TOTAL} &= \text{CAPITAL\_TOTAL} - \text{INVERSION\_TOTAL}
+  \end{aligned}
+\end{align}
+}
+\end{singlespace}
+
+\subsubsection{Ventas, Pérdidas, Control de Entrada y Financiamiento (RN-014 a RN-023)}
+
+\begin{singlespace}
+{\fontsize{10}{12}\selectfont
+\begin{align}
+  \text{RN-014/015:}\quad & \text{facturacion}_i = \text{cant\_vendida}_i \times \text{precio\_unit}_i, \quad \text{subtotal\_fact} = \sum \text{facturacion}_i \\
+  \text{RN-016:}\quad & \text{subtotal\_facturacion} = \text{efectivo} + \text{pago\_digital (Yape/transf.)} + \text{deuda\_venta} \\
+  \text{RN-017:}\quad & \text{valor\_perdida} = \sum (\text{cant\_perdida}_j \times \text{precio\_venta\_catalogo}_j) \\
+  \text{RN-018:}\quad & \text{costo\_perdida} = \sum (\text{cant\_perdida}_j \times \text{precio\_compra\_historico}_j) \\
+  \text{RN-019/020:}\quad & \begin{aligned}[t]
+    \text{costo\_pedido} &= \sum (\text{cantidad}_i \times \text{precio\_compra}_i); \\
+    \text{al contado:}\quad \text{monto\_pagado} &= \text{costo\_pedido}, \quad \text{saldo} = 0
+  \end{aligned} \\
+  \text{RN-021:}\quad & \text{deuda\_inicial} = \text{costo\_pedido} + \operatorname{round}\!\left(\frac{\text{costo\_pedido} \times \text{interest\_bps}}{10000}\right) \\
+  \text{RN-022:}\quad & \begin{aligned}[t]
+    \text{saldo\_actual} &= \text{deuda\_inicial} - \text{pago\_inicial} - \sum \text{abonos} \\
+    &\quad (\text{con } \text{fecha\_abono} \ge \text{fecha\_credito} \text{ y } 0 < \text{abono} \le \text{saldo\_actual})
+  \end{aligned}
+\end{align}
+}
+\end{singlespace}
+
+Conforme a \textbf{RN-023}, los pagos de financiamiento no descuentan automáticamente la caja física (pues pueden liquidarse desde cuenta corriente bancaria); si se pagan con efectivo de caja, se registra el movimiento de tesorería correspondiente.
+
+\subsubsection{Caja, Entregas al Dueño, Cuenta Corriente, Ganancias, Kárdex y Presupuestos (RN-024 a RN-030)}
+
+\begin{singlespace}
+{\fontsize{10}{12}\selectfont
+\begin{align}
+  \text{RN-024 (Diario):}\quad & \text{total\_caja\_diario} = \text{subtotal\_fact} - \text{pagos\_dig} - \text{gastos\_op} - \text{deudas} \\
+  \text{RN-025 (Sem./Mes):}\quad & \text{total\_caja\_periodo} = \text{subtotal\_fact} - \text{pagos\_dig} - \text{gastos\_op} \\
+  \text{RN-026:}\quad & \text{caja\_neta} = \text{subtotal\_fact} - \text{pagos\_dig} - \text{gastos\_op} - \text{deudas} - \text{gastos\_fijos} \\
+  \text{RN-027:}\quad & \text{disponible\_caja} = \text{aperturas} + \text{caja\_neta} - \text{depositos} - \text{entregas\_fisicas} \\
+  \text{Límite efectivo:}\quad & \begin{aligned}[t]
+    \text{limite\_efectivo} &= \sum \text{aperturas} + \sum \text{cobros\_ef} - \sum \text{g\_op} - \sum \text{g\_fij} \\
+    &\quad - \sum \text{deudas\_man} - \sum \text{depositos} - \sum \text{entregas\_prev}
+  \end{aligned} \\
+  \text{Límite Yape:}\quad & \text{limite\_yape} = \sum \text{cobros\_yape\_hasta\_hoy} - \sum \text{yape\_entregado\_previo} \\
+  \text{Cuenta Corriente:}\quad & \text{TOTAL\_SEMANAL} = \sum \text{ingresos\_bancarios}_{\text{lun–dom}} - \sum \text{retiros\_bancarios}_{\text{lun–dom}} \\
+  \text{RN-028 (Común):}\quad & \begin{aligned}[t]
+    \text{Ganancia\_Comun} &= \text{Ventas} - \text{Costo\_Hist\_Vendido} - \text{Gastos\_Op} \\
+    &\quad - \text{Gastos\_Fijos} - \text{Costo\_Hist\_Perdidas}
+  \end{aligned} \\
+  \text{RN-029 (Kárdex CPP):}\quad & \text{CPP}_{\text{nuevo}} = \operatorname{round}\!\left(\frac{\text{stock\_actual} \times \text{CPP}_{\text{actual}} + \text{cant\_entrada} \times \text{costo\_unit\_pen}}{\text{stock\_actual} + \text{cant\_entrada}}\right) \\
+  \text{RN-029 (Propio):}\quad & \text{Ganancia\_Propio} = \sum \text{Ingresos\_PEN} - \sum \text{Gastos\_PEN} \\
+  \text{RN-029 (Consol.):}\quad & \text{Ganancia\_Consolidada\_Socio} = \text{Ganancia\_Comun} + \text{Ganancia\_Propio} \\
+  \text{RN-030 (USD):}\quad & \text{monto\_pen\_centimos} = \operatorname{round}(\text{monto\_usd\_centimos} \times \text{tipo\_cambio}) \\
+  \text{RN-030 (Presup.):}\quad & \text{Ejecución (\%)} = \frac{\sum \text{Gastos\_Categoria\_Mes\_PEN}}{\text{Presupuesto\_Mes\_PEN}} \times 100
+\end{align}
+}
+\end{singlespace}
+
+En \textbf{RN-028}, si alguna línea vendida o perdida carece de costo histórico de compra, la ganancia neta definitiva se marca como \textit{pendiente de verificación} conservando visible el desglose conocido. En \textbf{RN-030}, cruzar el 80 \% dispara la alerta \texttt{WARNING\_80} y alcanzar o superar el 100 \% dispara \texttt{EXCEEDED\_100}.
+
+% ------------------------------------------------------------------------------
+\subsection{Glosario Ubicuo y Matriz de Trazabilidad Completa}
+
+Con el fin de unificar el lenguaje entre los interesados de negocio y el código fuente (Domain-Driven Design), se formalizaron 19 términos oficiales en el glosario ubicuo: \textbf{Plataforma} (sistema único multi-socio), \textbf{Administrador de la Plataforma} (gestor técnico sin acceso financiero), \textbf{Socio} (empresa con espacio aislado, marca y 2 áreas), \textbf{Colaborador} (usuario operativo delegado con permisos por módulo), \textbf{Área de Negocio} (\texttt{COMUN} o \texttt{PROPIO}), \textbf{Marca Blanca} (nombre, logos, PWA, paleta, tipografía y nombres de áreas), \textbf{Dominio Propio} (host personalizado vía \texttt{CNAME} + TLS On-Demand), \textbf{Suspensión} (bloqueo reversible con revocación de sesiones), \textbf{Céntimos} (\texttt{MoneyCents}), \textbf{Basis Points} (\texttt{200 bps = 2.00 \%}), \textbf{Control de Entrada}, \textbf{Financiamiento}, \textbf{Entrega al Dueño}, \textbf{Cuenta Corriente}, \textbf{Kárdex}, \textbf{PWA}, \textbf{Service Worker}, \textbf{RLS} (Row Level Security nativo de PostgreSQL) y \textbf{SDD} (Spec-Driven Development con GitHub Spec Kit). La Tabla~\ref{tab:trazabilidad} presenta la trazabilidad al 100 \% entre requisitos, historias, casos de uso, reglas, módulos y especificaciones SDD.
+
+\begin{singlespace}
+\fontsize{8.5}{10.5}\selectfont
+\begin{longtable}{@{}p{0.15\textwidth}p{0.15\textwidth}p{0.11\textwidth}p{0.21\textwidth}p{0.16\textwidth}p{0.16\textwidth}@{}}
+  \apatableheader{Matriz de Trazabilidad Completa de Requisitos hacia Módulos y Specs SDD}{tab:trazabilidad}{6}
+  \toprule
+  \textbf{RF} & \textbf{HU} & \textbf{CU} & \textbf{Reglas / RNF} & \textbf{Módulo} & \textbf{Spec SDD} \\
+  \midrule
+  \endfirsthead
+  \multicolumn{6}{@{}l}{\textit{Tabla \theapatab\ (continuación)}}\\
+  \toprule
+  \textbf{RF} & \textbf{HU} & \textbf{CU} & \textbf{Reglas / RNF} & \textbf{Módulo} & \textbf{Spec SDD} \\
+  \midrule
+  \endhead
+  \bottomrule
+  \endfoot
+  RF-001 a 009 & HU-001 a 005 & CU-01, CU-02 & RN-004, RNF-001/002/018 & \texttt{platform-admin} & \texttt{001-platform-socios-rls} \\
+  RF-010 a 016 & HU-006 a 008 & CU-02 & RNF-003 a 005 & \texttt{identity-access} & \texttt{002-identity-access} \\
+  RF-017 a 025, 065 a 067 & HU-009 a 012 & CU-03, CU-04 & RNF-006/007/009/013/020 a 022/029 & \texttt{branding-domains} & \texttt{003-branding-domains-pwa} \\
+  RF-026 a 033 & HU-013 a 017 & CU-09 & RN-005 a 013, RNF-011 & \texttt{areas-catalog} & \texttt{004-areas-catalog-currency} \\
+  RF-034 a 037 & HU-018 a 020 & CU-08 & RN-001/007/030, RNF-019/028 & \texttt{currency} & \texttt{004-areas-catalog-currency} \\
+  RF-038 a 050 & HU-021 a 028, 036 & CU-05 a CU-07 & RN-001 a 003, 008 a 028, RNF-010/011/018 & \texttt{commerce-common} & \texttt{005-commerce-common} \\
+  RF-051 a 057 & HU-029 a 031 & CU-08 & RN-005, RN-029, RNF-009 & \texttt{generic-business} & \texttt{006-generic-business-budgets} \\
+  RF-058 a 064 & HU-032 a 035 & CU-08, CU-10 & RN-004/029/030, RNF-008/009/014 & \texttt{budgets-analytics} & \texttt{006} y \texttt{007-consolidated} \\
+  Infraestructura & — & — & RNF-012, RNF-015 a 017, 023 a 027 & \texttt{docker/} + CI & \texttt{000} y \texttt{008-vps-hardening} \\
+\end{longtable}
+\end{singlespace}
+\apatablenote{Trazabilidad verificada al 100 \% sin requisitos huérfanos ni especificaciones sin cobertura funcional.}
+
+% ------------------------------------------------------------------------------
+\subsection{Criterios de Calidad, Métricas (MQ-01 a MQ-18), Quality Gates, DoR y DoD}
+
+El marco de calidad del proyecto se sustenta en dos normas internacionales complementarias: \textbf{ISO/IEC/IEEE 29148} para la calidad de las especificaciones (exigiendo siete atributos obligatorios en todo requisito: \textit{correctitud, no ambigüedad, completitud, consistencia, verificabilidad, trazabilidad y factibilidad económica}) e \textbf{ISO/IEC 25010} para la calidad del producto software en sus siete características clave (\textit{adecuación funcional, seguridad y privacidad, confiabilidad, eficiencia de desempeño, usabilidad/accesibilidad/PWA, mantenibilidad y portabilidad}).
+
+Para transformar estas características en decisiones objetivas de ingeniería, se definieron \textbf{18 métricas cuantitativas de calidad (\texttt{MQ-01} a \texttt{MQ-18})}, detalladas en la Tabla~\ref{tab:metricas} con su fórmula, instrumento de medición, frecuencia y umbrales de aceptación o rechazo.
+
+\begin{singlespace}
+\fontsize{8.0}{10.0}\selectfont
+\begin{longtable}{@{}p{0.08\textwidth}p{0.19\textwidth}p{0.26\textwidth}p{0.25\textwidth}p{0.16\textwidth}@{}}
+  \apatableheader{Catálogo Completo de Métricas de Calidad y Procedimientos de Medición (MQ-01 a MQ-18)}{tab:metricas}{5}
+  \toprule
+  \textbf{ID} & \textbf{Métrica} & \textbf{Fórmula / Definición} & \textbf{Instrumento de Medición} & \textbf{Objetivo / Rechazo} \\
+  \midrule
+  \endfirsthead
+  \multicolumn{5}{@{}l}{\textit{Tabla \theapatab\ (continuación)}}\\
+  \toprule
+  \textbf{ID} & \textbf{Métrica} & \textbf{Fórmula / Definición} & \textbf{Instrumento de Medición} & \textbf{Objetivo / Rechazo} \\
+  \midrule
+  \endhead
+  \bottomrule
+  \endfoot
+  \textbf{MQ-01} & Fugas cross-tenant & Filas leídas de otro socio & Suite \texttt{tests/rls/} contra PostgreSQL 17 con \texttt{app\_user} (\texttt{NOBYPASSRLS}). & 0 / $\ge 1$ \\
+  \textbf{MQ-02} & Exposición Admin & Tablas financieras legibles por \texttt{platform\_admin\_db} & Test SQL sobre \texttt{information\_schema} validando error \texttt{42501}. & 0 / $\ge 1$ \\
+  \textbf{MQ-03} & Tiempo corte suspensión & $t_{\text{403}} - t_{\text{commit\_suspensión}}$ & Integración: suspende socio y reintenta con cookie previa. & $\le 1\text{ s}$ / $> 2\text{ s}$ \\
+  \textbf{MQ-04} & CVEs en dependencias & Conteo \texttt{critical} y \texttt{high} en producción & \texttt{npm audit --omit=dev --json} en GitHub Actions. & 0 / $\ge 1$ \\
+  \textbf{MQ-05} & Rechazo TLS inválido & $(\text{inválidos rechazados} / \text{probados}) \times 100$ & Pruebas a \texttt{/api/caddy/ask} y caída BD (\textit{fail-closed}). & 100 \% / $< 100\%$ \\
+  \textbf{MQ-06} & Exactitud financiera & $\sum |\text{calculado} - \text{esperado}|$ (céntimos) & Suite unitaria \texttt{tests/finance/} determinista. & 0 / $\ge 1$ cént. \\
+  \textbf{MQ-07} & Integridad concurrencia & Stock negativo o sobregiros tras $N$ peticiones & \texttt{Promise.all} ($\ge 10$ ventas/entregas) en PostgreSQL real. & 0 / $\ge 1$ \\
+  \textbf{MQ-08} & Cobertura Dominio & $(\text{líneas cubiertas} / \text{totales en domain/}) \times 100$ & Cobertura \texttt{node --test} sobre \texttt{domain/} y \texttt{shared-kernel/}. & $\ge 90\%$ / $< 85\%$ \\
+  \textbf{MQ-09} & Latencia P95 lectura & Percentil 95 de \texttt{GET} dashboards/listados & \texttt{scripts/load-test.mjs} con 21 usuarios concurrentes. & $\le 350\text{ ms}$ / $> 500\text{ ms}$ \\
+  \textbf{MQ-10} & Latencia P95 escritura & Percentil 95 de \texttt{POST/PUT} transaccionales & \texttt{scripts/load-test.mjs} distribuido entre 7 socios. & $\le 500\text{ ms}$ / $> 750\text{ ms}$ \\
+  \textbf{MQ-11} & Tasa errores 5xx & $(\text{HTTP 5xx} / \text{total peticiones}) \times 100$ & Reporte de carga + registros de Caddy. & 0 \% / $> 0.1\%$ \\
+  \textbf{MQ-12} & Recursos VPS KVM 2 & \% CPU sostenido, RAM y disco NVMe & \texttt{docker stats} + alertas en consola técnica / Kuma. & $< 65\%$ / $> 80\%$ \\
+  \textbf{MQ-13} & Contraste WCAG AA & $(L_{\max} + 0.05) / (L_{\min} + 0.05)$ & \texttt{WcagContrastPolicy} + auditoría \texttt{axe-core}. & $\ge 4.5:1$ / $< 4.5:1$ \\
+  \textbf{MQ-14} & Instalabilidad PWA & Manifest + íconos 180/192/512 + SW + \texttt{Network-Only} & Lighthouse CLI + Playwright (\texttt{standalone} y \texttt{/api/*}). & 100 \% / Falla check \\
+  \textbf{MQ-15} & Fronteras arquitectura & Imports ilegales entre módulos o capas & \texttt{npm run arch:check} (\texttt{dependency-cruiser}). & 0 / $\ge 1$ \\
+  \textbf{MQ-16} & Disponibilidad mensual & $(\text{min disponibles} / \text{min mes}) \times 100$ & Uptime Kuma con sondas HTTPS cada 60 s. & $\ge 99.5\%$ / $< 99.0\%$ \\
+  \textbf{MQ-17} & Backups RPO y RTO & Antigüedad último backup y tiempo \texttt{pg\_restore} & Verificación diaria en R2/Drive y simulacro mensual. & RPO $\le 24\text{h}$, RTO $\le 60\text{m}$ \\
+  \textbf{MQ-18} & Trazabilidad SDD & $(\text{RF con Spec y Test} / \text{RF implementados}) \times 100$ & Auditoría \texttt{/speckit.analyze} y matriz de trazabilidad. & 100 \% / $< 100\%$ \\
+\end{longtable}
+\end{singlespace}
+\apatablenote{Toda métrica en umbral de rechazo bloquea automáticamente la promoción en el pipeline CI/CD.}
+
+\subsubsection{Quality Gates, DoR, DoD, Severidad de Defectos y Documentación del Flujo de Calidad}
+
+La calidad se hace cumplir mediante cinco compuertas automáticas (\textit{Quality Gates Go/No-Go}), representadas en la Figura~\ref{fig:pipeline-calidad-sdd}: \textbf{Gate 1 (Spec SDD)} verifica completitud de \texttt{spec.md}, \texttt{plan.md}, \texttt{tasks.md} y alineamiento con la Constitución; \textbf{Gate 2 (Estático y Fronteras)} exige cero errores en \texttt{tsc --noEmit}, cero violaciones en \texttt{dependency-cruiser} y cero CVEs críticos/altos en \texttt{npm audit}; \textbf{Gate 3 (Dominio y RLS)} ejecuta el 100 \% de fórmulas en céntimos y pruebas de aislamiento real sobre PostgreSQL 17 (cualquier fallo se clasifica como defecto bloqueante \textbf{P0}); \textbf{Gate 4 (E2E, Marca y PWA)} valida flujos en escritorio/móvil, contraste WCAG AA, PWA instalable sin cachear \texttt{/api/*} y rechazo fail-closed en \texttt{/api/caddy/ask}; y \textbf{Gate 5 (Operación VPS)} verifica pruebas de carga dentro de SLA ($P95 \le 500\text{ ms}$) y restauración exitosa de backup antes del lanzamiento.
+
+Toda especificación cumple una \textbf{Definition of Ready (DoR)} (criterios GWT sin dudas, módulo y RLS identificados, casos borde documentados, cero recursos pagos ni datos de \texttt{TRIUNFO ENSIDER GROUP}) y una \textbf{Definition of Done (DoD)} (cuatro capas Clean Architecture sin violaciones, \texttt{FORCE RLS} en toda tabla nueva, pruebas en verde, UI responsiva accesible y PWA segura, commits atómicos). La clasificación de defectos impone tolerancia cero en \textbf{P0 (Bloqueante)} y \textbf{P1 (Crítico)}, máximo dos \textbf{P2 (Mayor)} documentados con fecha de corrección y registro en backlog para \textbf{P3 (Menor)}.
+
+\apafigure{figures/pipeline-calidad-sdd.png}{Flujo de Spec-Driven Development (Spec Kit) y Compuertas Automáticas de Calidad ISO 25010}{Diagrama de flujo de trabajo elaborado y validado con Archify (perfil \textit{showcase}, estilo \textit{signal-flow}). Muestra los cuatro carriles de gobernanza: especificación SDD bajo ISO/IEC/IEEE 29148, verificación automática en GitHub Actions (Gates 2 a 4), circuito de bloqueo inmediato ante defectos P0 o violaciones arquitectónicas y validación operativa en VPS (Gate 5) previa a la liberación en producción. Versión interactiva en \codepath{docs/diagramas/pipeline-calidad-sdd.html}.}{fig:pipeline-calidad-sdd}{width=0.98\textwidth,height=0.52\textheight}

@@ -1,0 +1,277 @@
+% ==============================================================================
+% FASE 1 — ANALISIS DE REQUISITOS (PARTE 1)
+% Documentos fuente: 01-vision-y-alcance, 02-actores-roles-y-permisos,
+% 03-requisitos-funcionales, 04-requisitos-no-funcionales
+% ==============================================================================
+\section{Fase 1: Análisis de Requisitos}
+
+La Fase 1 consolida la ingeniería de requisitos de la Plataforma Multi-Socio de Corporación G.S. S.A.C., estableciendo el contexto de negocio, el alcance exacto, los roles y permisos, los 67 requisitos funcionales, los 29 requisitos no funcionales, las 36 historias de usuario, los 10 casos de uso críticos, las 30 reglas de negocio con sus fórmulas matemáticas en céntimos enteros, el glosario ubicuo, la matriz de trazabilidad y el sistema integral de criterios y métricas de calidad.
+
+\subsection{Visión, Contexto, Objetivos y Alcance del Sistema}
+
+Un grupo de socios vinculados a Corporación G.S. S.A.C. —compuesto inicialmente por siete socios con proyección de escalar a quince o más, cada uno apoyado por aproximadamente dos colaboradores, sumando alrededor de 21 usuarios iniciales— requiere una plataforma web de gestión empresarial capaz de resolver cuatro tensiones operativas simultáneas:
+
+\begin{enumerate}
+  \item \textbf{Identidad propia (marca blanca):} cada socio necesita operar un panel con su propio nombre comercial, logotipo, paleta de colores accesible, tipografía, aplicación web progresiva (PWA) instalable y subdominio —e incluso dominio propio—, percibiéndolo como su propio sistema corporativo.
+  \item \textbf{Un solo sistema centralizado:} mantener instalaciones independientes por socio multiplicaría los costos de mantenimiento, despliegue y servidores. Se exige una única base de código y un único despliegue compartido.
+  \item \textbf{Dos áreas de negocio distintas por socio:} un \textit{Negocio Común}, en el cual todos los socios operan bajo el mismo rubro comercializador (compra a proveedor como \texttt{CORP. G.S. S.A.} y reventa) con reglas homogéneas pero catálogo, inventario y datos 100 \% independientes; y un \textit{Negocio Propio}, correspondiente a un giro libre y heterogéneo (comercio, servicios, restaurante, transporte, entre otros) con control de ingresos, gastos, inventario general y presupuestos.
+  \item \textbf{Privacidad absoluta y costo mínimo:} ningún socio ni el Administrador de la Plataforma puede visualizar cifras, ventas, inventario o ganancias de otro socio. No existen rankings, totales consolidados del grupo ni reparto de gastos compartidos dentro del sistema. Todo el software debe ser 100 \% gratuito y de código abierto, pagando únicamente un VPS compartido y el dominio principal.
+\end{enumerate}
+
+La declaración oficial de visión del proyecto establece: proveer a Corporación G.S. S.A.C. de una plataforma web multi-socio de marca blanca, segura, modular y económica, donde cada socio personaliza su entorno y controla de forma privada y exacta las finanzas, inventarios y presupuestos de sus dos áreas de negocio en PEN y USD, con crecimiento ilimitado de socios sin intervención técnica en el código. La Tabla~\ref{tab:objetivos} detalla los seis objetivos estratégicos y sus indicadores verificables de éxito.
+
+\begin{singlespace}
+\fontsize{9.5}{11.5}\selectfont
+\begin{longtable}{@{}p{0.10\textwidth}p{0.38\textwidth}p{0.46\textwidth}@{}}
+  \apatableheader{Objetivos Estratégicos del Proyecto e Indicadores de Éxito}{tab:objetivos}{3}
+  \toprule
+  \textbf{ID} & \textbf{Objetivo} & \textbf{Indicador de éxito} \\
+  \midrule
+  \endfirsthead
+  \multicolumn{3}{@{}l}{\textit{Tabla \theapatab\ (continuación)}}\\
+  \toprule
+  \textbf{ID} & \textbf{Objetivo} & \textbf{Indicador de éxito} \\
+  \midrule
+  \endhead
+  \bottomrule
+  \endfoot
+  \textbf{OBJ-01} & Unificar la operación en una sola plataforma escalable. & Alta de un socio nuevo en menos de 3 minutos sin tocar código ni reiniciar el servidor. \\
+  \textbf{OBJ-02} & Garantizar aislamiento total entre socios y frente al Administrador de la plataforma. & 0 filtraciones entre socios y 0 filas visibles para el Administrador en pruebas automáticas sobre PostgreSQL RLS. \\
+  \textbf{OBJ-03} & Permitir personalización completa de identidad visual y dominio. & 100 \% de los socios con logo, paleta accesible (WCAG AA), PWA propia y subdominio o dominio propio con HTTPS automático. \\
+  \textbf{OBJ-04} & Medir rentabilidad exacta de ambas áreas y su consolidado individual. & 0 errores de redondeo (aritmética en céntimos enteros) y reportes consistentes en PEN y USD. \\
+  \textbf{OBJ-05} & Operar con presupuesto mínimo de infraestructura. & Costo operativo total $\le$ US\$ 12/mes (VPS + dominio) para los 7 socios iniciales (~US\$ 1.40/socio/mes), sin licencias pagas. \\
+  \textbf{OBJ-06} & Preparar el sistema para crecer funcional y estructuralmente. & Monolito modular con Clean Architecture y SDD (Spec Kit) verificado automáticamente en CI. \\
+\end{longtable}
+\end{singlespace}
+\apatablenote{Elaboración propia a partir de la especificación de visión y alcance del proyecto.}
+
+\subsubsection{Alcance del Sistema (In-Scope y Out-of-Scope)}
+
+Dentro del alcance (\textit{In-Scope}) se incorporan siete bloques funcionales integrados: (a) Gestión de Plataforma para alta, suspensión y reactivación de socios; (b) Marca Blanca, PWA dinámica y dominios (subdominios y dominios propios con TLS automático); (c) Área 1 — Negocio Común (catálogo propio, ventas, pérdidas, entradas, financiamiento, caja, Yape, cuenta corriente, presupuestos y ganancias); (d) Área 2 — Negocio Propio (rubro libre, ingresos y gastos, categorías, inventario kárdex, presupuestos y ganancias); (e) Consolidado Individual por socio en PEN o USD; (f) Reportes y exportación en Excel, PDF con marca del socio y Google Sheets opcional; e (g) Infraestructura autoalojada mediante VPS, Docker, Caddy SSL, respaldos automatizados y monitoreo continuo. La Tabla~\ref{tab:outscope} delimita explícitamente los elementos excluidos (\textit{Out-of-Scope}).
+
+\begin{singlespace}
+\fontsize{9.5}{11.5}\selectfont
+\begin{longtable}{@{}p{0.44\textwidth}p{0.52\textwidth}@{}}
+  \apatableheader{Elementos Explícitamente Fuera del Alcance del Sistema (Out-of-Scope)}{tab:outscope}{2}
+  \toprule
+  \textbf{Elemento excluido} & \textbf{Justificación aprobada} \\
+  \midrule
+  \endfirsthead
+  \multicolumn{2}{@{}l}{\textit{Tabla \theapatab\ (continuación)}}\\
+  \toprule
+  \textbf{Elemento excluido} & \textbf{Justificación aprobada} \\
+  \midrule
+  \endhead
+  \bottomrule
+  \endfoot
+  Facturación electrónica (SUNAT, boletas, facturas) y cálculo de impuestos (IGV, Renta) & Confirmado por el cliente: el sistema se orienta al control interno de inventario, presupuestos, gastos y ganancias. \\
+  Totales consolidados del grupo, rankings o comparativos entre socios & Confirmado por el cliente: requisito de privacidad absoluta entre socios. \\
+  Reparto de gastos compartidos (alquileres, publicidad, VPS) dentro del sistema & El único gasto común del grupo es el servidor VPS y se gestiona fuera del sistema. \\
+  Catálogo compartido o precargado de productos & Cada socio crea y administra su propio catálogo desde cero en ambas áreas. \\
+  Migración o modificación del sistema o datos de \texttt{TRIUNFO ENSIDER GROUP} & Prohibido expresamente en esta etapa; únicamente se replica su lógica contable y fórmulas validadas. \\
+  Pasarelas de pago en línea o integración bancaria automática & Los pagos (efectivo, Yape, transferencias, abonos) se registran operativamente. \\
+  Aplicaciones móviles nativas en tiendas (App Store / Google Play) & Cubierto integralmente mediante PWA instalable y dinámica por socio sin costo de tiendas. \\
+\end{longtable}
+\end{singlespace}
+\apatablenote{Límites consensuados con los interesados para evitar deriva de alcance durante la implementación.}
+
+\subsubsection{Interesados, Restricciones y Supuestos}
+
+Los cuatro grupos de interesados (\textit{stakeholders}) son: el \textbf{Administrador de la plataforma} (alta, suspensión y reactivación inmediata de socios con mantenimiento simple), los \textbf{Socios} (7 iniciales hacia 15+, dueños de sus negocios que demandan marca propia, privacidad total y control financiero exacto), los \textbf{Colaboradores de cada socio} (~2 por socio para operación ágil en PC y móvil) y el \textbf{Equipo de desarrollo y mantenimiento} (arquitectura limpia, modular, testeable y desplegable vía Docker sin costos ocultos).
+
+El proyecto opera bajo cuatro restricciones estructurales: restricción económica (100 \% software libre u open source sin licencias comerciales, pagando solo VPS y dominio), privacidad estructural (reforzada mediante PostgreSQL RLS y roles separados, no solo filtros \texttt{WHERE}), precisión horaria y monetaria (zona oficial \texttt{America/Lima} UTC-5, semana calendario lunes–domingo, monedas PEN base y USD) y disciplina metodológica (SDD con GitHub Spec Kit, Monolito Modular, Clean Architecture y SOLID). Permanecen como supuestos parametrizables para etapas posteriores el nombre definitivo del dominio principal, la definición final del perfil de permisos y límite de colaboradores (\texttt{max\_colaboradores}), y la eventual incorporación futura de \texttt{TRIUNFO ENSIDER GROUP} como un socio más sin modificar su sistema previo.
+
+% ------------------------------------------------------------------------------
+\subsection{Actores, Roles, Permisos y Ciclo de Vida de Acceso}
+
+El sistema distingue tres actores humanos (\texttt{PLATFORM\_ADMIN}, \texttt{SOCIO\_OWNER} y \texttt{SOCIO\_COLLABORATOR}) y tres actores externos o automatizados: la \textbf{API Pública del BCRP} (sincronización diaria de tipo de cambio PEN/USD), \textbf{Caddy Proxy} (verificación TLS On-Demand vía \texttt{/api/caddy/ask}) y \textbf{Google Sheets API} (exportación opcional con credenciales OAuth independientes por socio).
+
+El \textbf{Administrador de la Plataforma (\texttt{PLATFORM\_ADMIN})} crea nuevos socios, suspende socios con motivo obligatorio, reactiva socios, restablece contraseñas temporales del dueño, verifica estado de dominios y supervisa salud técnica del VPS. Tiene prohibición absoluta —reforzada a nivel de base de datos— de consultar o alterar cualquier tabla financiera o de inventario de los socios. Si la persona administradora también es socio, opera con dos cuentas totalmente independientes.
+
+El \textbf{Socio Dueño (\texttt{SOCIO\_OWNER})} posee control total dentro de su espacio aislado (\textit{tenant}): personaliza su marca blanca, configura dominios propios, ajusta parámetros independientes del Negocio Común (proveedor y tasa de interés de crédito sin afectar a otros socios), administra sus dos áreas de negocio desde catálogos vacíos, exporta reportes y gestiona a sus colaboradores. El \textbf{Colaborador (\texttt{SOCIO\_COLLABORATOR})} opera únicamente dentro del espacio de su socio bajo un motor de permisos granulares por módulo y área (\texttt{usuario\_permiso}), quedando bloqueado instantáneamente si su socio es suspendido. La Tabla~\ref{tab:rbac} sintetiza la matriz de permisos.
+
+\begin{singlespace}
+\fontsize{9.0}{11.0}\selectfont
+\begin{longtable}{@{}p{0.44\textwidth}p{0.18\textwidth}p{0.15\textwidth}p{0.18\textwidth}@{}}
+  \apatableheader{Matriz de Permisos por Rol (RBAC y Políticas por Módulo)}{tab:rbac}{4}
+  \toprule
+  \textbf{Capacidad / Módulo} & \textbf{PLATFORM\_ADMIN} & \textbf{SOCIO\_OWNER} & \textbf{COLLABORATOR} \\
+  \midrule
+  \endfirsthead
+  \multicolumn{4}{@{}l}{\textit{Tabla \theapatab\ (continuación)}}\\
+  \toprule
+  \textbf{Capacidad / Módulo} & \textbf{PLATFORM\_ADMIN} & \textbf{SOCIO\_OWNER} & \textbf{COLLABORATOR} \\
+  \midrule
+  \endhead
+  \bottomrule
+  \endfoot
+  Crear, suspender y reactivar socios & Permitido & Denegado & Denegado \\
+  Ver salud técnica del servidor y backups & Permitido & Denegado & Denegado \\
+  Restablecer contraseña del dueño del socio & Permitido & Denegado & Denegado \\
+  Personalizar marca (colores, logos, PWA) & Denegado & Permitido & Denegado \\
+  Configurar dominio propio (\texttt{CNAME}) & Solo estado & Permitido & Denegado \\
+  Configurar proveedor e interés del área & Denegado & Permitido & Denegado \\
+  Gestionar colaboradores y permisos & Denegado & Permitido & Denegado \\
+  Catálogo de productos y precios de compra & Bloqueado BD & Permitido & Configurable \\
+  Ajuste manual de stock & Bloqueado BD & Permitido & Configurable \\
+  Ventas y registro de pérdidas & Bloqueado BD & Permitido & Configurable \\
+  Control de entrada y financiamiento & Bloqueado BD & Permitido & Configurable \\
+  Gastos, caja y entregas al dueño & Bloqueado BD & Permitido & Configurable \\
+  Cuenta corriente bancaria & Bloqueado BD & Permitido & Configurable \\
+  Negocio Propio (ingresos, gastos, kárdex) & Bloqueado BD & Permitido & Configurable \\
+  Presupuestos mensuales & Bloqueado BD & Permitido & Configurable \\
+  Ganancias y consolidado individual & Bloqueado BD & Permitido & Configurable \\
+  Exportación Excel / PDF / Google Sheets & Bloqueado BD & Permitido & Configurable \\
+\end{longtable}
+\end{singlespace}
+\apatablenote{Los permisos configurables del colaborador son evaluados por \texttt{ModulePermissionPolicy} en la capa de dominio. La denegación del Administrador sobre tablas financieras se impone a nivel de motor PostgreSQL (error \texttt{42501}).}
+
+\subsubsection{Documentación del Diagrama de Ciclo de Vida del Socio}
+
+La Figura~\ref{fig:ciclo-vida-socio} ilustra el ciclo de vida completo de aprovisionamiento, operación, seguridad de credenciales y suspensión reversible de cada socio y su equipo. El flujo principal (\textit{Alta Atómica $\rightarrow$ Clave Temporal $\rightarrow$ Socio Activo $\rightarrow$ Operando}) garantiza que cada alta cree de manera indivisible el registro del socio, su marca inicial, su subdominio y sus dos áreas de negocio con catálogos vacíos, forzando al dueño a sustituir la clave temporal \texttt{scrypt} antes de operar. Ante intentos fallidos repetidos (10 fallos en 15 minutos), el sistema transita temporalmente al estado \textit{Rate Limit 429} sin comprometer la cuenta. Si el Administrador ejecuta una suspensión con motivo obligatorio, una única transacción atómica actualiza el estado a \textit{Suspendido}, elimina todas las sesiones activas en \texttt{sesion} y bloquea el acceso tanto del socio como de sus colaboradores conservando intactos todos los datos históricos para una reactivación inmediata y sin pérdidas.
+
+\apafigure{figures/ciclo-vida-socio.png}{Ciclo de Vida de Acceso, Seguridad de Credenciales y Suspensión Atómica del Socio}{Diagrama de ciclo de vida generado y validado con Archify (perfil \textit{showcase}, estilo \textit{signal-flow}). Representa los estados principales de aprovisionamiento y operación (\texttt{CU-01}, \texttt{RF-011}), la protección contra fuerza bruta (\texttt{RF-013}), el restablecimiento de clave (\texttt{RF-008}) y la suspensión/reactivación reversible con corte inmediato de sesiones (\texttt{CU-02}, métrica \texttt{MQ-03}). Versión interactiva disponible en \codepath{docs/diagramas/ciclo-vida-socio.html}.}{fig:ciclo-vida-socio}{width=0.98\textwidth,height=0.42\textheight}
+
+% ------------------------------------------------------------------------------
+\subsection{Catálogo Completo de Requisitos Funcionales (RF-001 a RF-067)}
+
+Los 67 requisitos funcionales especificados en la Fase 1 cubren los ocho módulos del monolito modular, incorporando los requisitos específicos de Aplicación Web Progresiva (\texttt{RF-065} a \texttt{RF-067}) y priorización MoSCoW (\textit{Must}, \textit{Should}, \textit{Could}). La Tabla~\ref{tab:rf} recoge íntegramente el catálogo funcional.
+
+\begin{singlespace}
+\fontsize{8.5}{10.5}\selectfont
+\begin{longtable}{@{}p{0.09\textwidth}p{0.17\textwidth}p{0.61\textwidth}p{0.08\textwidth}@{}}
+  \apatableheader{Catálogo Completo de Requisitos Funcionales del Sistema (RF-001 a RF-067)}{tab:rf}{4}
+  \toprule
+  \textbf{ID} & \textbf{Módulo} & \textbf{Descripción del Requisito Funcional} & \textbf{MoSCoW} \\
+  \midrule
+  \endfirsthead
+  \multicolumn{4}{@{}l}{\textit{Tabla \theapatab\ (continuación)}}\\
+  \toprule
+  \textbf{ID} & \textbf{Módulo} & \textbf{Descripción del Requisito Funcional} & \textbf{MoSCoW} \\
+  \midrule
+  \endhead
+  \bottomrule
+  \endfoot
+  \textbf{RF-001} & \texttt{platform-admin} & Proveer consola exclusiva para \texttt{PLATFORM\_ADMIN} protegida por autenticación independiente. & Must \\
+  \textbf{RF-002} & \texttt{platform-admin} & Registrar nuevo socio con nombre comercial, slug único, nombre del dueño y correo interno (\texttt{usuario@slug}). & Must \\
+  \textbf{RF-003} & \texttt{platform-admin} & Aprovisionar atómicamente al crear socio: estado \texttt{ACTIVO}, marca inicial, subdominio, dueño con clave temporal y 2 áreas (\texttt{COMUN} y \texttt{PROPIO}) con catálogos vacíos. & Must \\
+  \textbf{RF-004} & \texttt{platform-admin} & Desactivar (suspender) a un socio indicando un motivo obligatorio. & Must \\
+  \textbf{RF-005} & \texttt{platform-admin} & Revocar instantáneamente todas las sesiones del socio y colaboradores al suspender, bloquear login y mostrar pantalla de servicio suspendido conservando datos intactos. & Must \\
+  \textbf{RF-006} & \texttt{platform-admin} & Reactivar a un socio suspendido restaurando acceso, credenciales y datos intactos. & Must \\
+  \textbf{RF-007} & \texttt{platform-admin} & Mantener historial inmutable de eventos de plataforma (\texttt{CREADO}, \texttt{SUSPENDIDO}, \texttt{REACTIVADO}, \texttt{PASSWORD\_RESET}, \texttt{DOMINIO\_ACTUALIZADO}). & Must \\
+  \textbf{RF-008} & \texttt{platform-admin} & Generar nueva contraseña temporal para el usuario dueño en caso de pérdida de acceso. & Must \\
+  \textbf{RF-009} & \texttt{platform-admin} & Consultar indicadores técnicos de salud del servidor (disco, PostgreSQL, último backup) sin visualizar cifras financieras. & Should \\
+  \textbf{RF-010} & \texttt{identity-access} & Validar credenciales (\texttt{scrypt} + salt), pertenencia del usuario al socio del \texttt{Host} accedido y estado \texttt{ACTIVO} de usuario y socio. & Must \\
+  \textbf{RF-011} & \texttt{identity-access} & Redirigir obligatoriamente a cambio de contraseña a cuentas con clave temporal o restablecida antes de operar. & Must \\
+  \textbf{RF-012} & \texttt{identity-access} & Gestionar sesiones revocables (8 horas) mediante hash en servidor y cookies \texttt{HttpOnly}, \texttt{SameSite=Lax} y \texttt{Secure}. & Must \\
+  \textbf{RF-013} & \texttt{identity-access} & Limitar intentos fallidos de login (máximo 10 intentos por cuenta/IP en ventana persistente de 15 minutos). & Must \\
+  \textbf{RF-014} & \texttt{identity-access} & Permitir al \texttt{SOCIO\_OWNER} crear, desactivar, reactivar y restablecer contraseñas de sus colaboradores. & Must \\
+  \textbf{RF-015} & \texttt{identity-access} & Almacenar estructura de permisos granulares por módulo y área para cada colaborador sin cambios de código futuros. & Must \\
+  \textbf{RF-016} & \texttt{identity-access} & Soportar límite configurable de colaboradores por socio (\texttt{max\_colaboradores}). & Should \\
+  \textbf{RF-017} & \texttt{branding-domains} & Personalizar nombre del panel, logotipo (claro/oscuro), ícono/favicon, colores primario/secundario/acento, tipografía curada y modo claro/oscuro. & Must \\
+  \textbf{RF-018} & \texttt{branding-domains} & Ofrecer vista previa en tiempo real y al menos 6 plantillas de tema predefinidas en el editor de apariencia. & Must \\
+  \textbf{RF-019} & \texttt{branding-domains} & Validar automáticamente contraste WCAG AA ($\ge$ 4.5:1 para texto normal) y advertir o bloquear combinaciones ilegibles. & Must \\
+  \textbf{RF-020} & \texttt{branding-domains} & Personalizar los nombres visibles de las dos áreas de negocio en menú y reportes. & Must \\
+  \textbf{RF-021} & \texttt{branding-domains} & Aplicar cambios de marca dinámicamente vía variables CSS en toda la interfaz, login y exportaciones PDF/Excel del socio. & Must \\
+  \textbf{RF-022} & \texttt{branding-domains} & Generar dinámicamente \texttt{/manifest.webmanifest} por dominio/subdominio con nombre, color, modo \texttt{standalone} e íconos \texttt{192}, \texttt{512} y \texttt{maskable-512}. & Must \\
+  \textbf{RF-023} & \texttt{branding-domains} & Asignar automáticamente subdominio bajo el dominio principal (\texttt{<slug>.<dominio-principal>}). & Must \\
+  \textbf{RF-024} & \texttt{branding-domains} & Registrar dominio propio (\texttt{panel.miempresa.com}), mostrar instrucciones \texttt{CNAME} y verificar DNS desde el panel. & Must \\
+  \textbf{RF-025} & \texttt{branding-domains} & Exponer endpoint interno \texttt{/api/caddy/ask} para autorizar TLS solo a subdominios válidos o dominios verificados de socios activos. & Must \\
+  \textbf{RF-026} & \texttt{areas-catalog} & Proveer selector rápido para alternar entre Negocio Común, Negocio Propio y Consolidado. & Must \\
+  \textbf{RF-027} & \texttt{areas-catalog} & Inicializar Negocio Común con proveedor \texttt{CORP. G.S. S.A.} e interés de crédito \texttt{2 \%} (\texttt{200 bps}). & Must \\
+  \textbf{RF-028} & \texttt{areas-catalog} & Permitir a cada dueño editar libremente proveedor e interés de su Negocio Común sin afectar a otros socios. & Must \\
+  \textbf{RF-029} & \texttt{areas-catalog} & Iniciar ambos catálogos vacíos; cada socio crea, edita y desactiva sus propios productos (código único en el área, precios, unidad y stock mínimo). & Must \\
+  \textbf{RF-030} & \texttt{areas-catalog} & Garantizar que editar precio de venta o compra no altere stock existente ni recalcule operaciones históricas. & Must \\
+  \textbf{RF-031} & \texttt{areas-catalog} & Permitir ajuste manual de stock (admitiendo 0) con motivo obligatorio, concurrencia optimista y trazabilidad. & Must \\
+  \textbf{RF-032} & \texttt{areas-catalog} & Generar y resolver automáticamente alertas de stock mínimo al cruzar el umbral configurado. & Must \\
+  \textbf{RF-033} & \texttt{areas-catalog} & Calcular y mostrar en tiempo real \texttt{STOCK}, \texttt{CAPITAL}, \texttt{INVERSION} y \texttt{GANANCIA proyectada}. & Must \\
+  \textbf{RF-034} & \texttt{currency} & Soportar registro de operaciones financieras en Soles (PEN) o Dólares (USD). & Must \\
+  \textbf{RF-035} & \texttt{currency} & Consultar diariamente el tipo de cambio oficial del BCRP (compra y venta) usando último día hábil en feriados/fines de semana. & Must \\
+  \textbf{RF-036} & \texttt{currency} & Sugerir tipo de cambio vigente en USD (editable) y congelar \texttt{moneda\_original}, \texttt{monto\_original}, \texttt{tipo\_cambio} y \texttt{monto\_pen\_centimos}. & Must \\
+  \textbf{RF-037} & \texttt{currency} & Alternar la visualización de dashboards y reportes entre PEN y USD. & Must \\
+  \textbf{RF-038} & \texttt{commerce-common} & Registrar ventas multi-producto con cantidades y precios editables, pago combinado (efectivo, Yape, transferencia, deuda), código digital y fecha. & Must \\
+  \textbf{RF-039} & \texttt{commerce-common} & Registrar pérdidas asociadas a una venta en lista separada con motivo; descuentan stock sin cobrarse al cliente. & Must \\
+  \textbf{RF-040} & \texttt{commerce-common} & Descontar stock atómicamente con bloqueo de filas (\texttt{FOR UPDATE}) y clave de idempotencia ante reintentos. & Must \\
+  \textbf{RF-041} & \texttt{commerce-common} & Registrar entradas de mercadería (individual o por lote) con proveedor, fecha, costo, modalidad (contado/crédito), pago y saldo. & Must \\
+  \textbf{RF-042} & \texttt{commerce-common} & Calcular total financiado aplicando una sola vez el porcentaje de interés del socio sobre el pedido a crédito. & Must \\
+  \textbf{RF-043} & \texttt{commerce-common} & Mostrar deuda total, pagos acumulados y saldo en Financiamiento; registrar abonos validando saldo, fecha y concurrencia. & Must \\
+  \textbf{RF-044} & \texttt{commerce-common} & Registrar gastos operativos y gastos fijos con fecha, descripción, monto y moneda. & Must \\
+  \textbf{RF-045} & \texttt{commerce-common} & Registrar apertura física de caja única por fecha/área, además de deudas manuales y depósitos bancarios. & Must \\
+  \textbf{RF-046} & \texttt{commerce-common} & Registrar entregas de efectivo y Yape al dueño validando límites acumulados hasta fecha actual de Lima con bloqueo por área. & Must \\
+  \textbf{RF-047} & \texttt{commerce-common} & Gestionar Cuenta Corriente con ingresos, retiros con motivo, \texttt{TOTAL SEMANAL} (lun–dom) y \texttt{TOTAL ACUMULADO}. & Must \\
+  \textbf{RF-048} & \texttt{commerce-common} & Calcular vistas Diaria, Semanal y Mensual con \texttt{total de caja}, \texttt{Caja neta} y \texttt{Disponible en caja}. & Must \\
+  \textbf{RF-049} & \texttt{commerce-common} & Desglosar Ganancias (\texttt{ventas - costo vendido - gastos - costo pérdidas}), margen bruto, neto y advertencia de costos faltantes. & Must \\
+  \textbf{RF-050} & \texttt{commerce-common} & Registrar auditoría completa en Trazabilidad del socio con usuario, acción, entidad y fecha/hora. & Must \\
+  \textbf{RF-051} & \texttt{generic-business} & Definir rubro libre del Negocio Propio y elegir iniciar vacío o cargar plantilla editable de categorías según rubro. & Must \\
+  \textbf{RF-052} & \texttt{generic-business} & Crear, editar y desactivar categorías personalizadas de ingresos y gastos del socio. & Must \\
+  \textbf{RF-053} & \texttt{generic-business} & Registrar ingresos y gastos con fecha, categoría, monto, moneda (PEN/USD), descripción y comprobante adjunto opcional. & Must \\
+  \textbf{RF-054} & \texttt{generic-business} & Soportar movimientos recurrentes con periodicidad mensual (alquiler, sueldos, suscripciones). & Should \\
+  \textbf{RF-055} & \texttt{generic-business} & Proveer inventario general con kárdex valorizado por costo promedio ponderado (CPP) en PEN y vínculo opcional a ingreso/gasto. & Must \\
+  \textbf{RF-056} & \texttt{generic-business} & Importar movimientos o productos iniciales desde archivos Excel/CSV validados. & Should \\
+  \textbf{RF-057} & \texttt{generic-business} & Habilitar opcionalmente modo comercializadora también en Negocio Propio si el giro es minorista. & Could \\
+  \textbf{RF-058} & \texttt{budgets-analytics} & Definir presupuestos mensuales por categoría y área (disponible en Negocio Común y Negocio Propio). & Must \\
+  \textbf{RF-059} & \texttt{budgets-analytics} & Calcular ejecución presupuestaria en tiempo real y emitir alertas al 80 \% y 100 \%. & Must \\
+  \textbf{RF-060} & \texttt{budgets-analytics} & Presentar Dashboard Consolidado Individual (Negocio Común, Negocio Propio y Total Consolidado del socio en PEN/USD). & Must \\
+  \textbf{RF-061} & \texttt{budgets-analytics} & Mostrar gráficos interactivos de evolución mensual, distribución de gastos, margen por área y presupuesto vs. real. & Must \\
+  \textbf{RF-062} & \texttt{budgets-analytics} & Exportar reportes en Excel (\texttt{.xlsx}) y PDF encabezados con logotipo, nombre y color primario del socio. & Must \\
+  \textbf{RF-063} & \texttt{budgets-analytics} & Soportar conexión opcional a Google Sheets por socio (OAuth cifrado con AES-256-GCM) en el Drive propio de cada socio. & Could \\
+  \textbf{RF-064} & \texttt{budgets-analytics} & Impedir que cualquier endpoint, consulta SQL o exportación combine o exponga datos de más de un socio. & Must \\
+  \textbf{RF-065} & \texttt{branding-domains} & PWA instalable en Android, iOS (\texttt{apple-touch-icon} 180$\times$180 y metadatos Apple) y escritorio con marca exclusiva del socio. & Must \\
+  \textbf{RF-066} & \texttt{branding-domains} & Registrar Service Worker por origen que cachee solo App Shell y activos estáticos, mostrando pantalla "Sin conexión" sin permitir operaciones offline. & Must \\
+  \textbf{RF-067} & \texttt{branding-domains} & Notificar nuevas versiones desplegadas de forma no intrusiva y purgar cachés locales al cerrar sesión o suspender al socio. & Must \\
+\end{longtable}
+\end{singlespace}
+\apatablenote{Priorización según esquema MoSCoW: \textit{Must} (59 requisitos obligatorios), \textit{Should} (5 requisitos recomendados) y \textit{Could} (3 requisitos opcionales).}
+
+% ------------------------------------------------------------------------------
+\subsection{Catálogo Completo de Requisitos No Funcionales (RNF-001 a RNF-029)}
+
+Los 29 requisitos no funcionales definen criterios cuantitativos y verificables distribuidos en cinco dimensiones de calidad: seguridad y aislamiento multi-tenant, rendimiento y escalabilidad, disponibilidad y resiliencia, usabilidad y PWA, y mantenibilidad/portabilidad. La Tabla~\ref{tab:rnf} presenta la especificación íntegra.
+
+\begin{singlespace}
+\fontsize{8.5}{10.5}\selectfont
+\begin{longtable}{@{}p{0.10\textwidth}p{0.21\textwidth}p{0.64\textwidth}@{}}
+  \apatableheader{Catálogo Completo de Requisitos No Funcionales (RNF-001 a RNF-029)}{tab:rnf}{3}
+  \toprule
+  \textbf{ID} & \textbf{Atributo} & \textbf{Requisito Cuantitativo y Verificable} \\
+  \midrule
+  \endfirsthead
+  \multicolumn{3}{@{}l}{\textit{Tabla \theapatab\ (continuación)}}\\
+  \toprule
+  \textbf{ID} & \textbf{Atributo} & \textbf{Requisito Cuantitativo y Verificable} \\
+  \midrule
+  \endhead
+  \bottomrule
+  \endfoot
+  \textbf{RNF-001} & Aislamiento en BD & Todas las tablas de negocio incluyen \texttt{socio\_id NOT NULL} y \texttt{FORCE ROW LEVEL SECURITY} accedido solo por \texttt{app\_user} sin \texttt{BYPASSRLS}. \\
+  \textbf{RNF-002} & Separación Admin & La consola de plataforma usa \texttt{platform\_admin\_db} sin privilegio \texttt{SELECT/INSERT/UPDATE/DELETE} sobre tablas financieras o de inventario. \\
+  \textbf{RNF-003} & Credenciales & Contraseñas almacenadas solo con \texttt{scrypt} y salt único; mínimo 12 caracteres en temporales y 8 en definitivas. \\
+  \textbf{RNF-004} & Sesiones seguras & Tokens aleatorios $\ge$ 256 bits guardados como hash SHA-256 en servidor; cookies \texttt{HttpOnly}, \texttt{SameSite=Lax}, \texttt{Secure}; expiración 8 h y revocación inmediata. \\
+  \textbf{RNF-005} & Fuerza bruta / CSRF & Límite persistente de 10 intentos fallidos en 15 min por cuenta/IP; verificación estricta de \texttt{Origin/Host} en mutaciones HTTP. \\
+  \textbf{RNF-006} & Cifrado en tránsito & Tráfico servido exclusivamente sobre HTTPS (TLS 1.2/1.3) gestionado por Caddy + Let's Encrypt con redirección automática HTTP $\rightarrow$ HTTPS. \\
+  \textbf{RNF-007} & Seguridad TLS & \texttt{/api/caddy/ask} accesible únicamente en red interna Docker y con política \textit{fail-closed} ante fallos de BD. \\
+  \textbf{RNF-008} & Tokens externos & \texttt{refresh\_token} de Google Sheets cifrado en reposo con \texttt{AES-256-GCM} y jamás enviado al navegador. \\
+  \textbf{RNF-009} & Sanitización & Validación por \textit{magic bytes}, límite $\le$ 5 MB, re-codificación con \texttt{sharp}; neutralización de fórmulas (\texttt{=,+,-,@}) en exportaciones. \\
+  \textbf{RNF-010} & Tiempo respuesta & Percentil 95 $\le$ 350 ms para lecturas/dashboards y $\le$ 500 ms para escrituras transaccionales con 21 usuarios concurrentes. \\
+  \textbf{RNF-011} & Concurrencia aislada & Serialización mediante \texttt{pg\_advisory\_xact\_lock} por \texttt{area\_id} y \texttt{SELECT ... FOR UPDATE} por producto sin bloqueo entre socios. \\
+  \textbf{RNF-012} & Escalabilidad & Escalar de 7 a $\ge$ 50 socios (~150 usuarios) en VPS Hostinger KVM 2 (2 vCPU, 8 GB RAM) sin tocar código ni re-desplegar. \\
+  \textbf{RNF-013} & Caché de marca & Resolución \texttt{Host $\rightarrow$ Socio + Marca} cacheada en memoria con invalidación inmediata al editar apariencia o suspender. \\
+  \textbf{RNF-014} & Paginación & Listados paginados (hasta 200 registros) y agregaciones ejecutadas en PostgreSQL con índices compuestos \texttt{(socio\_id, area\_id, fecha)}. \\
+  \textbf{RNF-015} & Disponibilidad & Uptime mensual $\ge$ 99.5 \% monitoreado cada 60 s por Uptime Kuma con alertas inmediatas. \\
+  \textbf{RNF-016} & Backups (RPO) & Respaldo diario automatizado (\texttt{pg\_dump} + uploads) sincronizado vía \texttt{rclone} a Cloudflare R2 o Drive con retención de 30 días (RPO $\le$ 24 h). \\
+  \textbf{RNF-017} & Recuperación (RTO) & Restauración completa probada en VPS limpio en RTO $\le$ 60 minutos mediante empaquetado Docker Compose. \\
+  \textbf{RNF-018} & Integridad ACID & Operaciones compuestas atómicas (\texttt{BEGIN/COMMIT/ROLLBACK}) con clave de idempotencia ante reintentos de red. \\
+  \textbf{RNF-019} & Tolerancia BCRP & Continuidad operativa ante caída del BCRP usando último tipo de cambio hábil y ajuste manual justificado. \\
+  \textbf{RNF-020} & Contraste WCAG AA & Relación de contraste $\ge$ 4.5:1 para texto normal y $\ge$ 3.0:1 para controles/botones. \\
+  \textbf{RNF-021} & Responsivo y PWA & Operabilidad completa desde 360 px hasta escritorio ($\ge$ 1280 px) cumpliendo criterios de instalabilidad PWA \texttt{standalone}. \\
+  \textbf{RNF-022} & Legibilidad & Tamaño base $\ge$ 16 px, objetivos táctiles $\ge$ 44 px, idioma español (Perú) y formato \texttt{S/ \#,\#\#0.00} / \texttt{US\$ \#,\#\#0.00}. \\
+  \textbf{RNF-023} & Gobernanza CI & Fronteras del Monolito Modular y Clean Architecture verificadas automáticamente con \texttt{dependency-cruiser} (0 violaciones). \\
+  \textbf{RNF-024} & Cobertura pruebas & 100 \% de fórmulas financieras y políticas RLS cubiertas por pruebas automáticas en GitHub Actions. \\
+  \textbf{RNF-025} & Trazabilidad SDD & Toda funcionalidad nace de especificación aprobada en \texttt{specs/NNN-nombre/} alineada con \texttt{constitution.md}. \\
+  \textbf{RNF-026} & Portabilidad & Cero acoplamiento a servicios propietarios de nube; ejecución completa con \texttt{docker compose up} en Linux estándar. \\
+  \textbf{RNF-027} & Costo cero software & 100 \% de dependencias y herramientas de producción/CI de licencia open source o plan gratuito comercialmente permitido. \\
+  \textbf{RNF-028} & Precisión temporal & Fechas siempre en \texttt{America/Lima}; prohibido usar \texttt{float/double} en almacenamiento o agregación monetaria. \\
+  \textbf{RNF-029} & Seguridad caché PWA & Service Worker con política estricta \texttt{Network-Only} en \texttt{/api/*} y respuestas autenticadas; purga total en logout o suspensión. \\
+\end{longtable}
+\end{singlespace}
+\apatablenote{Cada requisito no funcional se vincula directamente con una métrica cuantitativa (\texttt{MQ-01} a \texttt{MQ-18}) verificada en los Quality Gates.}
