@@ -155,6 +155,10 @@ export class GenericBusinessUseCases {
     });
   }
 
+  async listCategories(socioId: TenantId, areaId: AreaId): Promise<readonly CategoryRecord[]> {
+    return this.repo.listCategories(socioId, areaId);
+  }
+
   async getSummary(input: {
     readonly socioId: TenantId;
     readonly areaId: AreaId;

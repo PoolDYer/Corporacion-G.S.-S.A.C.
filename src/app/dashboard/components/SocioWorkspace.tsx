@@ -6,7 +6,6 @@ import {
   AlertTriangle,
   ArrowDownRight,
   ArrowUpRight,
-  Briefcase,
   Check,
   CheckCircle2,
   Coins,
@@ -17,22 +16,14 @@ import {
   FileText,
   Globe,
   Layers,
-  LayoutDashboard,
   Loader2,
-  LogOut,
   Moon,
-  Package,
   PackagePlus,
-  Palette,
   Plus,
   RefreshCw,
-  Search,
-  Settings2,
   ShoppingCart,
-  SlidersHorizontal,
   Smartphone,
   Sparkles,
-  Store,
   Sun,
   Trash2,
   TrendingUp,
@@ -52,14 +43,30 @@ import {
 } from "../../components/MotionPrimitives";
 import { WcagContrastPolicy } from "../../../modules/branding-domains/public-api";
 import { CircularLogoCropperModal } from "./CircularLogoCropperModal";
+import {
+  CommerceCommonPanels,
+  type AreaItem,
+  type CatalogMetricsItem,
+  type CommerceSummaryItem,
+  type FinancingRow,
+  type ProductItem,
+  type StockAlertItem,
+} from "./CommerceCommonPanels";
+import {
+  GenericBusinessPanels,
+  type BudgetStatusItem,
+  type CategoryItem,
+  type GenericSummaryItem,
+} from "./GenericBusinessPanels";
+import {
+  COMUN_SUBMENUS,
+  PROPIO_SUBMENUS,
+  SidebarFlyoutNav,
+  getViewTitle,
+  type WorkspaceView,
+} from "./SidebarFlyoutNav";
 
-type SectionKey =
-  | "CONSOLIDADO"
-  | "COMUN"
-  | "CATALOGO"
-  | "PROPIO"
-  | "BRANDING"
-  | "DOMINIOS";
+type ConsolidatedTab = "resumen" | "ingresos" | "gastos" | "ganancias";
 
 interface ConsolidatedDto {
   readonly from: string;
@@ -81,64 +88,6 @@ interface ConsolidatedDto {
     readonly ingresosTotalesPen: string;
     readonly gastosTotalesPen: string;
     readonly gananciaConsolidadaPen: string | null;
-  };
-}
-
-interface AreaDto {
-  readonly id: string;
-  readonly tipo: "COMUN" | "PROPIO";
-  readonly motor: "COMERCIALIZADORA" | "GENERICO";
-  readonly nombreVisible: string;
-  readonly rubro: string;
-  readonly proveedorDefecto: string;
-  readonly interesCreditoBps: number;
-  readonly monedaBase: "PEN" | "USD";
-}
-
-interface ProductDto {
-  readonly id: string;
-  readonly codigo: string;
-  readonly nombre: string;
-  readonly unidadMedida: string;
-  readonly stock: number;
-  readonly precioVentaPen: string;
-  readonly precioCompraPen: string | null;
-  readonly costoPromedioPen: string;
-  readonly stockMinimo: number;
-  readonly activo: boolean;
-}
-
-interface CatalogMetricsDto {
-  readonly capitalTotalPen: string;
-  readonly inversionTotalPen: string;
-  readonly gananciaProyectadaTotalPen: string;
-  readonly inversionParcial: boolean;
-}
-
-interface StockAlertDto {
-  readonly id: string;
-  readonly productId: string;
-  readonly stockAlDisparar: number;
-  readonly stockMinimo: number;
-}
-
-interface CommerceSummaryDto {
-  readonly period: "day" | "week" | "month";
-  readonly from: string;
-  readonly to: string;
-  readonly cash: {
-    readonly efectivoCobradoPen: string;
-    readonly totalCajaEjemploPen: string;
-    readonly cajaNetaPen: string;
-    readonly disponibleCajaPen: string;
-  };
-  readonly profits: {
-    readonly totalVentasPen: string;
-    readonly margenBrutoPen: string;
-    readonly totalDescontadoPen: string;
-    readonly gananciaNetaPen: string | null;
-    readonly margenNetoPct: number | null;
-    readonly pendienteVerificacionCostos: boolean;
   };
 }
 
@@ -221,13 +170,9 @@ function applyLiveBrandToDocument(brand: BrandingDto) {
   );
 }
 
-function todayIsoLocal(): string {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-}
-
 export function SocioWorkspace() {
-  const [section, setSection] = useState<SectionKey>("CONSOLIDADO");
+  const [view, setView] = useState<WorkspaceView>("consolidado");
+  const [consolidatedTab, setConsolidatedTab] = useState<ConsolidatedTab>("resumen");
   const [displayCurrency, setDisplayCurrency] = useState<"PEN" | "USD">("PEN");
   const [hostLabel, setHostLabel] = useState("");
   const [loading, setLoading] = useState(true);
@@ -238,24 +183,30 @@ export function SocioWorkspace() {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [cmdOpen, setCmdOpen] = useState(false);
 
-  // Core Data
+  // Datos generales
   const [consolidated, setConsolidated] = useState<ConsolidatedDto | null>(null);
-  const [areas, setAreas] = useState<AreaDto[]>([]);
+  const [areas, setAreas] = useState<AreaItem[]>([]);
   const [rateVenta, setRateVenta] = useState<number>(3.75);
   const [rateDate, setRateDate] = useState<string>("");
 
-  // Commerce Common State
+  // Datos exclusivos Negocio Común
   const [commercePeriod, setCommercePeriod] = useState<"day" | "week" | "month">("month");
-  const [commerceSummary, setCommerceSummary] = useState<CommerceSummaryDto | null>(null);
+  const [commerceSummary, setCommerceSummary] = useState<CommerceSummaryItem | null>(null);
+  const [financingItems, setFinancingItems] = useState<FinancingRow[]>([]);
+  const [comunProducts, setComunProducts] = useState<ProductItem[]>([]);
+  const [comunMetrics, setComunMetrics] = useState<CatalogMetricsItem | null>(null);
+  const [comunAlerts, setComunAlerts] = useState<StockAlertItem[]>([]);
 
-  // Catalog State
-  const [catalogAreaTipo, setCatalogAreaTipo] = useState<"COMUN" | "PROPIO">("COMUN");
-  const [products, setProducts] = useState<ProductDto[]>([]);
-  const [catalogMetrics, setCatalogMetrics] = useState<CatalogMetricsDto | null>(null);
-  const [stockAlerts, setStockAlerts] = useState<StockAlertDto[]>([]);
-  const [productSearch, setProductSearch] = useState("");
+  // Datos exclusivos Negocio Propio
+  const [genericSummary, setGenericSummary] = useState<GenericSummaryItem | null>(null);
+  const [genericCategories, setGenericCategories] = useState<CategoryItem[]>([]);
+  const [rubroTemplates, setRubroTemplates] = useState<string[]>([]);
+  const [budgets, setBudgets] = useState<BudgetStatusItem[]>([]);
+  const [propioProducts, setPropioProducts] = useState<ProductItem[]>([]);
+  const [propioMetrics, setPropioMetrics] = useState<CatalogMetricsItem | null>(null);
+  const [propioAlerts, setPropioAlerts] = useState<StockAlertItem[]>([]);
 
-  // Branding State
+  // Marca & Logo
   const [brand, setBrand] = useState<BrandingDto>({
     nombrePanel: "Mi Panel Empresarial",
     logoClaroUrl: null,
@@ -272,21 +223,14 @@ export function SocioWorkspace() {
   const [presets, setPresets] = useState<PresetDto[]>([]);
   const [lastContrast, setLastContrast] = useState<number | null>(null);
 
-  // Domains State
+  // Dominios
   const [domains, setDomains] = useState<DomainDto[]>([]);
   const [cnameTarget, setCnameTarget] = useState("");
   const [newDomainHost, setNewDomainHost] = useState("");
   const [copiedCname, setCopiedCname] = useState(false);
 
-  // Area Editable Config
-  const [comunName, setComunName] = useState("");
-  const [comunSupplier, setComunSupplier] = useState("");
-  const [comunInterest, setComunInterest] = useState("2");
-  const [propioName, setPropioName] = useState("");
-  const [propioRubro, setPropioRubro] = useState("");
-
-  // Drawers
-  const [showProductDrawer, setShowProductDrawer] = useState(false);
+  // Drawers compartidos con ámbito explícito de área
+  const [productDrawerAreaTipo, setProductDrawerAreaTipo] = useState<"COMUN" | "PROPIO" | null>(null);
   const [prodCodigo, setProdCodigo] = useState("");
   const [prodNombre, setProdNombre] = useState("");
   const [prodUnidad, setProdUnidad] = useState("UND");
@@ -295,57 +239,94 @@ export function SocioWorkspace() {
   const [prodCompra, setProdCompra] = useState("30");
   const [prodMin, setProdMin] = useState("5");
 
-  const [adjustTarget, setAdjustTarget] = useState<ProductDto | null>(null);
+  const [adjustTarget, setAdjustTarget] = useState<{
+    readonly area: AreaItem;
+    readonly product: ProductItem;
+  } | null>(null);
   const [adjustNewStock, setAdjustNewStock] = useState("");
   const [adjustReason, setAdjustReason] = useState("");
 
-  const [showSaleDrawer, setShowSaleDrawer] = useState(false);
-  const [saleProductId, setSaleProductId] = useState("");
-  const [saleQty, setSaleQty] = useState("1");
-  const [salePrice, setSalePrice] = useState("");
-  const [saleMetodo, setSaleMetodo] = useState<"EFECTIVO" | "YAPE" | "TRANSFERENCIA" | "MIXTO" | "CREDITO">("EFECTIVO");
-  const [saleEfectivo, setSaleEfectivo] = useState("");
-  const [saleDigital, setSaleDigital] = useState("0");
-  const [saleDeuda, setSaleDeuda] = useState("0");
-  const [saleDetalle, setSaleDetalle] = useState("");
-
-  const [showReceiptDrawer, setShowReceiptDrawer] = useState(false);
-  const [recProductId, setRecProductId] = useState("");
-  const [recQty, setRecQty] = useState("10");
-  const [recModalidad, setRecModalidad] = useState<"CONTADO" | "CREDITO">("CREDITO");
-  const [recPagoInicial, setRecPagoInicial] = useState("0");
-
   const comunArea = useMemo(() => areas.find((a) => a.tipo === "COMUN") ?? null, [areas]);
   const propioArea = useMemo(() => areas.find((a) => a.tipo === "PROPIO") ?? null, [areas]);
-  const activeCatalogArea = catalogAreaTipo === "COMUN" ? comunArea : propioArea;
 
-  function pushToast(kind: "success" | "danger", message: string) {
+  const productDrawerArea =
+    productDrawerAreaTipo === "COMUN"
+      ? comunArea
+      : productDrawerAreaTipo === "PROPIO"
+        ? propioArea
+        : null;
+
+  const pushToast = useCallback((kind: "success" | "danger", message: string) => {
     const id = Date.now() + Math.random();
     setToasts((prev) => [...prev, { id, kind, message }]);
     window.setTimeout(() => {
       setToasts((prev) => prev.filter((t) => t.id !== id));
     }, 4200);
-  }
-
-  const loadCatalog = useCallback(async (areaId: string) => {
-    const res = await fetch(`/api/catalog/products?areaId=${encodeURIComponent(areaId)}`);
-    if (!res.ok) return;
-    const json = (await res.json()) as {
-      products: ProductDto[];
-      metrics: CatalogMetricsDto;
-      alerts: StockAlertDto[];
-    };
-    setProducts(json.products);
-    setCatalogMetrics(json.metrics);
-    setStockAlerts(json.alerts);
   }, []);
 
-  const loadCommerceSummary = useCallback(async (areaId: string, period: "day" | "week" | "month") => {
-    const res = await fetch(
-      `/api/commerce/summary?areaId=${encodeURIComponent(areaId)}&period=${period}`,
-    );
-    if (!res.ok) return;
-    setCommerceSummary((await res.json()) as CommerceSummaryDto);
+  const loadConsolidatedOnly = useCallback(async () => {
+    const r = await fetch("/api/consolidated");
+    if (r.ok) setConsolidated((await r.json()) as ConsolidatedDto);
+  }, []);
+
+  const loadComunData = useCallback(
+    async (areaId: string, period: "day" | "week" | "month") => {
+      const [catRes, sumRes, finRes] = await Promise.all([
+        fetch(`/api/catalog/products?areaId=${encodeURIComponent(areaId)}`),
+        fetch(`/api/commerce/summary?areaId=${encodeURIComponent(areaId)}&period=${period}`),
+        fetch(`/api/commerce/financing?areaId=${encodeURIComponent(areaId)}`),
+      ]);
+      if (catRes.ok) {
+        const json = (await catRes.json()) as {
+          products: ProductItem[];
+          metrics: CatalogMetricsItem;
+          alerts: StockAlertItem[];
+        };
+        setComunProducts(json.products);
+        setComunMetrics(json.metrics);
+        setComunAlerts(json.alerts);
+      }
+      if (sumRes.ok) {
+        setCommerceSummary((await sumRes.json()) as CommerceSummaryItem);
+      }
+      if (finRes.ok) {
+        const json = (await finRes.json()) as { items: FinancingRow[] };
+        setFinancingItems(json.items ?? []);
+      }
+    },
+    [],
+  );
+
+  const loadPropioData = useCallback(async (areaId: string) => {
+    const [catRes, genRes, budRes] = await Promise.all([
+      fetch(`/api/catalog/products?areaId=${encodeURIComponent(areaId)}`),
+      fetch(`/api/generic/summary?areaId=${encodeURIComponent(areaId)}`),
+      fetch(`/api/budgets?areaId=${encodeURIComponent(areaId)}`),
+    ]);
+    if (catRes.ok) {
+      const json = (await catRes.json()) as {
+        products: ProductItem[];
+        metrics: CatalogMetricsItem;
+        alerts: StockAlertItem[];
+      };
+      setPropioProducts(json.products);
+      setPropioMetrics(json.metrics);
+      setPropioAlerts(json.alerts);
+    }
+    if (genRes.ok) {
+      const json = (await genRes.json()) as {
+        summary: GenericSummaryItem;
+        categories: CategoryItem[];
+        rubroTemplates: string[];
+      };
+      setGenericSummary(json.summary);
+      setGenericCategories(json.categories ?? []);
+      setRubroTemplates(json.rubroTemplates ?? []);
+    }
+    if (budRes.ok) {
+      const json = (await budRes.json()) as { items: BudgetStatusItem[] };
+      setBudgets(json.items ?? []);
+    }
   }, []);
 
   const loadAll = useCallback(async () => {
@@ -387,20 +368,14 @@ export function SocioWorkspace() {
       ]);
 
       if (areasRes.ok) {
-        const aJson = (await areasRes.json()) as { areas: AreaDto[] };
+        const aJson = (await areasRes.json()) as { areas: AreaItem[] };
         setAreas(aJson.areas);
         const cArea = aJson.areas.find((a) => a.tipo === "COMUN");
         const pArea = aJson.areas.find((a) => a.tipo === "PROPIO");
-        if (cArea) {
-          setComunName(cArea.nombreVisible);
-          setComunSupplier(cArea.proveedorDefecto);
-          setComunInterest((cArea.interesCreditoBps / 100).toString());
-          await Promise.all([loadCatalog(cArea.id), loadCommerceSummary(cArea.id, "month")]);
-        }
-        if (pArea) {
-          setPropioName(pArea.nombreVisible);
-          setPropioRubro(pArea.rubro);
-        }
+        await Promise.all([
+          cArea ? loadComunData(cArea.id, "month") : Promise.resolve(),
+          pArea ? loadPropioData(pArea.id) : Promise.resolve(),
+        ]);
       }
 
       if (brandRes.ok) {
@@ -429,7 +404,7 @@ export function SocioWorkspace() {
     } finally {
       setLoading(false);
     }
-  }, [loadCatalog, loadCommerceSummary]);
+  }, [loadComunData, loadPropioData]);
 
   useEffect(() => {
     setHostLabel(window.location.host);
@@ -437,14 +412,9 @@ export function SocioWorkspace() {
   }, [loadAll]);
 
   useEffect(() => {
-    if (activeCatalogArea) void loadCatalog(activeCatalogArea.id);
-  }, [activeCatalogArea, loadCatalog]);
+    if (comunArea) void loadComunData(comunArea.id, commercePeriod);
+  }, [comunArea, commercePeriod, loadComunData]);
 
-  useEffect(() => {
-    if (comunArea) void loadCommerceSummary(comunArea.id, commercePeriod);
-  }, [comunArea, commercePeriod, loadCommerceSummary]);
-
-  // Atajo global Ctrl+K / Cmd+K
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
@@ -471,14 +441,8 @@ export function SocioWorkspace() {
       const form = new FormData();
       form.append("file", file);
       form.append("slot", "claro");
-      const res = await fetch("/api/branding/logo", {
-        method: "POST",
-        body: form,
-      });
-      const json = (await res.json().catch(() => ({}))) as {
-        error?: string;
-        brand?: BrandingDto;
-      };
+      const res = await fetch("/api/branding/logo", { method: "POST", body: form });
+      const json = (await res.json().catch(() => ({}))) as { error?: string; brand?: BrandingDto };
       if (!res.ok || !json.brand) {
         pushToast("danger", json.error ?? "No se pudo subir el logotipo.");
         return;
@@ -494,7 +458,7 @@ export function SocioWorkspace() {
   async function handleRecropExistingLogo(url: string) {
     try {
       const res = await fetch(url);
-      if (!res.ok) throw new Error("No se pudo cargar el logotipo actual.");
+      if (!res.ok) throw new Error();
       const blob = await res.blob();
       setCropFile(new File([blob], "logo-actual.png", { type: blob.type || "image/png" }));
     } catch {
@@ -535,7 +499,7 @@ export function SocioWorkspace() {
         contrastRatio?: number;
       };
       if (!res.ok || !json.brand) {
-        pushToast("danger", json.error ?? "Los colores no cumplen contraste WCAG AA (mín. 4.5:1).");
+        pushToast("danger", json.error ?? "Los colores no cumplen contraste WCAG AA.");
         return;
       }
       setBrand(json.brand);
@@ -550,7 +514,7 @@ export function SocioWorkspace() {
     }
   }
 
-  async function handleSaveArea(area: AreaDto, payload: Record<string, unknown>) {
+  async function handleSaveArea(area: AreaItem, payload: Record<string, unknown>) {
     setSubmitting(true);
     try {
       const res = await fetch("/api/areas", {
@@ -558,15 +522,14 @@ export function SocioWorkspace() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ areaId: area.id, ...payload }),
       });
-      const json = (await res.json().catch(() => ({}))) as { error?: string; area?: AreaDto };
+      const json = (await res.json().catch(() => ({}))) as { error?: string; area?: AreaItem };
       if (!res.ok || !json.area) {
         pushToast("danger", json.error ?? "No se pudo actualizar el área.");
         return;
       }
       setAreas((prev) => prev.map((a) => (a.id === json.area!.id ? json.area! : a)));
       pushToast("success", `Configuración de "${json.area.nombreVisible}" guardada.`);
-      const consRes = await fetch("/api/consolidated");
-      if (consRes.ok) setConsolidated((await consRes.json()) as ConsolidatedDto);
+      await loadConsolidatedOnly();
     } finally {
       setSubmitting(false);
     }
@@ -574,14 +537,14 @@ export function SocioWorkspace() {
 
   async function handleCreateProduct(e: FormEvent) {
     e.preventDefault();
-    if (!activeCatalogArea) return;
+    if (!productDrawerArea) return;
     setSubmitting(true);
     try {
       const res = await fetch("/api/catalog/products", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          areaId: activeCatalogArea.id,
+          areaId: productDrawerArea.id,
           codigo: prodCodigo,
           nombre: prodNombre,
           unidadMedida: prodUnidad,
@@ -596,11 +559,17 @@ export function SocioWorkspace() {
         pushToast("danger", json.error ?? "No se pudo crear el producto.");
         return;
       }
-      setShowProductDrawer(false);
+      const createdInComun = productDrawerArea.tipo === "COMUN";
+      setProductDrawerAreaTipo(null);
       setProdCodigo("");
       setProdNombre("");
-      pushToast("success", `Producto "${prodNombre}" creado en tu catálogo.`);
-      await loadCatalog(activeCatalogArea.id);
+      pushToast("success", `Producto "${prodNombre}" creado en ${productDrawerArea.nombreVisible}.`);
+      if (createdInComun) {
+        await loadComunData(productDrawerArea.id, commercePeriod);
+      } else {
+        await loadPropioData(productDrawerArea.id);
+      }
+      await loadConsolidatedOnly();
     } finally {
       setSubmitting(false);
     }
@@ -608,16 +577,16 @@ export function SocioWorkspace() {
 
   async function handleAdjustStock(e: FormEvent) {
     e.preventDefault();
-    if (!adjustTarget || !activeCatalogArea) return;
+    if (!adjustTarget) return;
     setSubmitting(true);
     try {
       const res = await fetch("/api/catalog/products", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          areaId: activeCatalogArea.id,
-          productId: adjustTarget.id,
-          expectedStock: adjustTarget.stock,
+          areaId: adjustTarget.area.id,
+          productId: adjustTarget.product.id,
+          expectedStock: adjustTarget.product.stock,
           newStock: Number(adjustNewStock),
           motivo: adjustReason,
         }),
@@ -627,102 +596,16 @@ export function SocioWorkspace() {
         pushToast("danger", json.error ?? "No se pudo ajustar el stock.");
         return;
       }
+      const targetArea = adjustTarget.area;
+      const targetName = adjustTarget.product.nombre;
       setAdjustTarget(null);
       setAdjustReason("");
-      pushToast("success", `Stock de "${adjustTarget.nombre}" actualizado correctamente.`);
-      await loadCatalog(activeCatalogArea.id);
-    } finally {
-      setSubmitting(false);
-    }
-  }
-
-  async function handleRegisterSale(e: FormEvent) {
-    e.preventDefault();
-    if (!comunArea || !saleProductId) return;
-    const qty = Number(saleQty);
-    const unitPrice = Number(salePrice);
-    const total = Number((qty * unitPrice).toFixed(2));
-    const ef = saleMetodo === "EFECTIVO" ? total : saleMetodo === "MIXTO" ? Number(saleEfectivo) || 0 : 0;
-    const dig =
-      saleMetodo === "YAPE" || saleMetodo === "TRANSFERENCIA"
-        ? total
-        : saleMetodo === "MIXTO"
-          ? Number(saleDigital) || 0
-          : 0;
-    const deu = saleMetodo === "CREDITO" ? total : saleMetodo === "MIXTO" ? Number(saleDeuda) || 0 : 0;
-
-    setSubmitting(true);
-    try {
-      const res = await fetch("/api/commerce/sales", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          areaId: comunArea.id,
-          idempotencyKey: crypto.randomUUID(),
-          fecha: todayIsoLocal(),
-          detalle: saleDetalle || undefined,
-          metodo: saleMetodo,
-          efectivo: ef,
-          digital: dig,
-          deuda: deu,
-          items: [{ productId: saleProductId, quantity: qty, unitPrice }],
-        }),
-      });
-      const json = (await res.json().catch(() => ({}))) as { error?: string };
-      if (!res.ok) {
-        pushToast("danger", json.error ?? "No se pudo registrar la venta.");
-        return;
+      pushToast("success", `Stock de "${targetName}" actualizado correctamente.`);
+      if (targetArea.tipo === "COMUN") {
+        await loadComunData(targetArea.id, commercePeriod);
+      } else {
+        await loadPropioData(targetArea.id);
       }
-      setShowSaleDrawer(false);
-      setSaleDetalle("");
-      pushToast("success", "Venta registrada con descuento atómico de stock.");
-      await Promise.all([
-        loadCatalog(comunArea.id),
-        loadCommerceSummary(comunArea.id, commercePeriod),
-        fetch("/api/consolidated").then(async (r) => {
-          if (r.ok) setConsolidated((await r.json()) as ConsolidatedDto);
-        }),
-      ]);
-    } finally {
-      setSubmitting(false);
-    }
-  }
-
-  async function handleRegisterReceipt(e: FormEvent) {
-    e.preventDefault();
-    if (!comunArea || !recProductId) return;
-    setSubmitting(true);
-    try {
-      const res = await fetch("/api/commerce/receipts", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          areaId: comunArea.id,
-          fecha: todayIsoLocal(),
-          modalidad: recModalidad,
-          pagoInicial: Number(recPagoInicial) || 0,
-          items: [{ productId: recProductId, quantity: Number(recQty) || 1 }],
-        }),
-      });
-      const json = (await res.json().catch(() => ({}))) as {
-        error?: string;
-        interesBpsAplicado?: number;
-      };
-      if (!res.ok) {
-        pushToast("danger", json.error ?? "No se pudo registrar la entrada.");
-        return;
-      }
-      setShowReceiptDrawer(false);
-      pushToast(
-        "success",
-        recModalidad === "CREDITO"
-          ? `Entrada a crédito registrada (${((json.interesBpsAplicado ?? 0) / 100).toFixed(2)} %).`
-          : "Entrada al contado registrada.",
-      );
-      await Promise.all([
-        loadCatalog(comunArea.id),
-        loadCommerceSummary(comunArea.id, commercePeriod),
-      ]);
     } finally {
       setSubmitting(false);
     }
@@ -781,22 +664,35 @@ export function SocioWorkspace() {
     }
   }
 
-  const openQuickSale = useCallback(() => {
-    setCatalogAreaTipo("COMUN");
-    if (products[0]) {
-      setSaleProductId(products[0].id);
-      setSalePrice((Number(products[0].precioVentaPen) / 100).toString());
-    }
-    setShowSaleDrawer(true);
-  }, [products]);
+  const liveContrast = useMemo(
+    () => WcagContrastPolicy.evaluateColorForMode(brand.colorPrimario, brand.modo),
+    [brand.colorPrimario, brand.modo],
+  );
+  const smartAdaptation = useMemo(
+    () => WcagContrastPolicy.adaptColorForMode(brand.colorPrimario, brand.modo),
+    [brand.colorPrimario, brand.modo],
+  );
 
-  const filteredProducts = useMemo(() => {
-    const q = productSearch.trim().toLowerCase();
-    if (!q) return products;
-    return products.filter(
-      (p) => p.codigo.toLowerCase().includes(q) || p.nombre.toLowerCase().includes(q),
-    );
-  }, [products, productSearch]);
+  const switchBrandMode = useCallback(
+    (targetMode: "light" | "dark") => {
+      const adapted = WcagContrastPolicy.adaptColorForMode(brand.colorPrimario, targetMode);
+      const nextPrimary = adapted?.passesWcagAA ? adapted.adapted : brand.colorPrimario;
+      const next: BrandingDto = {
+        ...brand,
+        modo: targetMode,
+        colorPrimario: nextPrimary,
+      };
+      setBrand(next);
+      applyLiveBrandToDocument(next);
+      if (adapted?.changed) {
+        pushToast(
+          "success",
+          `Adecuamos tu tono (${brand.colorPrimario} → ${nextPrimary}) al modo ${targetMode === "dark" ? "oscuro" : "claro"} conservando tu matiz (WCAG AA ${adapted.surfaceRatio.toFixed(1)}:1).`,
+        );
+      }
+    },
+    [brand, pushToast],
+  );
 
   const chartSeries = useMemo(() => {
     if (!consolidated) return [];
@@ -826,71 +722,38 @@ export function SocioWorkspace() {
     return { comunPct: cp, propioPct: 100 - cp };
   }, [consolidated]);
 
-  const navItems: ReadonlyArray<{
-    readonly id: SectionKey;
-    readonly label: string;
-    readonly shortLabel: string;
-    readonly icon: typeof LayoutDashboard;
-  }> = useMemo(
-    () => [
-      { id: "CONSOLIDADO", label: "Consolidado", shortLabel: "Inicio", icon: LayoutDashboard },
-      { id: "COMUN", label: comunArea?.nombreVisible ?? "Negocio Común", shortLabel: "Común", icon: Store },
-      { id: "CATALOGO", label: "Catálogo & Stock", shortLabel: "Stock", icon: Package },
-      { id: "PROPIO", label: propioArea?.nombreVisible ?? "Negocio Propio", shortLabel: "Propio", icon: Briefcase },
-      { id: "BRANDING", label: "Estudio de Marca", shortLabel: "Marca", icon: Palette },
-      { id: "DOMINIOS", label: "Dominios & PWA", shortLabel: "Dominio", icon: Globe },
-    ],
-    [comunArea, propioArea],
-  );
+  const comunNameLabel = comunArea?.nombreVisible ?? "Negocio Común";
+  const propioNameLabel = propioArea?.nombreVisible ?? "Negocio Propio";
+  const headerInfo = getViewTitle(view, comunNameLabel, propioNameLabel);
 
-  // Evaluación en vivo WCAG AA + sugerencia inteligente preservando el matiz del socio
-  const liveContrast = useMemo(
-    () => WcagContrastPolicy.evaluateColorForMode(brand.colorPrimario, brand.modo),
-    [brand.colorPrimario, brand.modo],
-  );
-  const smartAdaptation = useMemo(
-    () => WcagContrastPolicy.adaptColorForMode(brand.colorPrimario, brand.modo),
-    [brand.colorPrimario, brand.modo],
-  );
-
-  function switchBrandMode(targetMode: "light" | "dark") {
-    const adapted = WcagContrastPolicy.adaptColorForMode(brand.colorPrimario, targetMode);
-    const nextPrimary = adapted?.passesWcagAA ? adapted.adapted : brand.colorPrimario;
-    const next: BrandingDto = {
-      ...brand,
-      modo: targetMode,
-      colorPrimario: nextPrimary,
-    };
-    setBrand(next);
-    applyLiveBrandToDocument(next);
-    if (adapted?.changed) {
-      pushToast(
-        "success",
-        `Adecuamos tu tono (${brand.colorPrimario} → ${nextPrimary}) al modo ${targetMode === "dark" ? "oscuro" : "claro"} conservando tu matiz (WCAG AA ${adapted.surfaceRatio.toFixed(1)}:1).`,
-      );
-    }
-  }
-
-  // Acciones de la Paleta de Comandos (Ctrl+K / ⌘K)
   const commandActions: readonly CommandAction[] = useMemo(
     () => [
       {
         id: "act-sale",
-        label: "Registrar nueva venta",
-        hint: "Abrir panel rápido de punto de venta (Negocio Común)",
+        label: "Registrar nueva venta (Negocio Común)",
+        hint: "Ir a Ventas & Pérdidas",
         group: "Acción",
         icon: <ShoppingCart size={16} />,
-        onSelect: openQuickSale,
+        onSelect: () => setView("comun:ventas"),
       },
       {
-        id: "act-product",
-        label: "Crear nuevo producto",
-        hint: "Agregar artículo al catálogo con stock inicial",
+        id: "act-prod-comun",
+        label: `Nuevo producto en ${comunNameLabel}`,
         group: "Acción",
         icon: <PackagePlus size={16} />,
         onSelect: () => {
-          setSection("CATALOGO");
-          setShowProductDrawer(true);
+          setView("comun:productos");
+          setProductDrawerAreaTipo("COMUN");
+        },
+      },
+      {
+        id: "act-prod-propio",
+        label: `Nuevo producto en ${propioNameLabel}`,
+        group: "Acción",
+        icon: <PackagePlus size={16} />,
+        onSelect: () => {
+          setView("propio:productos");
+          setProductDrawerAreaTipo("PROPIO");
         },
       },
       {
@@ -904,22 +767,29 @@ export function SocioWorkspace() {
       {
         id: "act-theme",
         label: `Previsualizar modo ${brand.modo === "dark" ? "Claro" : "Oscuro"}`,
-        hint: "Adecua tu color automáticamente conservando el mismo matiz",
         group: "Marca",
         icon: brand.modo === "dark" ? <Sun size={16} /> : <Moon size={16} />,
         onSelect: () => switchBrandMode(brand.modo === "dark" ? "light" : "dark"),
       },
-      ...navItems.map((n) => ({
-        id: `nav-${n.id}`,
-        label: `Ir a ${n.label}`,
-        group: "Navegación",
-        icon: <n.icon size={16} />,
-        onSelect: () => setSection(n.id),
+      ...COMUN_SUBMENUS.map((s) => ({
+        id: `cmd-${s.id}`,
+        label: `${comunNameLabel} → ${s.label}`,
+        hint: s.desc,
+        group: comunNameLabel,
+        icon: <s.icon size={16} />,
+        onSelect: () => setView(s.id),
+      })),
+      ...PROPIO_SUBMENUS.map((s) => ({
+        id: `cmd-${s.id}`,
+        label: `${propioNameLabel} → ${s.label}`,
+        hint: s.desc,
+        group: propioNameLabel,
+        icon: <s.icon size={16} />,
+        onSelect: () => setView(s.id),
       })),
       {
         id: "exp-csv",
         label: "Exportar Consolidado Excel / CSV",
-        hint: "Descarga lista para abrir en Excel",
         group: "Exportar",
         icon: <FileSpreadsheet size={16} />,
         onSelect: () => {
@@ -936,7 +806,7 @@ export function SocioWorkspace() {
         },
       },
     ],
-    [brand, displayCurrency, navItems, openQuickSale, rateVenta],
+    [brand.modo, comunNameLabel, displayCurrency, propioNameLabel, rateVenta, switchBrandMode],
   );
 
   if (loading) {
@@ -944,13 +814,19 @@ export function SocioWorkspace() {
       <div className="gs-app-shell">
         <aside className="gs-sidebar">
           <div className="gs-skeleton" style={{ height: 50, marginBottom: 24 }} />
-          {[1, 2, 3, 4, 5, 6].map((i) => (
+          {[1, 2, 3, 4, 5].map((i) => (
             <div key={i} className="gs-skeleton" style={{ height: 42, marginBottom: 8 }} />
           ))}
         </aside>
         <main id="main-content" style={{ padding: 28, display: "grid", gap: 20 }}>
           <div className="gs-skeleton" style={{ height: 64 }} />
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 16 }}>
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))",
+              gap: 16,
+            }}
+          >
             {[1, 2, 3, 4].map((i) => (
               <div key={i} className="gs-skeleton" style={{ height: 126 }} />
             ))}
@@ -986,14 +862,13 @@ export function SocioWorkspace() {
               <div>
                 <h1 style={{ margin: 0, fontSize: 22 }}>Selecciona tu espacio de socio</h1>
                 <span className="gs-mono" style={{ fontSize: 12, color: "var(--text-muted)" }}>
-                  Host actual: {hostLabel}
+                  Dirección actual: {hostLabel}
                 </span>
               </div>
             </div>
             <p style={{ margin: 0, fontSize: 14, color: "var(--text-muted)" }}>
-              Cada socio accede desde su propio subdominio o dominio personalizado. Escribe el slug
-              de tu socio para abrir su panel privado, o crea uno nuevo desde la Consola de
-              Administrador.
+              Cada socio accede desde su propio subdominio o dominio personalizado. Escribe el identificador
+              de tu socio para abrir su panel privado.
             </p>
             <form
               onSubmit={(e) => {
@@ -1007,7 +882,7 @@ export function SocioWorkspace() {
             >
               <div className="gs-field">
                 <label htmlFor="jump-socio-slug" className="gs-label">
-                  <span>Slug del socio</span>
+                  <span>Identificador del socio</span>
                   <span className="gs-helper gs-mono">{jumpSlug || "norte"}.localhost:3000</span>
                 </label>
                 <input
@@ -1034,160 +909,37 @@ export function SocioWorkspace() {
     );
   }
 
+  // Porcentajes para los sub-reportes consolidados
+  const comunIng = centsToMajor(consolidated?.negocioComun.ingresosPen);
+  const propioIng = centsToMajor(consolidated?.negocioPropio.ingresosPen);
+  const totalIng = comunIng + propioIng;
+
+  const comunGas = centsToMajor(consolidated?.negocioComun.gastosPen);
+  const propioGas = centsToMajor(consolidated?.negocioPropio.gastosPen);
+  const totalGas = comunGas + propioGas;
+
+  const comunGan = centsToMajor(consolidated?.negocioComun.gananciaNetaPen);
+  const propioGan = centsToMajor(consolidated?.negocioPropio.gananciaNetaPen);
+  const totalGan = centsToMajor(consolidated?.consolidado.gananciaConsolidadaPen);
+
   return (
     <div className="gs-app-shell">
-      {/* Persistent Linear-Style Glass Sidebar */}
-      <aside className="gs-sidebar" aria-label="Navegación del socio">
-        <div style={{ display: "flex", alignItems: "center", gap: 11, padding: "4px 6px 20px" }}>
-          <div
-            style={{
-              width: 44,
-              height: 44,
-              borderRadius: "50%",
-              background: activeLogoUrl
-                ? "var(--surface-bg)"
-                : "linear-gradient(135deg, var(--brand-primary), var(--brand-accent))",
-              border: activeLogoUrl ? "2px solid color-mix(in srgb, var(--brand-primary) 38%, var(--border-line))" : "none",
-              color: "var(--brand-on-primary)",
-              fontWeight: 800,
-              fontSize: 15,
-              display: "grid",
-              placeItems: "center",
-              boxShadow: activeLogoUrl ? "var(--shadow-sm)" : "var(--shadow-brand)",
-              overflow: "hidden",
-              padding: 0,
-              flexShrink: 0,
-            }}
-          >
-            {activeLogoUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={activeLogoUrl}
-                alt={`Logo ${brand.nombrePanel}`}
-                style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
-              />
-            ) : (
-              brand.nombrePanel.slice(0, 2).toUpperCase()
-            )}
-          </div>
-          <div style={{ minWidth: 0 }}>
-            <strong
-              style={{
-                display: "block",
-                fontSize: 15,
-                whiteSpace: "nowrap",
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-              }}
-            >
-              {brand.nombrePanel}
-            </strong>
-            <span
-              className="gs-mono"
-              style={{
-                fontSize: 11,
-                color: "var(--text-muted)",
-                display: "block",
-                whiteSpace: "nowrap",
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-              }}
-            >
-              {hostLabel}
-            </span>
-          </div>
-        </div>
+      {/* Navegación lateral con menús desplegables hacia la derecha para cada negocio */}
+      <SidebarFlyoutNav
+        view={view}
+        onSelectView={setView}
+        brandName={brand.nombrePanel}
+        hostLabel={hostLabel}
+        activeLogoUrl={activeLogoUrl}
+        comunName={comunNameLabel}
+        propioName={propioNameLabel}
+        rateVenta={rateVenta}
+        onOpenCmd={() => setCmdOpen(true)}
+        onLogout={() => void handleLogout()}
+      />
 
-        {/* Quick Command Search Bar */}
-        <button
-          type="button"
-          onClick={() => setCmdOpen(true)}
-          className="gs-cmd-trigger"
-          style={{ width: "100%", justifyContent: "space-between", marginBottom: 16 }}
-        >
-          <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-            <Search size={14} /> Buscar o ejecutar...
-          </span>
-          <span className="gs-kbd">Ctrl K</span>
-        </button>
-
-        {/* Animated Shared-Element Navigation */}
-        <nav style={{ display: "grid", gap: 4, flex: 1, alignContent: "start" }}>
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            const active = section === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                className="gs-nav-btn"
-                data-active={active}
-                onClick={() => setSection(item.id)}
-              >
-                {active && (
-                  <motion.span
-                    layoutId="socio-sidebar-pill"
-                    transition={SPRING_SNAPPY}
-                    style={{
-                      position: "absolute",
-                      inset: 0,
-                      borderRadius: 12,
-                      background:
-                        "linear-gradient(135deg, var(--brand-primary), color-mix(in srgb, var(--brand-primary) 78%, var(--brand-accent)))",
-                      boxShadow: "var(--shadow-brand)",
-                      zIndex: -1,
-                    }}
-                  />
-                )}
-                <Icon size={18} strokeWidth={1.85} />
-                <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                  {item.label}
-                </span>
-              </button>
-            );
-          })}
-        </nav>
-
-        <div
-          style={{
-            marginTop: 18,
-            paddingTop: 16,
-            borderTop: "1px solid var(--border-line)",
-            display: "grid",
-            gap: 10,
-          }}
-        >
-          <div
-            style={{
-              padding: "10px 12px",
-              borderRadius: 12,
-              background: "var(--surface-bg)",
-              border: "1px solid var(--border-line)",
-              fontSize: 12,
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-            }}
-          >
-            <span style={{ color: "var(--text-muted)", display: "inline-flex", alignItems: "center", gap: 6 }}>
-              <Coins size={14} /> BCRP USD
-            </span>
-            <strong className="gs-tabular">S/ {rateVenta.toFixed(3)}</strong>
-          </div>
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="gs-btn gs-btn-secondary gs-btn-sm"
-            style={{ width: "100%" }}
-          >
-            <LogOut size={15} /> Cerrar sesión
-          </button>
-        </div>
-      </aside>
-
-      {/* Main Executive Stage */}
+      {/* Escenario Principal */}
       <div style={{ display: "flex", flexDirection: "column", minWidth: 0, paddingBottom: 88 }}>
-        {/* Frosted Apple/Linear Topbar */}
         <header
           className="gs-glass"
           style={{
@@ -1212,16 +964,30 @@ export function SocioWorkspace() {
             }}
           >
             <div>
-              <h1 style={{ margin: 0, fontSize: 21 }}>
-                {navItems.find((n) => n.id === section)?.label}
-              </h1>
+              {headerInfo.parent && (
+                <span
+                  style={{
+                    display: "block",
+                    fontSize: 11,
+                    fontWeight: 700,
+                    textTransform: "uppercase",
+                    letterSpacing: "0.06em",
+                    color: "var(--brand-primary)",
+                  }}
+                >
+                  {headerInfo.parent}
+                </span>
+              )}
+              <h1 style={{ margin: 0, fontSize: 21 }}>{headerInfo.title}</h1>
               <span style={{ fontSize: 12, color: "var(--text-muted)" }}>
-                {consolidated ? `Período ${consolidated.from} al ${consolidated.to} · Espacio privado` : "Espacio privado"}
+                {consolidated
+                  ? `Período ${consolidated.from} al ${consolidated.to} · Espacio privado`
+                  : "Espacio privado"}
               </span>
             </div>
 
             <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-              {/* PEN / USD Spring Toggle */}
+              {/* Selector de moneda PEN / USD */}
               <div
                 role="group"
                 aria-label="Moneda de visualización"
@@ -1270,7 +1036,7 @@ export function SocioWorkspace() {
 
               <button
                 type="button"
-                onClick={openQuickSale}
+                onClick={() => setView("comun:ventas")}
                 className="gs-btn gs-btn-primary gs-btn-sm"
               >
                 <ShoppingCart size={15} /> Venta rápida
@@ -1313,8 +1079,8 @@ export function SocioWorkspace() {
           )}
 
           <AnimatePresence mode="wait">
-            {/* ==================== 1. CONSOLIDADO INDIVIDUAL ==================== */}
-            {section === "CONSOLIDADO" && consolidated && (
+            {/* ==================== 1. REPORTES CONSOLIDADOS ==================== */}
+            {view === "consolidado" && consolidated && (
               <motion.div
                 key="view-consolidado"
                 initial={{ opacity: 0, y: 12 }}
@@ -1323,7 +1089,92 @@ export function SocioWorkspace() {
                 transition={SPRING_SMOOTH}
                 style={{ display: "grid", gap: 22 }}
               >
-                {/* 4 Animated Spotlight KPIs */}
+                {/* Barra de sub-reportes consolidados en el mismo espacio */}
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    flexWrap: "wrap",
+                    gap: 12,
+                  }}
+                >
+                  <div
+                    role="tablist"
+                    aria-label="Reportes consolidados"
+                    style={{
+                      display: "inline-flex",
+                      flexWrap: "wrap",
+                      padding: 4,
+                      borderRadius: 14,
+                      background: "var(--surface-card)",
+                      border: "1px solid var(--border-line)",
+                      gap: 4,
+                    }}
+                  >
+                    {(
+                      [
+                        { id: "resumen", label: "Resumen General" },
+                        { id: "ingresos", label: "Ingresos Consolidados" },
+                        { id: "gastos", label: "Gastos Consolidados" },
+                        { id: "ganancias", label: "Ganancias Consolidadas" },
+                      ] as const
+                    ).map((t) => (
+                      <button
+                        key={t.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={consolidatedTab === t.id}
+                        onClick={() => setConsolidatedTab(t.id)}
+                        style={{
+                          position: "relative",
+                          padding: "8px 14px",
+                          borderRadius: 10,
+                          border: "none",
+                          background: "transparent",
+                          color:
+                            consolidatedTab === t.id
+                              ? "var(--brand-on-primary)"
+                              : "var(--text-muted)",
+                          fontSize: 13,
+                          fontWeight: 600,
+                          cursor: "pointer",
+                        }}
+                      >
+                        {consolidatedTab === t.id && (
+                          <motion.span
+                            layoutId="consolidated-subtab-pill"
+                            transition={SPRING_SNAPPY}
+                            style={{
+                              position: "absolute",
+                              inset: 0,
+                              borderRadius: 10,
+                              background: "var(--brand-primary)",
+                              zIndex: 0,
+                            }}
+                          />
+                        )}
+                        <span style={{ position: "relative", zIndex: 1 }}>{t.label}</span>
+                      </button>
+                    ))}
+                  </div>
+
+                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                    <a href="/api/reports/export?format=xlsx-csv" className="gs-btn gs-btn-secondary gs-btn-sm">
+                      <FileSpreadsheet size={15} /> Excel/CSV
+                    </a>
+                    <a
+                      href="/api/reports/export?format=pdf-html"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="gs-btn gs-btn-primary gs-btn-sm"
+                    >
+                      <FileText size={15} /> PDF con tu Marca
+                    </a>
+                  </div>
+                </div>
+
+                {/* 4 KPIs Consolidados principales */}
                 <section
                   style={{
                     display: "grid",
@@ -1334,25 +1185,25 @@ export function SocioWorkspace() {
                   {[
                     {
                       label: "Ingresos Consolidados",
-                      numeric: centsToMajor(consolidated.consolidado.ingresosTotalesPen),
+                      numeric: totalIng,
                       pending: false,
-                      sub: "Negocio Común + Negocio Propio",
+                      sub: `${consolidated.negocioComun.nombre} + ${consolidated.negocioPropio.nombre}`,
                       icon: ArrowUpRight,
                       tint: "var(--status-success-bg)",
                       ink: "var(--status-success-ink)",
                     },
                     {
-                      label: "Gastos Totales",
-                      numeric: centsToMajor(consolidated.consolidado.gastosTotalesPen),
+                      label: "Gastos Consolidados",
+                      numeric: totalGas,
                       pending: false,
-                      sub: "Costos operativos y compras",
+                      sub: "Costos operativos y compras de ambas áreas",
                       icon: ArrowDownRight,
                       tint: "var(--status-danger-bg)",
                       ink: "var(--status-danger-ink)",
                     },
                     {
-                      label: "Ganancia Consolidada",
-                      numeric: centsToMajor(consolidated.consolidado.gananciaConsolidadaPen),
+                      label: "Ganancias Consolidadas",
+                      numeric: totalGan,
                       pending: consolidated.consolidado.gananciaConsolidadaPen === null,
                       sub: "Utilidad neta exclusiva del socio",
                       icon: TrendingUp,
@@ -1409,476 +1260,325 @@ export function SocioWorkspace() {
                   })}
                 </section>
 
-                {/* Interactive Charts Row */}
-                <section
-                  style={{
-                    display: "grid",
-                    gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 300px), 1fr))",
-                    gap: 18,
-                  }}
-                >
-                  <SpotlightCard interactive={false} delay={0.1} style={{ padding: 24 }}>
-                    <div style={{ display: "grid", gap: 18 }}>
-                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
-                        <div>
-                          <h2 style={{ margin: 0, fontSize: 18 }}>Comparativa de tus 2 Áreas</h2>
-                          <span style={{ fontSize: 13, color: "var(--text-muted)" }}>
-                            Pasa el cursor sobre cada área para ver el desglose exacto
-                          </span>
-                        </div>
-                        <span className="gs-badge gs-badge-brand">Privado</span>
-                      </div>
-
-                      <InteractiveAreaPerformanceChart
-                        series={chartSeries}
-                        formatValue={(val) => fmtAmount(val, displayCurrency, rateVenta)}
-                      />
-                    </div>
-                  </SpotlightCard>
-
-                  <SpotlightCard interactive={false} delay={0.14} style={{ padding: 24 }}>
-                    <div style={{ display: "grid", gap: 20, height: "100%", alignContent: "space-between" }}>
-                      <div>
-                        <h2 style={{ margin: 0, fontSize: 18 }}>Participación de Ingresos</h2>
-                        <span style={{ fontSize: 13, color: "var(--text-muted)" }}>
-                          Distribución porcentual entre tus dos negocios
-                        </span>
-                      </div>
-
-                      <InteractiveDonutRing
-                        comunPct={donutStats.comunPct}
-                        propioPct={donutStats.propioPct}
-                        comunLabel={consolidated.negocioComun.nombre}
-                        propioLabel={consolidated.negocioPropio.nombre}
-                        centerValue={fmtCents(consolidated.consolidado.ingresosTotalesPen, displayCurrency, rateVenta)}
-                        centerCaption="Total ingresos"
-                      />
-
-                      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
-                        <a href="/api/reports/export?format=xlsx-csv" className="gs-btn gs-btn-secondary gs-btn-sm">
-                          <FileSpreadsheet size={15} /> Excel/CSV
-                        </a>
-                        <a
-                          href="/api/reports/export?format=pdf-html"
-                          target="_blank"
-                          rel="noreferrer"
-                          className="gs-btn gs-btn-primary gs-btn-sm"
-                        >
-                          <FileText size={15} /> PDF Marca
-                        </a>
-                      </div>
-                    </div>
-                  </SpotlightCard>
-                </section>
-              </motion.div>
-            )}
-
-            {/* ==================== 2. NEGOCIO COMÚN ==================== */}
-            {section === "COMUN" && comunArea && (
-              <motion.div
-                key="view-comun"
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -8 }}
-                transition={SPRING_SMOOTH}
-                style={{ display: "grid", gap: 22 }}
-              >
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12 }}>
-                  <div
-                    role="tablist"
+                {/* Contenido dinámico según pestaña consolidada */}
+                {consolidatedTab === "resumen" && (
+                  <section
                     style={{
-                      display: "inline-flex",
-                      padding: 3,
-                      borderRadius: 12,
-                      background: "var(--surface-card)",
-                      border: "1px solid var(--border-line)",
+                      display: "grid",
+                      gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 300px), 1fr))",
+                      gap: 18,
                     }}
                   >
-                    {(
-                      [
-                        { id: "day", label: "Hoy" },
-                        { id: "week", label: "Semana (Lun–Dom)" },
-                        { id: "month", label: "Mes" },
-                      ] as const
-                    ).map((p) => (
-                      <button
-                        key={p.id}
-                        type="button"
-                        role="tab"
-                        aria-selected={commercePeriod === p.id}
-                        onClick={() => setCommercePeriod(p.id)}
-                        style={{
-                          position: "relative",
-                          padding: "7px 14px",
-                          borderRadius: 9,
-                          border: "none",
-                          background: "transparent",
-                          color: commercePeriod === p.id ? "var(--brand-on-primary)" : "var(--text-muted)",
-                          fontSize: 13,
-                          fontWeight: 600,
-                          cursor: "pointer",
-                        }}
-                      >
-                        {commercePeriod === p.id && (
-                          <motion.span
-                            layoutId="comun-period-pill"
-                            transition={SPRING_SNAPPY}
-                            style={{
-                              position: "absolute",
-                              inset: 0,
-                              borderRadius: 9,
-                              background: "var(--brand-primary)",
-                              zIndex: 0,
-                            }}
-                          />
-                        )}
-                        <span style={{ position: "relative", zIndex: 1 }}>{p.label}</span>
-                      </button>
-                    ))}
-                  </div>
+                    <SpotlightCard interactive={false} delay={0.1} style={{ padding: 24 }}>
+                      <div style={{ display: "grid", gap: 18 }}>
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+                          <div>
+                            <h2 style={{ margin: 0, fontSize: 18 }}>Comparativa de tus 2 Áreas</h2>
+                            <span style={{ fontSize: 13, color: "var(--text-muted)" }}>
+                              Ingresos, gastos y utilidad neta lado a lado
+                            </span>
+                          </div>
+                          <span className="gs-badge gs-badge-brand">Privado</span>
+                        </div>
+                        <InteractiveAreaPerformanceChart
+                          series={chartSeries}
+                          formatValue={(val) => fmtAmount(val, displayCurrency, rateVenta)}
+                        />
+                      </div>
+                    </SpotlightCard>
 
-                  <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setCatalogAreaTipo("COMUN");
-                        if (products[0]) setRecProductId(products[0].id);
-                        setShowReceiptDrawer(true);
-                      }}
-                      className="gs-btn gs-btn-secondary gs-btn-sm"
-                    >
-                      <PackagePlus size={15} /> Registrar Entrada / Lote
-                    </button>
-                    <button type="button" onClick={openQuickSale} className="gs-btn gs-btn-primary gs-btn-sm">
-                      <ShoppingCart size={15} /> Registrar Venta
-                    </button>
-                  </div>
-                </div>
-
-                {commerceSummary && (
-                  <section style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 210px), 1fr))", gap: 16 }}>
-                    {[
-                      {
-                        label: "Ventas Totales",
-                        val: fmtCents(commerceSummary.profits.totalVentasPen, displayCurrency, rateVenta),
-                        sub: `${commerceSummary.from} → ${commerceSummary.to}`,
-                      },
-                      {
-                        label: "Disponible en Caja",
-                        val: fmtCents(commerceSummary.cash.disponibleCajaPen, displayCurrency, rateVenta),
-                        sub: `Efectivo cobrado: ${fmtCents(commerceSummary.cash.efectivoCobradoPen, displayCurrency, rateVenta)}`,
-                      },
-                      {
-                        label: "Margen Bruto",
-                        val: fmtCents(commerceSummary.profits.margenBrutoPen, displayCurrency, rateVenta),
-                        sub: `Descontado: ${fmtCents(commerceSummary.profits.totalDescontadoPen, displayCurrency, rateVenta)}`,
-                      },
-                      {
-                        label: "Ganancia Neta",
-                        val: fmtCents(commerceSummary.profits.gananciaNetaPen, displayCurrency, rateVenta),
-                        sub:
-                          commerceSummary.profits.margenNetoPct !== null
-                            ? `Margen neto: ${commerceSummary.profits.margenNetoPct.toFixed(1)} %`
-                            : "Registra precios de compra en catálogo",
-                      },
-                    ].map((item, idx) => (
-                      <SpotlightCard key={item.label} delay={idx * 0.05} style={{ padding: 20 }}>
-                        <span style={{ fontSize: 13, fontWeight: 600, color: "var(--text-muted)" }}>{item.label}</span>
-                        <strong className="gs-tabular" style={{ display: "block", fontSize: 25, margin: "8px 0 4px", fontFamily: "var(--font-display)" }}>
-                          {item.val}
-                        </strong>
-                        <span style={{ fontSize: 12, color: "var(--text-muted)" }}>{item.sub}</span>
-                      </SpotlightCard>
-                    ))}
+                    <SpotlightCard interactive={false} delay={0.14} style={{ padding: 24 }}>
+                      <div style={{ display: "grid", gap: 20, height: "100%", alignContent: "space-between" }}>
+                        <div>
+                          <h2 style={{ margin: 0, fontSize: 18 }}>Participación de Ingresos</h2>
+                          <span style={{ fontSize: 13, color: "var(--text-muted)" }}>
+                            Distribución porcentual entre tus dos negocios
+                          </span>
+                        </div>
+                        <InteractiveDonutRing
+                          comunPct={donutStats.comunPct}
+                          propioPct={donutStats.propioPct}
+                          comunLabel={consolidated.negocioComun.nombre}
+                          propioLabel={consolidated.negocioPropio.nombre}
+                          centerValue={fmtCents(consolidated.consolidado.ingresosTotalesPen, displayCurrency, rateVenta)}
+                          centerCaption="Total ingresos"
+                        />
+                      </div>
+                    </SpotlightCard>
                   </section>
                 )}
 
-                <SpotlightCard interactive={false} style={{ padding: 24 }}>
-                  <div style={{ display: "grid", gap: 16 }}>
-                    <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                      <Settings2 size={20} style={{ color: "var(--brand-primary)" }} />
+                {consolidatedTab === "ingresos" && (
+                  <SpotlightCard interactive={false} style={{ padding: 24 }}>
+                    <div style={{ display: "grid", gap: 18 }}>
                       <div>
-                        <h2 style={{ margin: 0, fontSize: 18 }}>Parámetros Independientes de tu Negocio Común</h2>
+                        <h2 style={{ margin: 0, fontSize: 19 }}>Desglose de Ingresos Consolidados</h2>
                         <span style={{ fontSize: 13, color: "var(--text-muted)" }}>
-                          Personaliza el nombre visible, proveedor por defecto o tasa de interés sin afectar a otros socios.
+                          Suma total de ventas e ingresos generados por tus dos negocios.
                         </span>
                       </div>
-                    </div>
-
-                    <form
-                      onSubmit={(e) => {
-                        e.preventDefault();
-                        void handleSaveArea(comunArea, {
-                          nombreVisible: comunName,
-                          proveedorDefecto: comunSupplier,
-                          interesCreditoPercent: Number(comunInterest),
-                        });
-                      }}
-                      style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: 14, alignItems: "end" }}
-                    >
-                      <div className="gs-field">
-                        <label htmlFor="comun-name" className="gs-label">Nombre visible</label>
-                        <input id="comun-name" required value={comunName} onChange={(e) => setComunName(e.target.value)} className="gs-input" />
-                      </div>
-                      <div className="gs-field">
-                        <label htmlFor="comun-sup" className="gs-label">Proveedor por defecto</label>
-                        <input id="comun-sup" value={comunSupplier} onChange={(e) => setComunSupplier(e.target.value)} className="gs-input" />
-                      </div>
-                      <div className="gs-field">
-                        <label htmlFor="comun-int" className="gs-label">Interés crédito (%)</label>
-                        <input id="comun-int" type="number" step="0.1" min="0" max="100" value={comunInterest} onChange={(e) => setComunInterest(e.target.value)} className="gs-input gs-tabular" />
-                      </div>
-                      <button type="submit" disabled={submitting} className="gs-btn gs-btn-primary">
-                        {submitting ? <Loader2 size={16} className="gs-spin" /> : <Check size={16} />}
-                        Guardar cambios
-                      </button>
-                    </form>
-                  </div>
-                </SpotlightCard>
-              </motion.div>
-            )}
-
-            {/* ==================== 3. CATÁLOGO & STOCK ==================== */}
-            {section === "CATALOGO" && (
-              <motion.div
-                key="view-catalogo"
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -8 }}
-                transition={SPRING_SMOOTH}
-                style={{ display: "grid", gap: 20 }}
-              >
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12 }}>
-                  <div style={{ display: "inline-flex", padding: 3, borderRadius: 12, background: "var(--surface-card)", border: "1px solid var(--border-line)" }}>
-                    {(["COMUN", "PROPIO"] as const).map((t) => (
-                      <button
-                        key={t}
-                        type="button"
-                        onClick={() => setCatalogAreaTipo(t)}
-                        style={{
-                          position: "relative",
-                          padding: "7px 14px",
-                          borderRadius: 9,
-                          border: "none",
-                          background: "transparent",
-                          color: catalogAreaTipo === t ? "var(--brand-on-primary)" : "var(--text-muted)",
-                          fontSize: 13,
-                          fontWeight: 600,
-                          cursor: "pointer",
-                        }}
-                      >
-                        {catalogAreaTipo === t && (
-                          <motion.span
-                            layoutId="catalog-area-pill"
-                            transition={SPRING_SNAPPY}
-                            style={{ position: "absolute", inset: 0, borderRadius: 9, background: "var(--brand-primary)", zIndex: 0 }}
-                          />
-                        )}
-                        <span style={{ position: "relative", zIndex: 1 }}>
-                          {t === "COMUN" ? (comunArea?.nombreVisible ?? "Negocio Común") : (propioArea?.nombreVisible ?? "Negocio Propio")}
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-
-                  <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-                    <div style={{ position: "relative", minWidth: 220 }}>
-                      <Search size={15} style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", color: "var(--text-muted)" }} />
-                      <input
-                        type="search"
-                        value={productSearch}
-                        onChange={(e) => setProductSearch(e.target.value)}
-                        placeholder="Buscar código o producto..."
-                        className="gs-input"
-                        style={{ paddingLeft: 36, minHeight: 38, fontSize: 14 }}
-                      />
-                    </div>
-                    <button type="button" onClick={() => setShowProductDrawer(true)} className="gs-btn gs-btn-primary gs-btn-sm">
-                      <Plus size={16} /> Nuevo producto
-                    </button>
-                  </div>
-                </div>
-
-                {catalogMetrics && (
-                  <section style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: 14 }}>
-                    <SpotlightCard style={{ padding: 18 }}>
-                      <span style={{ fontSize: 12, color: "var(--text-muted)", fontWeight: 700 }}>CAPITAL PROYECTADO</span>
-                      <strong className="gs-tabular" style={{ display: "block", fontSize: 23, marginTop: 6 }}>
-                        {fmtCents(catalogMetrics.capitalTotalPen, displayCurrency, rateVenta)}
-                      </strong>
-                    </SpotlightCard>
-                    <SpotlightCard delay={0.05} style={{ padding: 18 }}>
-                      <span style={{ fontSize: 12, color: "var(--text-muted)", fontWeight: 700 }}>INVERSIÓN EN STOCK</span>
-                      <strong className="gs-tabular" style={{ display: "block", fontSize: 23, marginTop: 6 }}>
-                        {fmtCents(catalogMetrics.inversionTotalPen, displayCurrency, rateVenta)}
-                      </strong>
-                    </SpotlightCard>
-                    <SpotlightCard delay={0.1} style={{ padding: 18 }}>
-                      <span style={{ fontSize: 12, color: "var(--text-muted)", fontWeight: 700 }}>GANANCIA PROYECTADA</span>
-                      <strong className="gs-tabular" style={{ display: "block", fontSize: 23, marginTop: 6, color: "var(--brand-primary)" }}>
-                        {fmtCents(catalogMetrics.gananciaProyectadaTotalPen, displayCurrency, rateVenta)}
-                      </strong>
-                    </SpotlightCard>
-                  </section>
-                )}
-
-                {stockAlerts.length > 0 && (
-                  <div className="gs-alert gs-alert-warning">
-                    <AlertTriangle size={18} style={{ flexShrink: 0 }} />
-                    <span>Tienes <strong>{stockAlerts.length}</strong> producto(s) por debajo del stock mínimo.</span>
-                  </div>
-                )}
-
-                {filteredProducts.length === 0 ? (
-                  <SpotlightCard interactive={false} style={{ padding: "52px 20px", textAlign: "center" }}>
-                    <div style={{ display: "grid", gap: 12, justifyItems: "center" }}>
-                      <Package size={34} style={{ color: "var(--text-muted)", opacity: 0.7 }} />
-                      <strong style={{ fontSize: 17 }}>Tu catálogo comienza vacío por diseño</strong>
-                      <span style={{ fontSize: 14, color: "var(--text-muted)", maxWidth: 420 }}>
-                        Cada socio crea y gestiona sus propios productos, códigos y precios de forma 100 % privada.
-                      </span>
-                      <button type="button" onClick={() => setShowProductDrawer(true)} className="gs-btn gs-btn-primary">
-                        <Plus size={16} /> Crear primer producto
-                      </button>
+                      {[
+                        {
+                          name: consolidated.negocioComun.nombre,
+                          tag: "Negocio Común",
+                          val: comunIng,
+                          pct: totalIng > 0 ? (comunIng / totalIng) * 100 : 0,
+                          viewTarget: "comun:ventas" as const,
+                        },
+                        {
+                          name: consolidated.negocioPropio.nombre,
+                          tag: "Negocio Propio",
+                          val: propioIng,
+                          pct: totalIng > 0 ? (propioIng / totalIng) * 100 : 0,
+                          viewTarget: "propio:ingresos" as const,
+                        },
+                      ].map((row) => (
+                        <div
+                          key={row.tag}
+                          style={{
+                            padding: 16,
+                            borderRadius: 14,
+                            background: "var(--surface-bg)",
+                            border: "1px solid var(--border-line)",
+                            display: "grid",
+                            gap: 10,
+                          }}
+                        >
+                          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
+                            <div>
+                              <strong>{row.name}</strong>{" "}
+                              <span className="gs-badge gs-badge-neutral">{row.tag}</span>
+                            </div>
+                            <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                              <strong className="gs-tabular" style={{ fontSize: 18, color: "#10b981" }}>
+                                {fmtAmount(row.val, displayCurrency, rateVenta)}
+                              </strong>
+                              <button
+                                type="button"
+                                onClick={() => setView(row.viewTarget)}
+                                className="gs-btn gs-btn-secondary gs-btn-sm"
+                              >
+                                Ver detalle
+                              </button>
+                            </div>
+                          </div>
+                          <div style={{ height: 8, borderRadius: 99, background: "var(--surface-card)", overflow: "hidden" }}>
+                            <div style={{ width: `${row.pct}%`, height: "100%", background: "#10b981", borderRadius: 99 }} />
+                          </div>
+                          <span style={{ fontSize: 12, color: "var(--text-muted)" }}>
+                            Aporta el <strong>{row.pct.toFixed(1)} %</strong> de tus ingresos consolidados.
+                          </span>
+                        </div>
+                      ))}
                     </div>
                   </SpotlightCard>
-                ) : (
-                  <div className="gs-table-wrap">
-                    <table className="gs-table">
-                      <thead>
-                        <tr>
-                          <th>Código</th>
-                          <th>Producto</th>
-                          <th>Nivel de Stock</th>
-                          <th>P. Venta</th>
-                          <th>P. Compra</th>
-                          <th style={{ textAlign: "right" }}>Acción</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {filteredProducts.map((p) => {
-                          const low = p.stock <= p.stockMinimo;
-                          const ratio = Math.min(100, Math.round((p.stock / Math.max(1, p.stockMinimo * 3)) * 100));
-                          return (
-                            <tr key={p.id}>
-                              <td className="gs-mono" style={{ fontWeight: 700 }}>{p.codigo}</td>
-                              <td>
-                                <strong>{p.nombre}</strong>
-                                <small style={{ display: "block", color: "var(--text-muted)" }}>
-                                  Unidad: {p.unidadMedida} · Mínimo: {p.stockMinimo}
-                                </small>
+                )}
+
+                {consolidatedTab === "gastos" && (
+                  <SpotlightCard interactive={false} style={{ padding: 24 }}>
+                    <div style={{ display: "grid", gap: 18 }}>
+                      <div>
+                        <h2 style={{ margin: 0, fontSize: 19 }}>Desglose de Gastos Consolidados</h2>
+                        <span style={{ fontSize: 13, color: "var(--text-muted)" }}>
+                          Control unificado de gastos operativos, fijos y egresos de ambas áreas.
+                        </span>
+                      </div>
+                      {[
+                        {
+                          name: consolidated.negocioComun.nombre,
+                          tag: "Negocio Común",
+                          val: comunGas,
+                          pct: totalGas > 0 ? (comunGas / totalGas) * 100 : 0,
+                          viewTarget: "comun:caja" as const,
+                        },
+                        {
+                          name: consolidated.negocioPropio.nombre,
+                          tag: "Negocio Propio",
+                          val: propioGas,
+                          pct: totalGas > 0 ? (propioGas / totalGas) * 100 : 0,
+                          viewTarget: "propio:gastos" as const,
+                        },
+                      ].map((row) => (
+                        <div
+                          key={row.tag}
+                          style={{
+                            padding: 16,
+                            borderRadius: 14,
+                            background: "var(--surface-bg)",
+                            border: "1px solid var(--border-line)",
+                            display: "grid",
+                            gap: 10,
+                          }}
+                        >
+                          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
+                            <div>
+                              <strong>{row.name}</strong>{" "}
+                              <span className="gs-badge gs-badge-neutral">{row.tag}</span>
+                            </div>
+                            <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                              <strong className="gs-tabular" style={{ fontSize: 18, color: "#ef4444" }}>
+                                {fmtAmount(row.val, displayCurrency, rateVenta)}
+                              </strong>
+                              <button
+                                type="button"
+                                onClick={() => setView(row.viewTarget)}
+                                className="gs-btn gs-btn-secondary gs-btn-sm"
+                              >
+                                Gestionar gastos
+                              </button>
+                            </div>
+                          </div>
+                          <div style={{ height: 8, borderRadius: 99, background: "var(--surface-card)", overflow: "hidden" }}>
+                            <div style={{ width: `${row.pct}%`, height: "100%", background: "#ef4444", borderRadius: 99 }} />
+                          </div>
+                          <span style={{ fontSize: 12, color: "var(--text-muted)" }}>
+                            Representa el <strong>{row.pct.toFixed(1)} %</strong> de tus gastos totales.
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </SpotlightCard>
+                )}
+
+                {consolidatedTab === "ganancias" && (
+                  <SpotlightCard interactive={false} style={{ padding: 24 }}>
+                    <div style={{ display: "grid", gap: 18 }}>
+                      <div>
+                        <h2 style={{ margin: 0, fontSize: 19 }}>Ganancias Consolidadas por Área</h2>
+                        <span style={{ fontSize: 13, color: "var(--text-muted)" }}>
+                          Utilidad neta individual de cada área y resultado consolidado final.
+                        </span>
+                      </div>
+                      <div className="gs-table-wrap">
+                        <table className="gs-table">
+                          <thead>
+                            <tr>
+                              <th>Área de negocio</th>
+                              <th>Ingresos</th>
+                              <th>Gastos</th>
+                              <th>Ganancia Neta</th>
+                              <th>Margen</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            <tr>
+                              <td><strong>{consolidated.negocioComun.nombre}</strong></td>
+                              <td className="gs-tabular">{fmtCents(consolidated.negocioComun.ingresosPen, displayCurrency, rateVenta)}</td>
+                              <td className="gs-tabular">{fmtCents(consolidated.negocioComun.gastosPen, displayCurrency, rateVenta)}</td>
+                              <td className="gs-tabular" style={{ fontWeight: 700, color: "var(--brand-primary)" }}>
+                                {fmtCents(consolidated.negocioComun.gananciaNetaPen, displayCurrency, rateVenta)}
                               </td>
-                              <td style={{ minWidth: 160 }}>
-                                <div style={{ display: "grid", gap: 5 }}>
-                                  <span className={low ? "gs-badge gs-badge-warning gs-tabular" : "gs-badge gs-badge-success gs-tabular"} style={{ width: "fit-content" }}>
-                                    {p.stock} {p.unidadMedida}
-                                  </span>
-                                  <div style={{ height: 5, borderRadius: 99, background: "var(--surface-bg)", overflow: "hidden" }}>
-                                    <div style={{ width: `${ratio}%`, height: "100%", background: low ? "#f59e0b" : "#10b981", borderRadius: 99 }} />
-                                  </div>
-                                </div>
-                              </td>
-                              <td className="gs-tabular" style={{ fontWeight: 700 }}>
-                                {fmtCents(p.precioVentaPen, displayCurrency, rateVenta)}
-                              </td>
-                              <td className="gs-tabular" style={{ color: "var(--text-muted)" }}>
-                                {p.precioCompraPen === null ? "Sin costo" : fmtCents(p.precioCompraPen, displayCurrency, rateVenta)}
-                              </td>
-                              <td style={{ textAlign: "right" }}>
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setAdjustTarget(p);
-                                    setAdjustNewStock(String(p.stock));
-                                    setAdjustReason("");
-                                  }}
-                                  className="gs-btn gs-btn-secondary gs-btn-sm"
-                                >
-                                  <SlidersHorizontal size={14} /> Ajustar
-                                </button>
+                              <td className="gs-tabular">
+                                {comunIng > 0 && consolidated.negocioComun.gananciaNetaPen !== null
+                                  ? `${((comunGan / comunIng) * 100).toFixed(1)} %`
+                                  : "—"}
                               </td>
                             </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
+                            <tr>
+                              <td><strong>{consolidated.negocioPropio.nombre}</strong></td>
+                              <td className="gs-tabular">{fmtCents(consolidated.negocioPropio.ingresosPen, displayCurrency, rateVenta)}</td>
+                              <td className="gs-tabular">{fmtCents(consolidated.negocioPropio.gastosPen, displayCurrency, rateVenta)}</td>
+                              <td className="gs-tabular" style={{ fontWeight: 700, color: "var(--brand-primary)" }}>
+                                {fmtCents(consolidated.negocioPropio.gananciaNetaPen, displayCurrency, rateVenta)}
+                              </td>
+                              <td className="gs-tabular">
+                                {propioIng > 0 ? `${((propioGan / propioIng) * 100).toFixed(1)} %` : "—"}
+                              </td>
+                            </tr>
+                            <tr style={{ background: "var(--brand-soft)" }}>
+                              <td><strong>TOTAL CONSOLIDADO</strong></td>
+                              <td className="gs-tabular" style={{ fontWeight: 700 }}>
+                                {fmtCents(consolidated.consolidado.ingresosTotalesPen, displayCurrency, rateVenta)}
+                              </td>
+                              <td className="gs-tabular" style={{ fontWeight: 700 }}>
+                                {fmtCents(consolidated.consolidado.gastosTotalesPen, displayCurrency, rateVenta)}
+                              </td>
+                              <td className="gs-tabular" style={{ fontWeight: 800, color: "var(--brand-primary)" }}>
+                                {fmtCents(consolidated.consolidado.gananciaConsolidadaPen, displayCurrency, rateVenta)}
+                              </td>
+                              <td className="gs-tabular" style={{ fontWeight: 700 }}>
+                                {totalIng > 0 && consolidated.consolidado.gananciaConsolidadaPen !== null
+                                  ? `${((totalGan / totalIng) * 100).toFixed(1)} %`
+                                  : "—"}
+                              </td>
+                            </tr>
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  </SpotlightCard>
                 )}
               </motion.div>
             )}
 
-            {/* ==================== 4. NEGOCIO PROPIO ==================== */}
-            {section === "PROPIO" && propioArea && consolidated && (
-              <motion.div
-                key="view-propio"
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -8 }}
-                transition={SPRING_SMOOTH}
-                style={{ display: "grid", gap: 22 }}
-              >
-                <section style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 210px), 1fr))", gap: 16 }}>
-                  <SpotlightCard style={{ padding: 20 }}>
-                    <span style={{ fontSize: 13, color: "var(--text-muted)", fontWeight: 600 }}>Ingresos Propios</span>
-                    <strong className="gs-tabular" style={{ display: "block", fontSize: 25, marginTop: 8 }}>
-                      {fmtCents(consolidated.negocioPropio.ingresosPen, displayCurrency, rateVenta)}
-                    </strong>
-                  </SpotlightCard>
-                  <SpotlightCard delay={0.05} style={{ padding: 20 }}>
-                    <span style={{ fontSize: 13, color: "var(--text-muted)", fontWeight: 600 }}>Gastos Propios</span>
-                    <strong className="gs-tabular" style={{ display: "block", fontSize: 25, marginTop: 8 }}>
-                      {fmtCents(consolidated.negocioPropio.gastosPen, displayCurrency, rateVenta)}
-                    </strong>
-                  </SpotlightCard>
-                  <SpotlightCard delay={0.1} style={{ padding: 20 }}>
-                    <span style={{ fontSize: 13, color: "var(--text-muted)", fontWeight: 600 }}>Ganancia Neta</span>
-                    <strong className="gs-tabular" style={{ display: "block", fontSize: 25, marginTop: 8, color: "var(--brand-primary)" }}>
-                      {fmtCents(consolidated.negocioPropio.gananciaNetaPen, displayCurrency, rateVenta)}
-                    </strong>
-                  </SpotlightCard>
-                  <SpotlightCard delay={0.15} style={{ padding: 20 }}>
-                    <span style={{ fontSize: 13, color: "var(--text-muted)", fontWeight: 600 }}>Inventario Kárdex (CPP)</span>
-                    <strong className="gs-tabular" style={{ display: "block", fontSize: 25, marginTop: 8 }}>
-                      {fmtCents(consolidated.negocioPropio.valorInventarioPen, displayCurrency, rateVenta)}
-                    </strong>
-                  </SpotlightCard>
-                </section>
-
-                <SpotlightCard interactive={false} style={{ padding: 24 }}>
-                  <div style={{ display: "grid", gap: 16 }}>
-                    <div>
-                      <h2 style={{ margin: 0, fontSize: 19 }}>Identidad y Rubro de tu Negocio Independiente</h2>
-                      <p style={{ margin: "4px 0 0", fontSize: 13, color: "var(--text-muted)" }}>
-                        Rubro 100 % libre (restaurante, retail, servicios, logística, consultoría...).
-                      </p>
-                    </div>
-                    <form
-                      onSubmit={(e) => {
-                        e.preventDefault();
-                        void handleSaveArea(propioArea, { nombreVisible: propioName, rubro: propioRubro });
-                      }}
-                      style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 14, alignItems: "end" }}
-                    >
-                      <div className="gs-field">
-                        <label htmlFor="propio-name" className="gs-label">Nombre comercial</label>
-                        <input id="propio-name" required value={propioName} onChange={(e) => setPropioName(e.target.value)} className="gs-input" />
-                      </div>
-                      <div className="gs-field">
-                        <label htmlFor="propio-rubro" className="gs-label">Rubro / Giro</label>
-                        <input id="propio-rubro" value={propioRubro} onChange={(e) => setPropioRubro(e.target.value)} placeholder="Ej. Servicios, Restaurante..." className="gs-input" />
-                      </div>
-                      <button type="submit" disabled={submitting} className="gs-btn gs-btn-primary">
-                        {submitting ? <Loader2 size={16} className="gs-spin" /> : <Check size={16} />}
-                        Guardar negocio propio
-                      </button>
-                    </form>
-                  </div>
-                </SpotlightCard>
-              </motion.div>
+            {/* ==================== 2. NEGOCIO COMÚN (8 SUBMÓDULOS) ==================== */}
+            {view.startsWith("comun:") && comunArea && (
+              <CommerceCommonPanels
+                view={view}
+                comunArea={comunArea}
+                products={comunProducts}
+                catalogMetrics={comunMetrics}
+                stockAlerts={comunAlerts}
+                commercePeriod={commercePeriod}
+                onChangePeriod={setCommercePeriod}
+                commerceSummary={commerceSummary}
+                financingItems={financingItems}
+                displayCurrency={displayCurrency}
+                rateVenta={rateVenta}
+                submitting={submitting}
+                onNavigate={setView}
+                onRefreshComun={async () => {
+                  await Promise.all([
+                    loadComunData(comunArea.id, commercePeriod),
+                    loadConsolidatedOnly(),
+                  ]);
+                }}
+                onOpenNewProduct={() => setProductDrawerAreaTipo("COMUN")}
+                onOpenAdjustStock={(product) => {
+                  setAdjustTarget({ area: comunArea, product });
+                  setAdjustNewStock(String(product.stock));
+                  setAdjustReason("");
+                }}
+                onSaveArea={handleSaveArea}
+                pushToast={pushToast}
+              />
             )}
 
-            {/* ==================== 5. NETFLIX-STYLE LIVE BRAND STUDIO ==================== */}
-            {section === "BRANDING" && (
+            {/* ==================== 3. NEGOCIO PROPIO (6 SUBMÓDULOS) ==================== */}
+            {view.startsWith("propio:") && propioArea && (
+              <GenericBusinessPanels
+                view={view}
+                propioArea={propioArea}
+                genericSummary={genericSummary}
+                categories={genericCategories}
+                rubroTemplates={rubroTemplates}
+                products={propioProducts}
+                catalogMetrics={propioMetrics}
+                stockAlerts={propioAlerts}
+                budgets={budgets}
+                displayCurrency={displayCurrency}
+                rateVenta={rateVenta}
+                submitting={submitting}
+                onNavigate={setView}
+                onRefreshPropio={async () => {
+                  await Promise.all([
+                    loadPropioData(propioArea.id),
+                    loadConsolidatedOnly(),
+                  ]);
+                }}
+                onOpenNewProduct={() => setProductDrawerAreaTipo("PROPIO")}
+                onOpenAdjustStock={(product) => {
+                  setAdjustTarget({ area: propioArea, product });
+                  setAdjustNewStock(String(product.stock));
+                  setAdjustReason("");
+                }}
+                onSaveArea={handleSaveArea}
+                pushToast={pushToast}
+              />
+            )}
+
+            {/* ==================== 4. ESTUDIO DE MARCA ==================== */}
+            {view === "branding" && (
               <motion.div
                 key="view-branding"
                 initial={{ opacity: 0, y: 12 }}
@@ -1887,7 +1587,7 @@ export function SocioWorkspace() {
                 transition={SPRING_SMOOTH}
                 style={{ display: "grid", gap: 22 }}
               >
-                {/* Logotipo Único de Marca (PNG, JPG, WebP, SVG) */}
+                {/* Logotipo Único Circular */}
                 <SpotlightCard interactive={false} style={{ padding: 24 }}>
                   <div
                     style={{
@@ -1938,7 +1638,7 @@ export function SocioWorkspace() {
                         <p style={{ margin: 0, fontSize: 13, color: "var(--text-muted)" }}>
                           Sube tu imagen en <strong>PNG, JPG, WebP o SVG</strong> (máx. 5 MB). Se
                           recorta en círculo manteniendo tus proporciones y aplica automáticamente
-                          en modo claro, modo oscuro, reportes PDF e ícono PWA.
+                          en modo claro, modo oscuro, reportes PDF e ícono de app.
                         </p>
                       </div>
                     </div>
@@ -1986,7 +1686,7 @@ export function SocioWorkspace() {
                   </div>
                 </SpotlightCard>
 
-                {/* Netflix-Style Interactive Theme Rail */}
+                {/* Galería de Temas */}
                 <SpotlightCard interactive={false} style={{ padding: 24 }}>
                   <div style={{ display: "grid", gap: 18 }}>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12 }}>
@@ -2050,7 +1750,6 @@ export function SocioWorkspace() {
                               boxShadow: isSelected ? `0 16px 32px -10px ${preset.colorPrimario}66` : "var(--shadow-sm)",
                             }}
                           >
-                            {/* Mini App Preview inside card */}
                             <div
                               style={{
                                 height: 82,
@@ -2089,9 +1788,8 @@ export function SocioWorkspace() {
                       })}
                     </div>
 
-                    {/* Fine-Tuning Studio Form */}
                     <form onSubmit={handleSaveBranding} style={{ display: "grid", gap: 18, paddingTop: 10, borderTop: "1px solid var(--border-line)" }}>
-                      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 14 }}>
+                      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))", gap: 14 }}>
                         <div className="gs-field">
                           <label htmlFor="brand-name" className="gs-label">Nombre visible de tu panel *</label>
                           <input id="brand-name" required minLength={2} maxLength={80} value={brand.nombrePanel} onChange={(e) => setBrand({ ...brand, nombrePanel: e.target.value })} className="gs-input" />
@@ -2127,7 +1825,7 @@ export function SocioWorkspace() {
                         </div>
                       </div>
 
-                      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: 14 }}>
+                      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 190px), 1fr))", gap: 14 }}>
                         {(
                           [
                             { key: "colorPrimario", label: "Color primario" },
@@ -2167,44 +1865,28 @@ export function SocioWorkspace() {
                         ))}
                       </div>
 
-                      {/* Monitor en vivo de contraste WCAG AA + Adecuación inteligente por matiz */}
                       {liveContrast && (
                         <div
-                          className={
-                            liveContrast.passesWcagAA
-                              ? "gs-alert gs-alert-success"
-                              : "gs-alert gs-alert-warning"
-                          }
-                          style={{
-                            alignItems: "center",
-                            justifyContent: "space-between",
-                            flexWrap: "wrap",
-                            gap: 14,
-                          }}
+                          className={liveContrast.passesWcagAA ? "gs-alert gs-alert-success" : "gs-alert gs-alert-warning"}
+                          style={{ alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 14 }}
                         >
                           <div style={{ display: "flex", alignItems: "center", gap: 12, flex: "1 1 260px" }}>
-                            {liveContrast.passesWcagAA ? (
-                              <CheckCircle2 size={20} style={{ flexShrink: 0 }} />
-                            ) : (
-                              <AlertTriangle size={20} style={{ flexShrink: 0 }} />
-                            )}
+                            {liveContrast.passesWcagAA ? <CheckCircle2 size={20} style={{ flexShrink: 0 }} /> : <AlertTriangle size={20} style={{ flexShrink: 0 }} />}
                             <div style={{ fontSize: 13 }}>
                               {liveContrast.passesWcagAA ? (
                                 <>
                                   <strong>Contraste WCAG AA aprobado</strong> · Fondo:{" "}
-                                  <span className="gs-tabular">{liveContrast.surfaceRatio.toFixed(2)}:1</span> (mín. 3.0:1) · Botón:{" "}
-                                  <span className="gs-tabular">{liveContrast.buttonRatio.toFixed(2)}:1</span> (mín. 4.5:1).
+                                  <span className="gs-tabular">{liveContrast.surfaceRatio.toFixed(2)}:1</span> · Botón:{" "}
+                                  <span className="gs-tabular">{liveContrast.buttonRatio.toFixed(2)}:1</span>.
                                 </>
                               ) : (
                                 <>
                                   <strong>Contraste bajo en modo {brand.modo === "dark" ? "oscuro" : "claro"}</strong>{" "}
-                                  (<span className="gs-tabular">{liveContrast.surfaceRatio.toFixed(2)}:1</span>; se requiere ≥ 3.0:1).
+                                  (<span className="gs-tabular">{liveContrast.surfaceRatio.toFixed(2)}:1</span>).
                                   {smartAdaptation?.changed && (
                                     <span>
-                                      {" "}
-                                      Sugerencia conservando tu matiz:{" "}
-                                      <code className="gs-mono">{smartAdaptation.adapted}</code> (
-                                      <span className="gs-tabular">{smartAdaptation.surfaceRatio.toFixed(2)}:1</span>).
+                                      {" "}Sugerencia conservando tu matiz:{" "}
+                                      <code className="gs-mono">{smartAdaptation.adapted}</code>.
                                     </span>
                                   )}
                                 </>
@@ -2216,16 +1898,10 @@ export function SocioWorkspace() {
                             <button
                               type="button"
                               onClick={() => {
-                                const next: BrandingDto = {
-                                  ...brand,
-                                  colorPrimario: smartAdaptation.adapted,
-                                };
+                                const next: BrandingDto = { ...brand, colorPrimario: smartAdaptation.adapted };
                                 setBrand(next);
                                 applyLiveBrandToDocument(next);
-                                pushToast(
-                                  "success",
-                                  `Tono adecuado a ${smartAdaptation.adapted} conservando tu matiz elegido.`,
-                                );
+                                pushToast("success", `Tono adecuado a ${smartAdaptation.adapted} conservando tu matiz elegido.`);
                               }}
                               className="gs-btn gs-btn-primary gs-btn-sm"
                               style={{ display: "inline-flex", alignItems: "center", gap: 8 }}
@@ -2257,8 +1933,8 @@ export function SocioWorkspace() {
               </motion.div>
             )}
 
-            {/* ==================== 6. DOMINIOS & PWA ==================== */}
-            {section === "DOMINIOS" && (
+            {/* ==================== 5. DOMINIOS & APP ==================== */}
+            {view === "dominios" && (
               <motion.div
                 key="view-dominios"
                 initial={{ opacity: 0, y: 12 }}
@@ -2325,9 +2001,9 @@ export function SocioWorkspace() {
                       <table className="gs-table">
                         <thead>
                           <tr>
-                            <th>Host</th>
+                            <th>Dominio</th>
                             <th>Tipo</th>
-                            <th>Estado TLS / DNS</th>
+                            <th>Estado HTTPS / DNS</th>
                             <th style={{ textAlign: "right" }}>Acción</th>
                           </tr>
                         </thead>
@@ -2357,7 +2033,6 @@ export function SocioWorkspace() {
                   </div>
                 </SpotlightCard>
 
-                {/* Live PWA Phone Icon Preview */}
                 <SpotlightCard interactive={false} style={{ padding: 24 }}>
                   <div style={{ display: "flex", alignItems: "center", gap: 22, flexWrap: "wrap" }}>
                     <div
@@ -2395,7 +2070,7 @@ export function SocioWorkspace() {
                           // eslint-disable-next-line @next/next/no-img-element
                           <img
                             src={activeLogoUrl}
-                            alt={`Ícono PWA ${brand.nombrePanel}`}
+                            alt={`Ícono app ${brand.nombrePanel}`}
                             style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
                           />
                         ) : (
@@ -2427,59 +2102,12 @@ export function SocioWorkspace() {
         </main>
       </div>
 
-      {/* Mobile Floating Dock (Apple/iOS HIG style) */}
-      <nav
-        className="gs-mobile-only gs-glass"
-        aria-label="Navegación móvil"
-        style={{
-          position: "fixed",
-          left: 12,
-          right: 12,
-          bottom: "calc(12px + env(safe-area-inset-bottom))",
-          zIndex: 60,
-          borderRadius: 20,
-          justifyContent: "space-around",
-          padding: "7px 6px",
-          boxShadow: "var(--shadow-lg)",
-        }}
-      >
-        {navItems.slice(0, 5).map((item) => {
-          const Icon = item.icon;
-          const active = section === item.id;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => setSection(item.id)}
-              style={{
-                display: "grid",
-                justifyItems: "center",
-                gap: 3,
-                minWidth: 56,
-                minHeight: 44,
-                padding: "5px 6px",
-                border: "none",
-                borderRadius: 12,
-                background: active ? "var(--brand-soft)" : "transparent",
-                color: active ? "var(--brand-primary)" : "var(--text-muted)",
-                fontSize: 11,
-                fontWeight: active ? 700 : 500,
-                cursor: "pointer",
-              }}
-            >
-              <Icon size={18} />
-              <span>{item.shortLabel}</span>
-            </button>
-          );
-        })}
-      </nav>
-
-      {/* ==================== SLIDE-OVER OPERATIONAL DRAWERS ==================== */}
+      {/* ==================== DRAWERS DE PRODUCTO Y AJUSTE DE STOCK ==================== */}
       <SlideOverDrawer
-        open={showProductDrawer}
-        onClose={() => setShowProductDrawer(false)}
-        title={`Nuevo producto`}
-        subtitle={`Área destino: ${activeCatalogArea?.nombreVisible ?? ""}`}
+        open={Boolean(productDrawerArea)}
+        onClose={() => setProductDrawerAreaTipo(null)}
+        title="Nuevo producto"
+        subtitle={`Área destino: ${productDrawerArea?.nombreVisible ?? ""}`}
       >
         <form onSubmit={handleCreateProduct} style={{ display: "grid", gap: 14 }}>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 2fr", gap: 12 }}>
@@ -2512,12 +2140,12 @@ export function SocioWorkspace() {
               <input type="number" step="0.01" min="0" required value={prodVenta} onChange={(e) => setProdVenta(e.target.value)} className="gs-input gs-tabular" />
             </div>
             <div className="gs-field">
-              <label className="gs-label">Precio compra (S/)</label>
+              <label className="gs-label">Precio compra / costo (S/)</label>
               <input type="number" step="0.01" min="0" value={prodCompra} onChange={(e) => setProdCompra(e.target.value)} className="gs-input gs-tabular" />
             </div>
           </div>
           <div style={{ display: "flex", gap: 10, marginTop: 10 }}>
-            <button type="button" onClick={() => setShowProductDrawer(false)} className="gs-btn gs-btn-secondary" style={{ flex: 1 }}>
+            <button type="button" onClick={() => setProductDrawerAreaTipo(null)} className="gs-btn gs-btn-secondary" style={{ flex: 1 }}>
               Cancelar
             </button>
             <button type="submit" disabled={submitting} className="gs-btn gs-btn-primary" style={{ flex: 1.5 }}>
@@ -2531,8 +2159,8 @@ export function SocioWorkspace() {
       <SlideOverDrawer
         open={Boolean(adjustTarget)}
         onClose={() => setAdjustTarget(null)}
-        title={`Ajustar stock — ${adjustTarget?.nombre ?? ""}`}
-        subtitle={`Stock actual registrado: ${adjustTarget?.stock ?? 0}`}
+        title={`Ajustar stock — ${adjustTarget?.product.nombre ?? ""}`}
+        subtitle={`Área: ${adjustTarget?.area.nombreVisible ?? ""} · Stock actual: ${adjustTarget?.product.stock ?? 0}`}
       >
         <form onSubmit={handleAdjustStock} style={{ display: "grid", gap: 14 }}>
           <div className="gs-field">
@@ -2540,7 +2168,7 @@ export function SocioWorkspace() {
             <input type="number" min="0" required value={adjustNewStock} onChange={(e) => setAdjustNewStock(e.target.value)} className="gs-input gs-tabular" />
           </div>
           <div className="gs-field">
-            <label className="gs-label">Motivo de auditoría *</label>
+            <label className="gs-label">Motivo del ajuste *</label>
             <input required minLength={3} value={adjustReason} onChange={(e) => setAdjustReason(e.target.value)} placeholder="Ej. Inventario físico semanal" className="gs-input" />
           </div>
           <div style={{ display: "flex", gap: 10, marginTop: 10 }}>
@@ -2550,154 +2178,6 @@ export function SocioWorkspace() {
         </form>
       </SlideOverDrawer>
 
-      <SlideOverDrawer
-        open={showSaleDrawer}
-        onClose={() => setShowSaleDrawer(false)}
-        title="Registrar Venta"
-        subtitle="Actualiza el inventario y caja de forma inmediata y segura"
-      >
-        {products.length === 0 ? (
-          <div className="gs-alert gs-alert-warning">
-            <AlertTriangle size={18} />
-            <span>Crea al menos un producto en Catálogo & Stock para poder vender.</span>
-          </div>
-        ) : (
-          <form onSubmit={handleRegisterSale} style={{ display: "grid", gap: 14 }}>
-            <div className="gs-field">
-              <label className="gs-label">Producto *</label>
-              <select
-                required
-                value={saleProductId}
-                onChange={(e) => {
-                  const p = products.find((x) => x.id === e.target.value);
-                  setSaleProductId(e.target.value);
-                  if (p) setSalePrice((Number(p.precioVentaPen) / 100).toString());
-                }}
-                className="gs-select"
-              >
-                <option value="">Selecciona un producto...</option>
-                {products.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.codigo} — {p.nombre} (Stock: {p.stock})
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
-              <div className="gs-field">
-                <label className="gs-label">Cantidad *</label>
-                <input type="number" min="1" required value={saleQty} onChange={(e) => setSaleQty(e.target.value)} className="gs-input gs-tabular" />
-              </div>
-              <div className="gs-field">
-                <label className="gs-label">Precio unitario (S/) *</label>
-                <input type="number" step="0.01" min="0" required value={salePrice} onChange={(e) => setSalePrice(e.target.value)} className="gs-input gs-tabular" />
-              </div>
-            </div>
-            <div className="gs-field">
-              <label className="gs-label">Método de pago</label>
-              <select value={saleMetodo} onChange={(e) => setSaleMetodo(e.target.value as typeof saleMetodo)} className="gs-select">
-                <option value="EFECTIVO">Efectivo</option>
-                <option value="YAPE">Yape / Plin</option>
-                <option value="TRANSFERENCIA">Transferencia</option>
-                <option value="MIXTO">Mixto (Efectivo + Digital + Deuda)</option>
-                <option value="CREDITO">Crédito</option>
-              </select>
-            </div>
-            {saleMetodo === "MIXTO" && (
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10 }}>
-                <div className="gs-field">
-                  <label className="gs-label">Efectivo</label>
-                  <input type="number" step="0.01" min="0" value={saleEfectivo} onChange={(e) => setSaleEfectivo(e.target.value)} className="gs-input gs-tabular" />
-                </div>
-                <div className="gs-field">
-                  <label className="gs-label">Digital</label>
-                  <input type="number" step="0.01" min="0" value={saleDigital} onChange={(e) => setSaleDigital(e.target.value)} className="gs-input gs-tabular" />
-                </div>
-                <div className="gs-field">
-                  <label className="gs-label">Deuda</label>
-                  <input type="number" step="0.01" min="0" value={saleDeuda} onChange={(e) => setSaleDeuda(e.target.value)} className="gs-input gs-tabular" />
-                </div>
-              </div>
-            )}
-            <div className="gs-field">
-              <label className="gs-label">Cliente / Detalle</label>
-              <input value={saleDetalle} onChange={(e) => setSaleDetalle(e.target.value)} placeholder="Nota opcional" className="gs-input" />
-            </div>
-            <div
-              style={{
-                padding: "14px 16px",
-                borderRadius: 14,
-                background: "var(--brand-soft)",
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-              }}
-            >
-              <span style={{ fontSize: 13, fontWeight: 700 }}>Total venta</span>
-              <strong className="gs-tabular" style={{ fontSize: 22, color: "var(--brand-primary)" }}>
-                S/ {((Number(saleQty) || 0) * (Number(salePrice) || 0)).toFixed(2)}
-              </strong>
-            </div>
-            <div style={{ display: "flex", gap: 10, marginTop: 6 }}>
-              <button type="button" onClick={() => setShowSaleDrawer(false)} className="gs-btn gs-btn-secondary" style={{ flex: 1 }}>Cancelar</button>
-              <button type="submit" disabled={submitting} className="gs-btn gs-btn-primary" style={{ flex: 1.5 }}>
-                {submitting ? <Loader2 size={15} className="gs-spin" /> : <ShoppingCart size={15} />}
-                Confirmar venta
-              </button>
-            </div>
-          </form>
-        )}
-      </SlideOverDrawer>
-
-      <SlideOverDrawer
-        open={showReceiptDrawer}
-        onClose={() => setShowReceiptDrawer(false)}
-        title="Registrar Entrada / Lote"
-        subtitle={
-          comunArea
-            ? `Proveedor: ${comunArea.proveedorDefecto} · Interés crédito: ${(comunArea.interesCreditoBps / 100).toFixed(2)} %`
-            : undefined
-        }
-      >
-        <form onSubmit={handleRegisterReceipt} style={{ display: "grid", gap: 14 }}>
-          <div className="gs-field">
-            <label className="gs-label">Producto *</label>
-            <select required value={recProductId} onChange={(e) => setRecProductId(e.target.value)} className="gs-select">
-              <option value="">Selecciona un producto...</option>
-              {products.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.codigo} — {p.nombre}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
-            <div className="gs-field">
-              <label className="gs-label">Cantidad *</label>
-              <input type="number" min="1" required value={recQty} onChange={(e) => setRecQty(e.target.value)} className="gs-input gs-tabular" />
-            </div>
-            <div className="gs-field">
-              <label className="gs-label">Modalidad</label>
-              <select value={recModalidad} onChange={(e) => setRecModalidad(e.target.value as "CONTADO" | "CREDITO")} className="gs-select">
-                <option value="CREDITO">Crédito ({((comunArea?.interesCreditoBps ?? 200) / 100).toFixed(2)} %)</option>
-                <option value="CONTADO">Contado (0 %)</option>
-              </select>
-            </div>
-          </div>
-          {recModalidad === "CREDITO" && (
-            <div className="gs-field">
-              <label className="gs-label">Abono inicial (S/)</label>
-              <input type="number" step="0.01" min="0" value={recPagoInicial} onChange={(e) => setRecPagoInicial(e.target.value)} className="gs-input gs-tabular" />
-            </div>
-          )}
-          <div style={{ display: "flex", gap: 10, marginTop: 10 }}>
-            <button type="button" onClick={() => setShowReceiptDrawer(false)} className="gs-btn gs-btn-secondary" style={{ flex: 1 }}>Cancelar</button>
-            <button type="submit" disabled={submitting} className="gs-btn gs-btn-primary" style={{ flex: 1.5 }}>Registrar lote</button>
-          </div>
-        </form>
-      </SlideOverDrawer>
-
-      {/* Editor interactivo de recorte circular para logotipo único */}
       <CircularLogoCropperModal
         open={Boolean(cropFile)}
         file={cropFile}
@@ -2709,10 +2189,8 @@ export function SocioWorkspace() {
         }}
       />
 
-      {/* Paleta de Comandos Global (Ctrl+K / ⌘K) */}
       <CommandPalette open={cmdOpen} onClose={() => setCmdOpen(false)} actions={commandActions} />
 
-      {/* Animated Toast Stack */}
       <div className="gs-toast-stack" aria-live="polite">
         <AnimatePresence>
           {toasts.map((t) => (
