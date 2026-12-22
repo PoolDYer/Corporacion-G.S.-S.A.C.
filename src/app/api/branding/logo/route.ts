@@ -66,9 +66,10 @@ export async function POST(request: Request) {
     colorAcento: current.colorAcento,
     tipografia: current.tipografia,
     modo: current.modo,
-    logoClaroUrl: slot === "claro" ? publicUrl : current.logoClaroUrl,
-    logoOscuroUrl: slot === "oscuro" ? publicUrl : current.logoOscuroUrl,
-    iconoPwaUrl: slot === "pwa" || (slot === "claro" && !current.iconoPwaUrl) ? publicUrl : current.iconoPwaUrl,
+    // Un único logotipo unificado para modo claro, modo oscuro e ícono PWA
+    logoClaroUrl: publicUrl,
+    logoOscuroUrl: publicUrl,
+    iconoPwaUrl: publicUrl,
   });
 
   if (!updated.ok) return mapDomainError(updated.error);
@@ -104,9 +105,9 @@ export async function DELETE(request: Request) {
     colorAcento: current.colorAcento,
     tipografia: current.tipografia,
     modo: current.modo,
-    logoClaroUrl: slot === "claro" ? null : current.logoClaroUrl,
-    logoOscuroUrl: slot === "oscuro" ? null : current.logoOscuroUrl,
-    iconoPwaUrl: slot === "pwa" ? null : current.iconoPwaUrl,
+    logoClaroUrl: null,
+    logoOscuroUrl: null,
+    iconoPwaUrl: null,
   });
 
   if (!updated.ok) return mapDomainError(updated.error);

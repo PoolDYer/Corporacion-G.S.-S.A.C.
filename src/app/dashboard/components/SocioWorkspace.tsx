@@ -268,11 +268,8 @@ export function SocioWorkspace() {
     tipografia: "Plus Jakarta Sans",
     modo: "light",
   });
-  const [uploadingSlot, setUploadingSlot] = useState<"claro" | "oscuro" | null>(null);
-  const [cropSession, setCropSession] = useState<{
-    readonly slot: "claro" | "oscuro";
-    readonly file: File;
-  } | null>(null);
+  const [uploadingLogo, setUploadingLogo] = useState(false);
+  const [cropFile, setCropFile] = useState<File | null>(null);
   const [presets, setPresets] = useState<PresetDto[]>([]);
   const [lastContrast, setLastContrast] = useState<number | null>(null);
 
@@ -468,13 +465,13 @@ export function SocioWorkspace() {
     window.location.href = "/login";
   }
 
-  async function handleLogoUpload(slot: "claro" | "oscuro", file: File | null) {
+  async function handleLogoUpload(file: File | null) {
     if (!file) return;
-    setUploadingSlot(slot);
+    setUploadingLogo(true);
     try {
       const form = new FormData();
       form.append("file", file);
-      form.append("slot", slot);
+      form.append("slot", "claro");
       const res = await fetch("/api/branding/logo", {
         method: "POST",
         body: form,
@@ -482,39 +479,34 @@ export function SocioWorkspace() {
       const json = (await res.json().catch(() => ({}))) as {
         error?: string;
         brand?: BrandingDto;
-        format?: string;
       };
       if (!res.ok || !json.brand) {
         pushToast("danger", json.error ?? "No se pudo subir el logotipo.");
         return;
       }
       setBrand(json.brand);
-      setCropSession(null);
-      pushToast(
-        "success",
-        "Logotipo circular guardado y aplicado en todo tu panel.",
-      );
+      setCropFile(null);
+      pushToast("success", "Logotipo circular actualizado en todo tu panel (claro y oscuro).");
     } finally {
-      setUploadingSlot(null);
+      setUploadingLogo(false);
     }
   }
 
-  async function handleRecropExistingLogo(slot: "claro" | "oscuro", url: string) {
+  async function handleRecropExistingLogo(url: string) {
     try {
       const res = await fetch(url);
       if (!res.ok) throw new Error("No se pudo cargar el logotipo actual.");
       const blob = await res.blob();
-      const file = new File([blob], "logo-actual.png", { type: blob.type || "image/png" });
-      setCropSession({ slot, file });
+      setCropFile(new File([blob], "logo-actual.png", { type: blob.type || "image/png" }));
     } catch {
       pushToast("danger", "No se pudo abrir el logotipo actual para re-encuadrar.");
     }
   }
 
-  async function handleRemoveLogo(slot: "claro" | "oscuro") {
-    setUploadingSlot(slot);
+  async function handleRemoveLogo() {
+    setUploadingLogo(true);
     try {
-      const res = await fetch(`/api/branding/logo?slot=${slot}`, { method: "DELETE" });
+      const res = await fetch("/api/branding/logo", { method: "DELETE" });
       const json = (await res.json().catch(() => ({}))) as { error?: string; brand?: BrandingDto };
       if (!res.ok || !json.brand) {
         pushToast("danger", json.error ?? "No se pudo quitar el logotipo.");
@@ -523,14 +515,11 @@ export function SocioWorkspace() {
       setBrand(json.brand);
       pushToast("success", "Logotipo removido; se restauraron las iniciales.");
     } finally {
-      setUploadingSlot(null);
+      setUploadingLogo(false);
     }
   }
 
-  const activeLogoUrl =
-    brand.modo === "dark"
-      ? (brand.logoOscuroUrl ?? brand.logoClaroUrl ?? null)
-      : (brand.logoClaroUrl ?? brand.logoOscuroUrl ?? null);
+  const activeLogoUrl = brand.logoClaroUrl ?? brand.logoOscuroUrl ?? null;
 
   async function handleSaveBranding(e: FormEvent) {
     e.preventDefault();
@@ -1896,138 +1885,101 @@ export function SocioWorkspace() {
                 transition={SPRING_SMOOTH}
                 style={{ display: "grid", gap: 22 }}
               >
-                {/* Logotipo de Marca (PNG, JPG, WebP, SVG) */}
+                {/* Logotipo Único de Marca (PNG, JPG, WebP, SVG) */}
                 <SpotlightCard interactive={false} style={{ padding: 24 }}>
-                  <div style={{ display: "grid", gap: 18 }}>
-                    <div>
-                      <h2 style={{ margin: 0, fontSize: 20 }}>Logotipo de tu Organización</h2>
-                      <p style={{ margin: "4px 0 0", fontSize: 13, color: "var(--text-muted)" }}>
-                        Sube tu logo en <strong>PNG, JPG, WebP o SVG</strong> (máx. 5 MB). Se mostrará
-                        en tu barra lateral, reportes PDF e ícono de app PWA.
-                      </p>
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      gap: 20,
+                      flexWrap: "wrap",
+                    }}
+                  >
+                    <div style={{ display: "flex", alignItems: "center", gap: 18, flex: "1 1 300px" }}>
+                      <div
+                        style={{
+                          width: 78,
+                          height: 78,
+                          borderRadius: "50%",
+                          background: activeLogoUrl
+                            ? "var(--surface-bg)"
+                            : "linear-gradient(135deg, var(--brand-primary), var(--brand-accent))",
+                          border: activeLogoUrl
+                            ? "2px solid color-mix(in srgb, var(--brand-primary) 42%, var(--border-line))"
+                            : "1px solid var(--border-line)",
+                          display: "grid",
+                          placeItems: "center",
+                          overflow: "hidden",
+                          padding: 0,
+                          color: "var(--brand-on-primary)",
+                          fontWeight: 800,
+                          fontSize: 22,
+                          boxShadow: "var(--shadow-sm)",
+                          flexShrink: 0,
+                        }}
+                      >
+                        {activeLogoUrl ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={activeLogoUrl}
+                            alt={`Logo ${brand.nombrePanel}`}
+                            style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+                          />
+                        ) : (
+                          brand.nombrePanel.slice(0, 2).toUpperCase()
+                        )}
+                      </div>
+
+                      <div style={{ display: "grid", gap: 4 }}>
+                        <h2 style={{ margin: 0, fontSize: 19 }}>Logotipo de tu Organización</h2>
+                        <p style={{ margin: 0, fontSize: 13, color: "var(--text-muted)" }}>
+                          Sube tu imagen en <strong>PNG, JPG, WebP o SVG</strong> (máx. 5 MB). Se
+                          recorta en círculo manteniendo tus proporciones y aplica automáticamente
+                          en modo claro, modo oscuro, reportes PDF e ícono PWA.
+                        </p>
+                      </div>
                     </div>
 
-                    <div
-                      style={{
-                        display: "grid",
-                        gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 290px), 1fr))",
-                        gap: 16,
-                      }}
-                    >
-                      {(
-                        [
-                          {
-                            slot: "claro" as const,
-                            title: "Logo Principal",
-                            desc: "Usado en tu panel y reportes (recomendado fondo transparente).",
-                            url: brand.logoClaroUrl ?? null,
-                            previewBg: "#ffffff",
-                          },
-                          {
-                            slot: "oscuro" as const,
-                            title: "Logo Modo Oscuro (opcional)",
-                            desc: "Si tu logo es oscuro, sube una versión clara para el modo oscuro.",
-                            url: brand.logoOscuroUrl ?? null,
-                            previewBg: "#0b1120",
-                          },
-                        ]
-                      ).map((box) => {
-                        const busy = uploadingSlot === box.slot;
-                        return (
-                          <div
-                            key={box.slot}
-                            style={{
-                              padding: 16,
-                              borderRadius: 16,
-                              background: "var(--surface-bg)",
-                              border: "1px solid var(--border-line)",
-                              display: "flex",
-                              alignItems: "center",
-                              gap: 16,
-                              flexWrap: "wrap",
-                            }}
+                    <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
+                      <label
+                        className="gs-btn gs-btn-primary gs-btn-sm"
+                        style={{ cursor: uploadingLogo ? "wait" : "pointer" }}
+                      >
+                        {uploadingLogo ? <Loader2 size={15} className="gs-spin" /> : <Upload size={15} />}
+                        {activeLogoUrl ? "Cambiar logo" : "Subir logo"}
+                        <input
+                          type="file"
+                          accept=".png,.jpg,.jpeg,.webp,.svg,image/png,image/jpeg,image/webp,image/svg+xml"
+                          disabled={uploadingLogo}
+                          style={{ display: "none" }}
+                          onChange={(e) => {
+                            const f = e.target.files?.[0] ?? null;
+                            e.target.value = "";
+                            if (f) setCropFile(f);
+                          }}
+                        />
+                      </label>
+                      {activeLogoUrl && (
+                        <>
+                          <button
+                            type="button"
+                            disabled={uploadingLogo}
+                            onClick={() => void handleRecropExistingLogo(activeLogoUrl)}
+                            className="gs-btn gs-btn-secondary gs-btn-sm"
                           >
-                            <div
-                              style={{
-                                width: 72,
-                                height: 72,
-                                borderRadius: "50%",
-                                background: box.url
-                                  ? box.previewBg
-                                  : "linear-gradient(135deg, var(--brand-primary), var(--brand-accent))",
-                                border: box.url
-                                  ? "2px solid color-mix(in srgb, var(--brand-primary) 40%, var(--border-line))"
-                                  : "1px solid var(--border-line)",
-                                display: "grid",
-                                placeItems: "center",
-                                overflow: "hidden",
-                                padding: 0,
-                                color: "var(--brand-on-primary)",
-                                fontWeight: 800,
-                                fontSize: 20,
-                                boxShadow: "var(--shadow-sm)",
-                                flexShrink: 0,
-                              }}
-                            >
-                              {box.url ? (
-                                // eslint-disable-next-line @next/next/no-img-element
-                                <img
-                                  src={box.url}
-                                  alt={box.title}
-                                  style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
-                                />
-                              ) : (
-                                brand.nombrePanel.slice(0, 2).toUpperCase()
-                              )}
-                            </div>
-
-                            <div style={{ flex: "1 1 170px", display: "grid", gap: 6 }}>
-                              <strong style={{ fontSize: 15 }}>{box.title}</strong>
-                              <span style={{ fontSize: 12, color: "var(--text-muted)" }}>{box.desc}</span>
-                              <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 4 }}>
-                                <label
-                                  className="gs-btn gs-btn-primary gs-btn-sm"
-                                  style={{ cursor: busy ? "wait" : "pointer" }}
-                                >
-                                  {busy ? <Loader2 size={14} className="gs-spin" /> : <Upload size={14} />}
-                                  {box.url ? "Cambiar" : "Subir logo"}
-                                  <input
-                                    type="file"
-                                    accept=".png,.jpg,.jpeg,.webp,.svg,image/png,image/jpeg,image/webp,image/svg+xml"
-                                    disabled={busy}
-                                    style={{ display: "none" }}
-                                    onChange={(e) => {
-                                      const f = e.target.files?.[0] ?? null;
-                                      e.target.value = "";
-                                      if (f) setCropSession({ slot: box.slot, file: f });
-                                    }}
-                                  />
-                                </label>
-                                {box.url && (
-                                  <>
-                                    <button
-                                      type="button"
-                                      disabled={busy}
-                                      onClick={() => void handleRecropExistingLogo(box.slot, box.url!)}
-                                      className="gs-btn gs-btn-secondary gs-btn-sm"
-                                    >
-                                      <Crop size={14} /> Encuadrar
-                                    </button>
-                                    <button
-                                      type="button"
-                                      disabled={busy}
-                                      onClick={() => void handleRemoveLogo(box.slot)}
-                                      className="gs-btn gs-btn-danger gs-btn-sm"
-                                    >
-                                      <Trash2 size={14} /> Quitar
-                                    </button>
-                                  </>
-                                )}
-                              </div>
-                            </div>
-                          </div>
-                        );
-                      })}
+                            <Crop size={15} /> Encuadrar
+                          </button>
+                          <button
+                            type="button"
+                            disabled={uploadingLogo}
+                            onClick={() => void handleRemoveLogo()}
+                            className="gs-btn gs-btn-danger gs-btn-sm"
+                          >
+                            <Trash2 size={15} /> Quitar
+                          </button>
+                        </>
+                      )}
                     </div>
                   </div>
                 </SpotlightCard>
@@ -2746,16 +2698,15 @@ export function SocioWorkspace() {
         </form>
       </SlideOverDrawer>
 
-      {/* Editor interactivo de recorte circular para logotipos */}
+      {/* Editor interactivo de recorte circular para logotipo único */}
       <CircularLogoCropperModal
-        open={Boolean(cropSession)}
-        file={cropSession?.file ?? null}
-        slotLabel={cropSession?.slot === "oscuro" ? "Logo Modo Oscuro" : "Logo Principal"}
-        saving={uploadingSlot !== null}
-        onCancel={() => setCropSession(null)}
+        open={Boolean(cropFile)}
+        file={cropFile}
+        slotLabel="Logotipo de tu Organización"
+        saving={uploadingLogo}
+        onCancel={() => setCropFile(null)}
         onConfirm={async (croppedFile) => {
-          if (!cropSession) return;
-          await handleLogoUpload(cropSession.slot, croppedFile);
+          await handleLogoUpload(croppedFile);
         }}
       />
 
