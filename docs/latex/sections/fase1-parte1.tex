@@ -26,7 +26,7 @@ Para comprender de manera integral cómo opera un único sistema compartido fren
 
 Al ingresar al \textbf{Núcleo Único Compartido}, \textbf{Caddy HTTPS + Host} identifica el dominio de entrada e inyecta en servidor los tokens CSS de marca del socio correspondiente. A continuación, la capa de \textbf{Estado + Sesión + RLS} verifica que el socio se encuentre activo (cortando al instante al dueño y a sus colaboradores si fue suspendido) y fija \texttt{SET LOCAL app.socio\_id} en la transacción. Dentro de ese contexto estrictamente aislado, cada socio gestiona de manera separada su \textbf{Área 1: Negocio Común} (comercializadora con catálogo propio, ventas, mermas, entradas, financiamiento, caja y cuenta corriente) y su \textbf{Área 2: Negocio Propio} (rubro libre con categorías personalizadas, ingresos/gastos PEN/USD, kárdex y presupuestos), alimentando su \textbf{Consolidado Privado} de ingresos, gastos y ganancias sin rankings ni totales grupales. Finalmente, \textbf{PostgreSQL 17 (\texttt{FORCE RLS})} garantiza a nivel de motor que las filas de cada socio permanezcan completamente separadas e inaccesibles tanto para otros socios como para el Administrador.
 
-\apafigure{figures/arquitectura-flujo-multisocio.png}{Arquitectura y Flujo Multi-Socio: Operación de un Único Sistema con Cada Socio y sus Dos Áreas de Negocio}{Diagrama de arquitectura y flujo elaborado y validado con Archify (perfil \textit{showcase}, estilo \textit{signal-flow}). Explica cómo un único despliegue atiende a múltiples socios independientes (\texttt{Socio 1} a \texttt{Socio N}) con marca blanca y PWA propias, control de suspensión del Administrador, dos áreas separadas, consolidado privado en PEN/USD y aislamiento total mediante PostgreSQL 17 \texttt{FORCE RLS}. Versión interactiva en \codepath{docs/diagramas/arquitectura-flujo-multisocio.html}.}{fig:flujo-multisocio}{width=0.80\textwidth,height=0.64\textheight}
+\apafigure{figures/arquitectura-flujo-multisocio.png}{Arquitectura y Flujo Multi-Socio: Operación de un Único Sistema con Cada Socio y sus Dos Áreas de Negocio}{Diagrama de arquitectura y flujo elaborado y validado con Archify (perfil \textit{showcase}, estilo \textit{signal-flow}). Explica cómo un único despliegue atiende a múltiples socios independientes (\texttt{Socio 1} a \texttt{Socio N}) con marca blanca y PWA propias, control de suspensión del Administrador, dos áreas separadas, consolidado privado en PEN/USD y aislamiento total mediante PostgreSQL 17 \texttt{FORCE RLS}. Versión interactiva en \codepath{docs/diagramas/arquitectura-flujo-multisocio.html}.}{fig:flujo-multisocio}{width=0.98\textwidth,height=0.52\textheight}
 
 \begin{singlespace}
 \fontsize{9.5}{11.5}\selectfont
@@ -146,16 +146,17 @@ La Figura~\ref{fig:ciclo-vida-socio} ilustra el ciclo de vida completo de aprovi
 Los 67 requisitos funcionales especificados en la Fase 1 cubren los ocho módulos del monolito modular, incorporando los requisitos específicos de Aplicación Web Progresiva (\texttt{RF-065} a \texttt{RF-067}) y priorización MoSCoW (\textit{Must}, \textit{Should}, \textit{Could}). La Tabla~\ref{tab:rf} recoge íntegramente el catálogo funcional.
 
 \begin{singlespace}
-\fontsize{8.5}{10.5}\selectfont
-\begin{longtable}{@{}p{0.09\textwidth}p{0.17\textwidth}p{0.61\textwidth}p{0.08\textwidth}@{}}
+\fontsize{10}{12}\selectfont
+\setlength{\extrarowheight}{2pt}
+\begin{longtable}{@{}p{0.12\textwidth}p{0.18\textwidth}p{\dimexpr0.61\textwidth-6\tabcolsep\relax}p{0.09\textwidth}@{}}
   \apatableheader{Catálogo Completo de Requisitos Funcionales del Sistema (RF-001 a RF-067)}{tab:rf}{4}
   \toprule
-  \textbf{ID} & \textbf{Módulo} & \textbf{Descripción del Requisito Funcional} & \textbf{MoSCoW} \\
+  \textbf{Identificador} & \textbf{Módulo} & \textbf{Descripción del Requisito Funcional} & \textbf{MoSCoW} \\
   \midrule
   \endfirsthead
-  \multicolumn{4}{@{}l}{\textit{Tabla \theapatab\ (continuación)}}\\
+  \multicolumn{4}{@{}l}{\textbf{Tabla \theapatab} \textit{Requisitos funcionales (continuación)}}\\[4pt]
   \toprule
-  \textbf{ID} & \textbf{Módulo} & \textbf{Descripción del Requisito Funcional} & \textbf{MoSCoW} \\
+  \textbf{Identificador} & \textbf{Módulo} & \textbf{Descripción del Requisito Funcional} & \textbf{MoSCoW} \\
   \midrule
   \endhead
   \bottomrule
@@ -229,7 +230,7 @@ Los 67 requisitos funcionales especificados en la Fase 1 cubren los ocho módulo
   \textbf{RF-067} & \texttt{branding-domains} & Notificar nuevas versiones desplegadas de forma no intrusiva y purgar cachés locales al cerrar sesión o suspender al socio. & Must \\
 \end{longtable}
 \end{singlespace}
-\apatablenote{Priorización según esquema MoSCoW: \textit{Must} (59 requisitos obligatorios), \textit{Should} (5 requisitos recomendados) y \textit{Could} (3 requisitos opcionales).}
+\apatablenote{Priorización según esquema MoSCoW: \textit{Must} (61 requisitos obligatorios), \textit{Should} (4 requisitos recomendados) y \textit{Could} (2 requisitos opcionales).}
 
 % ------------------------------------------------------------------------------
 \subsection{Catálogo Completo de Requisitos No Funcionales (RNF-001 a RNF-029)}
@@ -237,16 +238,17 @@ Los 67 requisitos funcionales especificados en la Fase 1 cubren los ocho módulo
 Los 29 requisitos no funcionales definen criterios cuantitativos y verificables distribuidos en cinco dimensiones de calidad: seguridad y aislamiento multi-tenant, rendimiento y escalabilidad, disponibilidad y resiliencia, usabilidad y PWA, y mantenibilidad/portabilidad. La Tabla~\ref{tab:rnf} presenta la especificación íntegra.
 
 \begin{singlespace}
-\fontsize{8.5}{10.5}\selectfont
-\begin{longtable}{@{}p{0.10\textwidth}p{0.21\textwidth}p{0.64\textwidth}@{}}
+\fontsize{10}{12}\selectfont
+\setlength{\extrarowheight}{2pt}
+\begin{longtable}{@{}p{0.12\textwidth}p{0.21\textwidth}p{\dimexpr0.67\textwidth-4\tabcolsep\relax}@{}}
   \apatableheader{Catálogo Completo de Requisitos No Funcionales (RNF-001 a RNF-029)}{tab:rnf}{3}
   \toprule
-  \textbf{ID} & \textbf{Atributo} & \textbf{Requisito Cuantitativo y Verificable} \\
+  \textbf{Identificador} & \textbf{Atributo} & \textbf{Requisito Cuantitativo y Verificable} \\
   \midrule
   \endfirsthead
-  \multicolumn{3}{@{}l}{\textit{Tabla \theapatab\ (continuación)}}\\
+  \multicolumn{3}{@{}l}{\textbf{Tabla \theapatab} \textit{Requisitos no funcionales (continuación)}}\\[4pt]
   \toprule
-  \textbf{ID} & \textbf{Atributo} & \textbf{Requisito Cuantitativo y Verificable} \\
+  \textbf{Identificador} & \textbf{Atributo} & \textbf{Requisito Cuantitativo y Verificable} \\
   \midrule
   \endhead
   \bottomrule
