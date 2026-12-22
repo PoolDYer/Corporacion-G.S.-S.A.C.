@@ -12,6 +12,7 @@ import {
   Coins,
   Command,
   Copy,
+  Crop,
   Download,
   FileSpreadsheet,
   FileText,
@@ -51,6 +52,7 @@ import {
   type CommandAction,
 } from "../../components/MotionPrimitives";
 import { WcagContrastPolicy } from "../../../modules/branding-domains/public-api";
+import { CircularLogoCropperModal } from "./CircularLogoCropperModal";
 
 type SectionKey =
   | "CONSOLIDADO"
@@ -267,6 +269,10 @@ export function SocioWorkspace() {
     modo: "light",
   });
   const [uploadingSlot, setUploadingSlot] = useState<"claro" | "oscuro" | null>(null);
+  const [cropSession, setCropSession] = useState<{
+    readonly slot: "claro" | "oscuro";
+    readonly file: File;
+  } | null>(null);
   const [presets, setPresets] = useState<PresetDto[]>([]);
   const [lastContrast, setLastContrast] = useState<number | null>(null);
 
@@ -483,12 +489,25 @@ export function SocioWorkspace() {
         return;
       }
       setBrand(json.brand);
+      setCropSession(null);
       pushToast(
         "success",
-        `Logotipo (${json.format?.toUpperCase() ?? "imagen"}) actualizado en tu panel.`,
+        "Logotipo circular guardado y aplicado en todo tu panel.",
       );
     } finally {
       setUploadingSlot(null);
+    }
+  }
+
+  async function handleRecropExistingLogo(slot: "claro" | "oscuro", url: string) {
+    try {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error("No se pudo cargar el logotipo actual.");
+      const blob = await res.blob();
+      const file = new File([blob], "logo-actual.png", { type: blob.type || "image/png" });
+      setCropSession({ slot, file });
+    } catch {
+      pushToast("danger", "No se pudo abrir el logotipo actual para re-encuadrar.");
     }
   }
 
@@ -1033,19 +1052,19 @@ export function SocioWorkspace() {
             style={{
               width: 44,
               height: 44,
-              borderRadius: 13,
+              borderRadius: "50%",
               background: activeLogoUrl
                 ? "var(--surface-bg)"
                 : "linear-gradient(135deg, var(--brand-primary), var(--brand-accent))",
-              border: activeLogoUrl ? "1px solid var(--border-line)" : "none",
+              border: activeLogoUrl ? "2px solid color-mix(in srgb, var(--brand-primary) 38%, var(--border-line))" : "none",
               color: "var(--brand-on-primary)",
               fontWeight: 800,
               fontSize: 15,
               display: "grid",
               placeItems: "center",
-              boxShadow: activeLogoUrl ? "var(--shadow-xs)" : "var(--shadow-brand)",
+              boxShadow: activeLogoUrl ? "var(--shadow-sm)" : "var(--shadow-brand)",
               overflow: "hidden",
-              padding: activeLogoUrl ? 4 : 0,
+              padding: 0,
               flexShrink: 0,
             }}
           >
@@ -1054,7 +1073,7 @@ export function SocioWorkspace() {
               <img
                 src={activeLogoUrl}
                 alt={`Logo ${brand.nombrePanel}`}
-                style={{ width: "100%", height: "100%", objectFit: "contain" }}
+                style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
               />
             ) : (
               brand.nombrePanel.slice(0, 2).toUpperCase()
@@ -1930,20 +1949,23 @@ export function SocioWorkspace() {
                           >
                             <div
                               style={{
-                                width: 68,
-                                height: 68,
-                                borderRadius: 16,
+                                width: 72,
+                                height: 72,
+                                borderRadius: "50%",
                                 background: box.url
                                   ? box.previewBg
                                   : "linear-gradient(135deg, var(--brand-primary), var(--brand-accent))",
-                                border: "1px solid var(--border-line)",
+                                border: box.url
+                                  ? "2px solid color-mix(in srgb, var(--brand-primary) 40%, var(--border-line))"
+                                  : "1px solid var(--border-line)",
                                 display: "grid",
                                 placeItems: "center",
                                 overflow: "hidden",
-                                padding: box.url ? 8 : 0,
+                                padding: 0,
                                 color: "var(--brand-on-primary)",
                                 fontWeight: 800,
                                 fontSize: 20,
+                                boxShadow: "var(--shadow-sm)",
                                 flexShrink: 0,
                               }}
                             >
@@ -1952,7 +1974,7 @@ export function SocioWorkspace() {
                                 <img
                                   src={box.url}
                                   alt={box.title}
-                                  style={{ width: "100%", height: "100%", objectFit: "contain" }}
+                                  style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
                                 />
                               ) : (
                                 brand.nombrePanel.slice(0, 2).toUpperCase()
@@ -1977,19 +1999,29 @@ export function SocioWorkspace() {
                                     onChange={(e) => {
                                       const f = e.target.files?.[0] ?? null;
                                       e.target.value = "";
-                                      void handleLogoUpload(box.slot, f);
+                                      if (f) setCropSession({ slot: box.slot, file: f });
                                     }}
                                   />
                                 </label>
                                 {box.url && (
-                                  <button
-                                    type="button"
-                                    disabled={busy}
-                                    onClick={() => void handleRemoveLogo(box.slot)}
-                                    className="gs-btn gs-btn-danger gs-btn-sm"
-                                  >
-                                    <Trash2 size={14} /> Quitar
-                                  </button>
+                                  <>
+                                    <button
+                                      type="button"
+                                      disabled={busy}
+                                      onClick={() => void handleRecropExistingLogo(box.slot, box.url!)}
+                                      className="gs-btn gs-btn-secondary gs-btn-sm"
+                                    >
+                                      <Crop size={14} /> Encuadrar
+                                    </button>
+                                    <button
+                                      type="button"
+                                      disabled={busy}
+                                      onClick={() => void handleRemoveLogo(box.slot)}
+                                      className="gs-btn gs-btn-danger gs-btn-sm"
+                                    >
+                                      <Trash2 size={14} /> Quitar
+                                    </button>
+                                  </>
                                 )}
                               </div>
                             </div>
@@ -2388,20 +2420,20 @@ export function SocioWorkspace() {
                     >
                       <div
                         style={{
-                          width: 58,
-                          height: 58,
-                          borderRadius: 15,
+                          width: 60,
+                          height: 60,
+                          borderRadius: "50%",
                           background: activeLogoUrl
                             ? "var(--surface-card)"
                             : "linear-gradient(135deg, var(--brand-primary), var(--brand-accent))",
-                          border: activeLogoUrl ? "1px solid var(--border-line)" : "none",
+                          border: activeLogoUrl ? "2px solid color-mix(in srgb, var(--brand-primary) 38%, var(--border-line))" : "none",
                           color: "var(--brand-on-primary)",
                           fontWeight: 800,
                           fontSize: 20,
                           display: "grid",
                           placeItems: "center",
                           overflow: "hidden",
-                          padding: activeLogoUrl ? 6 : 0,
+                          padding: 0,
                           boxShadow: activeLogoUrl ? "var(--shadow-sm)" : "var(--shadow-brand)",
                         }}
                       >
@@ -2410,7 +2442,7 @@ export function SocioWorkspace() {
                           <img
                             src={activeLogoUrl}
                             alt={`Ícono PWA ${brand.nombrePanel}`}
-                            style={{ width: "100%", height: "100%", objectFit: "contain" }}
+                            style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
                           />
                         ) : (
                           brand.nombrePanel.slice(0, 2).toUpperCase()
@@ -2713,6 +2745,19 @@ export function SocioWorkspace() {
           </div>
         </form>
       </SlideOverDrawer>
+
+      {/* Editor interactivo de recorte circular para logotipos */}
+      <CircularLogoCropperModal
+        open={Boolean(cropSession)}
+        file={cropSession?.file ?? null}
+        slotLabel={cropSession?.slot === "oscuro" ? "Logo Modo Oscuro" : "Logo Principal"}
+        saving={uploadingSlot !== null}
+        onCancel={() => setCropSession(null)}
+        onConfirm={async (croppedFile) => {
+          if (!cropSession) return;
+          await handleLogoUpload(cropSession.slot, croppedFile);
+        }}
+      />
 
       {/* Paleta de Comandos Global (Ctrl+K / ⌘K) */}
       <CommandPalette open={cmdOpen} onClose={() => setCmdOpen(false)} actions={commandActions} />
