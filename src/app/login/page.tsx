@@ -211,7 +211,7 @@ export default function SocioLoginPage() {
             }}
           >
             <Sparkles size={13} style={{ color: "var(--brand-accent)" }} />
-            Identidad propia · Aislamiento PostgreSQL FORCE RLS
+            Identidad propia · Entorno privado y seguro
           </span>
 
           <h1 className="gs-gradient-text" style={{ margin: 0, fontSize: 38, fontWeight: 800 }}>
@@ -225,9 +225,9 @@ export default function SocioLoginPage() {
 
           <div style={{ display: "grid", gap: 12 }}>
             {[
-              { icon: ShieldCheck, text: "0 fugas garantizadas por PostgreSQL FORCE RLS." },
-              { icon: Palette, text: "Estudio de Marca Blanca en vivo + Modo Claro/Oscuro." },
-              { icon: Lock, text: "Sesiones HttpOnly con revocación instantánea." },
+              { icon: ShieldCheck, text: "Tus ventas, stock y ganancias son 100 % privados." },
+              { icon: Palette, text: "Personaliza logotipo, colores y modo claro u oscuro." },
+              { icon: Lock, text: "Sesiones seguras con cierre automático de protección." },
             ].map((item) => {
               const Icon = item.icon;
               return (
@@ -447,7 +447,7 @@ export default function SocioLoginPage() {
                 >
                   <span>¿Administrador de plataforma?</span>
                   <Link href="/admin" style={{ color: "var(--brand-primary)", fontWeight: 700, textDecoration: "none" }}>
-                    Ir a /admin →
+                    Consola Administrador →
                   </Link>
                 </div>
               </motion.div>

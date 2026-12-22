@@ -166,7 +166,7 @@ export function LandingExperience({
           <div style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
             <span className="gs-badge gs-badge-success gs-hide-sm">
               <span className="gs-pulse-dot" />
-              FORCE RLS activo
+              Plataforma operativa
             </span>
             <Link href="/login" className="gs-btn gs-btn-secondary gs-btn-sm gs-hide-sm">
               Acceso Socio
@@ -264,9 +264,9 @@ export function LandingExperience({
                 }}
               >
                 Unifica el <strong>Negocio Común</strong> y el <strong>Negocio Propio</strong> de
-                cada socio en un panel personalizable al instante (colores WCAG AA, modo oscuro,
-                dominio propio HTTPS y PWA instalable), protegido con aislamiento bancario{" "}
-                <strong>PostgreSQL FORCE RLS</strong>.
+                cada socio en un panel personalizable al instante (logotipo circular, colores, modo
+                oscuro, dominio propio seguro y app instalable), con{" "}
+                <strong>privacidad garantizada por socio</strong>.
               </p>
 
               <div className="gs-cta-row" style={{ paddingTop: 4 }}>
@@ -634,7 +634,7 @@ export function LandingExperience({
               step: "Paso 1 · Gobierno",
               title: "Consola del Administrador",
               desc: "Crea socios con sus 2 áreas vacías, suspende con revocación instantánea de sesiones y audita eventos. Cero acceso a cifras.",
-              cta: "Abrir /admin",
+              cta: "Ir a Consola Admin",
               icon: ShieldCheck,
               tint: "var(--brand-soft)",
               ink: "var(--brand-primary)",
@@ -644,7 +644,7 @@ export function LandingExperience({
               step: "Paso 2 · Identidad",
               title: "Acceso por Subdominio",
               desc: "Cada socio inicia sesión en su propio host (ej. norte.localhost:3000/login) con rotación obligatoria de clave temporal.",
-              cta: "Abrir /login",
+              cta: "Ingresar como Socio",
               icon: Lock,
               tint: "var(--accent-soft)",
               ink: "var(--brand-accent)",
@@ -654,7 +654,7 @@ export function LandingExperience({
               step: "Paso 3 · Operación",
               title: "Suite Multi-Área + Marca",
               desc: "Consolidado privado, Negocio Común, Negocio Propio, Catálogo, Estudio de Marca en vivo, ⌘K y exportación Excel/PDF.",
-              cta: "Abrir /dashboard",
+              cta: "Explorar Suite Multi-Área",
               icon: LayoutDashboard,
               tint: "var(--status-success-bg)",
               ink: "var(--status-success-ink)",
@@ -716,27 +716,27 @@ export function LandingExperience({
           {[
             {
               icon: Lock,
-              badge: "29 / 29 tablas",
-              title: "Aislamiento Bancario FORCE RLS",
-              desc: "PostgreSQL 17 aplica políticas forzadas por socio con rol app_user NOBYPASSRLS y bloqueo 42501 al Admin en las 22 tablas financieras.",
+              badge: "Privacidad total",
+              title: "Datos 100 % Privados por Socio",
+              desc: "Cada socio gestiona exclusivamente sus productos, ventas y balances. Ni otros socios ni el administrador pueden ver tus cifras.",
             },
             {
               icon: Palette,
               badge: "Tiempo real",
-              title: "Marca Blanca Certificada WCAG AA",
-              desc: "Cada socio edita nombre, colores, tipografía y modo oscuro con validación de contraste ≥ 4.5:1 sin tocar código ni afectar a otros.",
+              title: "Marca Blanca Personalizable",
+              desc: "Cada socio configura su nombre, logotipo circular, colores con lectura óptima, tipografía y modo claro u oscuro al instante.",
             },
             {
               icon: Coins,
-              badge: "BCRP Oficial",
-              title: "Multi-Moneda PEN / USD Exacta",
-              desc: "Aritmética en céntimos enteros (bigint) sin errores de punto flotante y tipo de cambio congelado por cada operación.",
+              badge: "PEN / USD",
+              title: "Control Multi-Moneda Exacto",
+              desc: "Registra operaciones en Soles o Dólares con tipo de cambio oficial del BCRP congelado por movimiento y cálculo exacto.",
             },
             {
               icon: Globe,
-              badge: "Caddy On-Demand",
-              title: "Dominios Propios + PWA Offline-Safe",
-              desc: "Subdominios gratis + dominios propios CNAME con HTTPS automático fail-closed y Service Worker Network-Only en /api/*.",
+              badge: "Web y Móvil",
+              title: "Dominio Propio y App Instalable",
+              desc: "Subdominio incluido o dominio empresarial propio con certificado HTTPS automático y acceso directo desde celular o PC.",
             },
           ].map((item, idx) => {
             const Icon = item.icon;
@@ -755,7 +755,7 @@ export function LandingExperience({
           })}
         </section>
 
-        {/* Architectural Footer */}
+        {/* Executive Footer */}
         <SpotlightCard interactive={false} delay={0.18} style={{ padding: "18px 22px" }}>
           <div
             style={{
@@ -766,38 +766,15 @@ export function LandingExperience({
               gap: 14,
             }}
           >
-            <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-              <span
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: 6,
-                  fontSize: 12,
-                  fontWeight: 700,
-                  color: "var(--text-muted)",
-                  textTransform: "uppercase",
-                  letterSpacing: "0.06em",
-                }}
-              >
-                <Layers size={14} /> Monolito Modular ({registeredModules.length}):
+            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              <Layers size={15} style={{ color: "var(--brand-primary)" }} />
+              <span style={{ fontSize: 13, color: "var(--text-muted)" }}>
+                <strong>Corporación G.S. S.A.C.</strong> · Gestión empresarial multi-área,
+                inventario, caja, presupuestos y consolidado privado.
               </span>
-              {registeredModules.map((mod) => (
-                <code
-                  key={mod}
-                  style={{
-                    fontSize: 12,
-                    padding: "4px 9px",
-                    borderRadius: 8,
-                    background: "var(--surface-bg)",
-                    border: "1px solid var(--border-line)",
-                  }}
-                >
-                  {mod}
-                </code>
-              ))}
             </div>
             <span className="gs-badge gs-badge-success">
-              <CheckCircle2 size={13} /> 46 / 46 pruebas · 0 violaciones Clean Arch
+              <CheckCircle2 size={13} /> Privacidad y seguridad verificadas
             </span>
           </div>
         </SpotlightCard>

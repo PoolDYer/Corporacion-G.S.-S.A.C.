@@ -440,14 +440,14 @@ export function PlatformAdminConsole() {
               Consola del Administrador de Plataforma
             </h1>
             <p style={{ margin: 0, fontSize: 15, color: "rgba(226,232,240,0.82)" }}>
-              Aprovisiona nuevos socios en segundos, suspende accesos revocando todas las sesiones
-              atómicamente y reactiva espacios sin perder ningún dato. El rol{" "}
-              <code>platform_admin_db</code> tiene 0 acceso a las 22 tablas financieras.
+              Aprovisiona nuevos socios en segundos, suspende accesos cerrando sesiones al instante
+              y reactiva cuentas sin perder ningún dato. El administrador únicamente gestiona
+              cuentas y no tiene acceso a ventas, stock ni balances financieros.
             </p>
           </motion.div>
 
           <p style={{ position: "relative", zIndex: 2, margin: 0, fontSize: 12, opacity: 0.68 }}>
-            PostgreSQL 17 FORCE RLS · Auditoría inmutable de ciclo de vida
+            Privacidad garantizada por socio · Registro de auditoría activo
           </p>
         </aside>
 
@@ -630,7 +630,7 @@ export function PlatformAdminConsole() {
           <div style={{ display: "flex", alignItems: "center", gap: 9, flexWrap: "wrap" }}>
             <span className={health?.dbOk ? "gs-badge gs-badge-success gs-hide-sm" : "gs-badge gs-badge-danger gs-hide-sm"}>
               <span className="gs-pulse-dot" />
-              {health?.dbOk ? "PostgreSQL operativo" : "Error BD"}
+              {health?.dbOk ? "Sistema operativo" : "Servicio con alerta"}
             </span>
             <button
               type="button"
@@ -681,7 +681,7 @@ export function PlatformAdminConsole() {
             {
               label: "Total Socios",
               value: health?.totalSocios ?? socios.length,
-              sub: "Tenants independientes activos/pausados",
+              sub: "Espacios independientes registrados",
               icon: Users,
               tint: "var(--brand-soft)",
               ink: "var(--brand-primary)",
@@ -703,9 +703,9 @@ export function PlatformAdminConsole() {
               ink: "var(--status-danger-ink)",
             },
             {
-              label: "Ciego a Finanzas",
-              value: "0 / 22",
-              sub: "Tablas financieras accesibles al Admin",
+              label: "Privacidad Financiera",
+              value: "100 %",
+              sub: "Sin acceso a datos financieros de socios",
               icon: Lock,
               tint: "var(--accent-soft)",
               ink: "var(--brand-accent)",

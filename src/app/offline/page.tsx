@@ -49,8 +49,8 @@ export default function OfflinePage() {
         <div className="gs-alert gs-alert-warning" style={{ textAlign: "left", width: "100%" }}>
           <ShieldAlert size={18} style={{ flexShrink: 0, marginTop: 1 }} />
           <span style={{ fontSize: 13 }}>
-            Política PWA <strong>Network-Only</strong>: verifica tu conexión Wi-Fi o datos móviles y
-            reintenta para continuar operando en tiempo real.
+            <strong>Seguridad de datos en vivo:</strong> verifica tu conexión Wi-Fi o datos móviles
+            y reintenta para continuar operando en tiempo real.
           </span>
         </div>
 

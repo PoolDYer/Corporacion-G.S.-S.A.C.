@@ -13,7 +13,6 @@ import {
   Command,
   Copy,
   Crop,
-  Download,
   FileSpreadsheet,
   FileText,
   Globe,
@@ -630,7 +629,7 @@ export function SocioWorkspace() {
       }
       setAdjustTarget(null);
       setAdjustReason("");
-      pushToast("success", `Stock de "${adjustTarget.nombre}" ajustado con control optimista.`);
+      pushToast("success", `Stock de "${adjustTarget.nombre}" actualizado correctamente.`);
       await loadCatalog(activeCatalogArea.id);
     } finally {
       setSubmitting(false);
@@ -770,7 +769,10 @@ export function SocioWorkspace() {
       }
       if (json.verified && json.domain) {
         setDomains((prev) => prev.map((d) => (d.id === json.domain!.id ? json.domain! : d)));
-        pushToast("success", `DNS verificado. Caddy emitirá HTTPS automático para ${json.domain.host}.`);
+        pushToast(
+          "success",
+          `DNS verificado. El certificado de seguridad HTTPS se activará automáticamente para ${json.domain.host}.`,
+        );
       } else {
         pushToast("danger", "El registro CNAME aún no apunta al destino oficial.");
       }
@@ -917,7 +919,7 @@ export function SocioWorkspace() {
       {
         id: "exp-csv",
         label: "Exportar Consolidado Excel / CSV",
-        hint: "Descarga segura anti-Formula Injection",
+        hint: "Descarga lista para abrir en Excel",
         group: "Exportar",
         icon: <FileSpreadsheet size={16} />,
         onSelect: () => {
@@ -1022,7 +1024,7 @@ export function SocioWorkspace() {
                   Ir al portal del socio
                 </button>
                 <a href="/admin" className="gs-btn gs-btn-secondary">
-                  Ir a /admin
+                  Consola Administrador
                 </a>
               </div>
             </form>
@@ -1214,7 +1216,7 @@ export function SocioWorkspace() {
                 {navItems.find((n) => n.id === section)?.label}
               </h1>
               <span style={{ fontSize: 12, color: "var(--text-muted)" }}>
-                {consolidated ? `Período ${consolidated.from} al ${consolidated.to} · Privacidad RLS` : "Espacio aislado"}
+                {consolidated ? `Período ${consolidated.from} al ${consolidated.to} · Espacio privado` : "Espacio privado"}
               </span>
             </div>
 
@@ -2268,7 +2270,7 @@ export function SocioWorkspace() {
                 <SpotlightCard interactive={false} style={{ padding: 24 }}>
                   <div style={{ display: "grid", gap: 18 }}>
                     <div>
-                      <h2 style={{ margin: 0, fontSize: 20 }}>Dominios Propios y HTTPS Automático (Caddy)</h2>
+                      <h2 style={{ margin: 0, fontSize: 20 }}>Dominios Propios y Seguridad HTTPS</h2>
                       <p style={{ margin: "4px 0 0", fontSize: 13, color: "var(--text-muted)" }}>
                         Conecta tu propio dominio apuntando un registro <code>CNAME</code> hacia tu destino oficial:
                       </p>
@@ -2407,19 +2409,16 @@ export function SocioWorkspace() {
 
                     <div style={{ flex: 1, minWidth: 220, display: "grid", gap: 6 }}>
                       <span className="gs-badge gs-badge-brand" style={{ width: "fit-content" }}>
-                        <Smartphone size={12} /> PWA Instalable
+                        <Smartphone size={12} /> App Instalable
                       </span>
-                      <strong style={{ fontSize: 17 }}>App en pantalla de inicio con tu propia marca</strong>
+                      <strong style={{ fontSize: 17 }}>Tu panel en la pantalla de inicio con tu propia marca</strong>
                       <span style={{ fontSize: 13.5, color: "var(--text-muted)" }}>
-                        Tu manifest dinámico (<code>/manifest.webmanifest</code>) adopta automáticamente{" "}
-                        <strong>{brand.nombrePanel}</strong> y tus colores. Política estricta{" "}
-                        <code>Network-Only</code> en <code>/api/*</code>.
+                        Instala el sistema en tu celular o computadora usando el menú del navegador
+                        (“Agregar a pantalla de inicio”). Mostrará automáticamente el nombre y logotipo
+                        de <strong>{brand.nombrePanel}</strong> y mantendrá tus cifras siempre
+                        actualizadas en vivo.
                       </span>
                     </div>
-
-                    <a href="/manifest.webmanifest" target="_blank" rel="noreferrer" className="gs-btn gs-btn-secondary gs-btn-sm">
-                      <Download size={15} /> Ver manifest
-                    </a>
                   </div>
                 </SpotlightCard>
               </motion.div>
@@ -2533,7 +2532,7 @@ export function SocioWorkspace() {
         open={Boolean(adjustTarget)}
         onClose={() => setAdjustTarget(null)}
         title={`Ajustar stock — ${adjustTarget?.nombre ?? ""}`}
-        subtitle={`Stock actual esperado: ${adjustTarget?.stock ?? 0} (bloqueo optimista)`}
+        subtitle={`Stock actual registrado: ${adjustTarget?.stock ?? 0}`}
       >
         <form onSubmit={handleAdjustStock} style={{ display: "grid", gap: 14 }}>
           <div className="gs-field">
@@ -2555,7 +2554,7 @@ export function SocioWorkspace() {
         open={showSaleDrawer}
         onClose={() => setShowSaleDrawer(false)}
         title="Registrar Venta"
-        subtitle="Descuento atómico de stock con idempotencia anti-duplicado"
+        subtitle="Actualiza el inventario y caja de forma inmediata y segura"
       >
         {products.length === 0 ? (
           <div className="gs-alert gs-alert-warning">
